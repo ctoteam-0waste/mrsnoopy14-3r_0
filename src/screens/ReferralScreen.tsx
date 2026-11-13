@@ -30,10 +30,36 @@ export function ReferralScreen({ navigation }: any) {
     ? window.location.origin
     : 'https://karmaverse.earth';
   const shareUrl = referralCode ? `${frontendOrigin}/login?ref=${referralCode}` : `${frontendOrigin}/`;
-  const shareMsg = `Join KarmaVer$e and we both earn 1,000 KarmaCoins XP! 🌱 Use my referral code ${referralCode}`;
+  // A bare "join + link" read as spam: the friend didn't know who sent it or what
+  // the app is. Say who is inviting, what KarmaVerse does, where it works and
+  // what they get — and keep the link inside the text, because several share
+  // targets (Gmail via the web share sheet, some Android apps) drop a separate
+  // `url` field.
+  // Copy rule: upbeat, benefit-first; never says "waste" or "pickup".
+  const inviter = '3R ZeroWaste';
+  const shareMsg =
+    `🌱 ${inviter} invited you to KarmaVer$e!\n\n` +
+    `Those old newspapers, bottles, cartons and gadgets lying around? They're worth more than you think. ` +
+    `We come to your doorstep, collect your recyclables for free, and reward you with KarmaCoins XP. ` +
+    `The more you recycle, the more you earn 🎁\n\n` +
+    `✨ Join with code ${referralCode} and you and your friend both get 1,000 KarmaCoins XP to start.\n\n` +
+    `📍 Now live in Gurugram and nearby areas (within 50 km).`;
+  const shareText = `${shareMsg}\n\n👉 ${shareUrl}`;
+  // X has a 280-character limit; keep its version to one line.
+  const tweetMsg = `Turning my old bottles and newspapers into rewards with KarmaVer$e 🌱 Join with my code ${referralCode} and we both get 1,000 KarmaCoins XP! Now live in Gurugram.`;
+  const emailSubject = `🌱 ${inviter} invited you: turn your recyclables into rewards`;
+  const emailBody =
+    `Hi there,\n\n${shareMsg}\n\n` +
+    `It's this easy:\n` +
+    `1️⃣ Tap the link below and sign up (your code is already filled in).\n` +
+    `2️⃣ Choose a time and we'll come to your door.\n` +
+    `3️⃣ Hand over your recyclables, collect KarmaCoins XP and redeem them for rewards.\n\n` +
+    `👉 ${shareUrl}\n\n` +
+    `Small habits, real rewards, a cleaner city. See you inside! 💚\n\n` +
+    `— Team 3R ZeroWaste`;
 
   const copyLink = () => {
-    const text = `${shareMsg} ${shareUrl}`;
+    const text = shareText;
     const nav: any = typeof navigator !== 'undefined' ? navigator : null;
     if (nav?.clipboard?.writeText) nav.clipboard.writeText(text);
     else Share.share({ message: text }).catch(() => {});
@@ -42,11 +68,11 @@ export function ReferralScreen({ navigation }: any) {
   };
 
   const SHARE_TARGETS = [
-    { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, color: '#25D366', url: `https://wa.me/?text=${encodeURIComponent(shareMsg + ' ' + shareUrl)}` },
+    { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, color: '#25D366', url: `https://wa.me/?text=${encodeURIComponent(shareText)}` },
     { key: 'linkedin', label: 'LinkedIn', icon: Linkedin, color: '#0A66C2', url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}` },
     { key: 'facebook', label: 'Facebook', icon: Facebook, color: '#1877F2', url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
-    { key: 'x', label: 'X', icon: Twitter, color: '#0f172a', url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareMsg)}&url=${encodeURIComponent(shareUrl)}` },
-    { key: 'email', label: 'Email', icon: Mail, color: '#ea4335', url: `mailto:?subject=${encodeURIComponent('Join KarmaVer$e')}&body=${encodeURIComponent(shareMsg + '\n\n' + shareUrl)}` },
+    { key: 'x', label: 'X', icon: Twitter, color: '#0f172a', url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetMsg)}&url=${encodeURIComponent(shareUrl)}` },
+    { key: 'email', label: 'Email', icon: Mail, color: '#ea4335', url: `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}` },
     { key: 'instagram', label: 'Instagram', icon: Instagram, color: '#E4405F', url: '' },
     { key: 'copy', label: 'Copy link', icon: Link2, color: '#16a34a', url: '' },
   ];
@@ -100,13 +126,14 @@ export function ReferralScreen({ navigation }: any) {
     if (Platform.OS === 'web') {
       const nav: any = typeof navigator !== 'undefined' ? navigator : null;
       if (nav?.share) {
-        try { await nav.share({ title: 'KarmaVer$e', text: shareMsg, url: shareUrl }); return; } catch (_) { /* fall through */ }
+        try { await nav.share({ title: emailSubject, text: shareText }); return; } catch (_) { /* fall through */ }
       }
       setShareOpen(true);
       return;
     }
     try {
-      await Share.share({ message: `${shareMsg}\n${shareUrl}` });
+      // `subject` fills the email subject when the user picks Gmail/Mail.
+      await Share.share({ message: shareText, title: emailSubject }, { subject: emailSubject, dialogTitle: 'Invite a friend' });
     } catch (_) {}
   };
 

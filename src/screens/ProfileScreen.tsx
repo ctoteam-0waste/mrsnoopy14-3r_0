@@ -468,7 +468,7 @@ export function ProfileScreen({ navigation }: any) {
   const [demoError, setDemoError] = useState('');
   const [demoSaving, setDemoSaving] = useState(false);
   const demoAge = parseInt(demoEditForm.age);
-  const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 13 && demoAge <= 100
+  const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 18 && demoAge <= 100
     && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim();
 
   const openDemoModal = () => {
@@ -913,7 +913,7 @@ export function ProfileScreen({ navigation }: any) {
                   title="Help & support"
                   onPress={() => showAlert(
                     'Help & support',
-                    'Reach out to us anytime:\n\nEmail: cto.team@0waste.co.in\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
+                    'Reach out to us anytime:\n\nEmail: info@0waste.co.in\nPhone: +91 70931 98828 / +91 99071 91928\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
                   )}
                 />
                 <View style={styles.divider} />
@@ -1040,8 +1040,8 @@ export function ProfileScreen({ navigation }: any) {
                   <View>
                     <Text style={styles.fieldLabel}>Your Age</Text>
                     <InputField placeholder="e.g. 24" value={demoEditForm.age} onChange={(t: any) => setDemoEditForm({...demoEditForm, age: t.replace(/[^0-9]/g, '')})} keyboardType="number-pad" maxLength={3} />
-                    {demoEditForm.age && (parseInt(demoEditForm.age) < 13 || parseInt(demoEditForm.age) > 100) && (
-                      <Text style={styles.fieldError}>Age must be between 13 and 100</Text>
+                    {demoEditForm.age && (parseInt(demoEditForm.age) < 18 || parseInt(demoEditForm.age) > 100) && (
+                      <Text style={styles.fieldError}>Age must be between 18 and 100</Text>
                     )}
                   </View>
                   <View>

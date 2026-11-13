@@ -58,7 +58,7 @@ const orgJsonLd = {
   legalName: '3R ZeroWaste Private Limited',
   url: 'https://0waste.co.in/',
   logo: `${SITE}/apple-touch-icon.png`,
-  email: 'cto.team@0waste.co.in',
+  email: 'info@0waste.co.in',
   telephone: '+91-70931-98828',
   address: {
     '@type': 'PostalAddress',
@@ -107,7 +107,7 @@ const pages = [
           ),
           faq(
             'What waste categories does KarmaVerse accept?',
-            '8 categories: plastic, paper, metal, e-waste, textile, cardboard, and more.'
+            '10 categories: home appliances and electronics, phones and computers, mixed e-waste, plastic, paper and cardboard, metals, glass, batteries, footwear, and textiles.'
           ),
           faq(
             'How do I earn KarmaCoins XP?',
@@ -139,7 +139,7 @@ const pages = [
       <dt>Where is doorstep pickup available?</dt>
       <dd>Doorstep pickup is currently available in Gurugram, Haryana and nearby areas within 50 km of central Gurugram. The app checks your exact address when you book.</dd>
       <dt>What waste categories does KarmaVerse accept?</dt>
-      <dd>8 categories: plastic, paper, metal, e-waste, textile, cardboard, and more.</dd>
+      <dd>10 categories: home appliances and electronics, phones and computers, mixed e-waste, plastic, paper and cardboard, metals, glass, batteries, footwear, and textiles.</dd>
       <dt>How do I earn KarmaCoins XP?</dt>
       <dd>Schedule a pickup, an agent collects and verifies your waste on the spot, and KarmaCoins XP are credited to your wallet instantly.</dd>
       <dt>What can I redeem KarmaCoins XP for?</dt>
@@ -252,8 +252,12 @@ const pages = [
   },
 ];
 
+// Each page is served from <path>/index.html, so the host redirects /blog to /blog/.
+// Canonicals and sitemap entries must use the trailing-slash URL that actually returns 200.
+const pageUrl = (urlPath) => (urlPath ? `${SITE}/${urlPath}/` : `${SITE}/`);
+
 function renderPage(base, page) {
-  const canonical = `${SITE}/${page.urlPath}`;
+  const canonical = pageUrl(page.urlPath);
   let html = base;
 
   html = html.replace(/<title>.*?<\/title>/s, `<title>${page.title}</title>`);
@@ -306,7 +310,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 ${pages
   .map(
     (p) => `  <url>
-    <loc>${SITE}/${p.urlPath}</loc>
+    <loc>${pageUrl(p.urlPath)}</loc>
     <changefreq>weekly</changefreq>
     <priority>${p.urlPath === '' ? '1.0' : '0.6'}</priority>
   </url>`

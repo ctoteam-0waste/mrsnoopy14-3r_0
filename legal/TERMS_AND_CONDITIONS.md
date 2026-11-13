@@ -1,64 +1,70 @@
 # Terms & Conditions
 
 **KarmaVer$e** — operated by **3R ZeroWaste**
-_Last updated: July 2026_
+_Reference copy, last revised 12 November 2026. The current, authoritative version (with its version number) is at https://karmaverse.earth/legal/terms._
 
 Welcome to KarmaVer$e, operated by 3R ZeroWaste. By downloading, installing, or using the KarmaVer$e app or website, you agree to be bound by these terms. If you do not agree, please do not use the service.
 
 ## 1. Definitions
 
-- **KarmaCoins XP**: virtual reward points earned through recycling. They are non-transferable, non-refundable, and hold no monetary value outside the platform.
+- **KarmaCoins XP**: virtual reward points earned through recycling. They are non-refundable, can be sent to another registered user only through the in-app "Send coins" feature, and cannot be bought or sold.
 - **Pickup**: the scheduled collection of recyclable waste from your address by a verified Agent.
 - **Agent**: an independent pickup partner verified by the company to collect recyclable waste.
 - **Wallet**: the in-app wallet showing your KarmaCoins XP balance and transaction history.
 
 ## 2. Eligibility
 
-- You must be at least 13 years of age to use this service.
-- If you are under 18, you must have parental or guardian consent.
+- You must be 18 years of age or older to use this service. You confirm this when you sign up.
+- We do not knowingly permit anyone under 18 to register. If we learn an account belongs to someone under 18, we will close it and delete its personal data, except where the law requires us to keep it.
 - You must provide accurate, complete, and current registration information.
 - You are responsible for maintaining the confidentiality of your account credentials.
 
 ## 3. Account registration
 
-- Register using a valid email address and phone number, or sign in with your Google account.
+- Register using a valid email address and phone number, or sign in with your Google, Facebook, or Apple account.
 - One account per person. Duplicate or fraudulent accounts may be terminated without notice.
 - You are solely responsible for all activity under your account.
 - We may suspend or terminate accounts that violate these terms.
+- Optional profile questions (age, gender, marital status, employment) are never required to book a pickup or earn coins. We do not ask about your sexual orientation.
 
 ## 4. Services provided
 
 KarmaVer$e provides the following services:
 
-- **Waste pickup scheduling**: free doorstep pickups for plastic, paper, metal, glass, e-waste, textile, organic, and hazardous materials.
+- **Waste pickup scheduling**: free doorstep pickups for the 10 material categories in the app: home appliances and electronics, phones and computers, mixed e-waste, plastic, paper and cardboard, metals, glass, batteries, footwear, and textiles. The list in the app is authoritative and may change.
 - **KarmaCoins XP rewards**: earn coins based on the type and verified weight of waste collected.
 - **Daily eco-quiz**: play daily quizzes to earn additional KarmaCoins XP.
-- **Referral program**: invite others and earn bonus coins on their first successful pickup.
-- **Redemption**: redeem coins for rewards, eco-friendly products, or donations as available.
+- **Referral program**: when a new user signs up with your referral code, you both get 1,000 bonus KarmaCoins XP.
+- **Redemption**: redeem coins in the app for rewards, eco-friendly products, donations, or a cash payout through our payment partner (RazorpayX, KYC required), as available. Cash is never paid at the doorstep.
 
 ## 5. Pickup terms
 
+- **Service area**: pickups are currently available only in Gurugram, Haryana and nearby areas within 50 km of central Gurugram. The app checks your exact address when you book; addresses outside this area cannot be booked.
 - Pickups are subject to availability in your area and time slot.
 - We may cancel, reschedule, or decline a pickup due to operational, weather, or safety reasons.
 - Ensure waste is properly segregated and accessible at the scheduled time.
-- Hazardous waste must be declared at booking. Failure to do so may cause cancellation and suspension.
+- Book each item under its own category; e-waste, appliances, and batteries must be booked under their own tabs. Items booked under the wrong category may be refused.
+- We do not collect organic or food waste, garden waste, or hazardous household waste such as paint, chemicals, pesticides, and medicines.
 - The Agent verifies and weighs the waste at pickup. Final coins are based on the Agent's verification, not your estimate.
+- **No cash at pickup.** Agents do not pay cash for your material. Every pickup is rewarded only in KarmaCoins XP, credited to your Wallet, which you can later redeem in the app.
 - Do not include prohibited items such as medical/biomedical waste, explosives, radioactive materials, or anything banned under law.
 
 ## 6. KarmaCoins XP policy
 
-- Coins are earned based on the type and verified weight of recyclable materials collected.
+- Coins are earned based on the type and verified weight of recyclable materials collected. Pickups are rewarded only in KarmaCoins XP. Agents do not pay cash at the doorstep.
 - Coin values are set by the company and may change without prior notice.
-- Coins have no cash value and cannot be exchanged for cash, cryptocurrency, or legal tender.
-- Coins are non-transferable between accounts.
+- Coins are loyalty reward points, not legal tender, e-money, or cryptocurrency. They cannot be bought or sold. Any cash payout is made only through in-app redemption via our payment partner, never by an Agent.
+- Coins can be sent to another registered user only through the in-app "Send coins" feature (the Transfer button in your Wallet). The recipient's name and the exact amounts sent and received are shown before you confirm. Buying or selling coins for money is not permitted.
 - We may adjust, revoke, or expire coins in cases of fraud, abuse, system errors, or policy violations.
 - Coins may have an expiry period as determined from time to time.
+- **Welcome bonus**: each new user receives a one-time Early Bird welcome bonus of 500 KarmaCoins XP on sign-up, once per person (not for re-created, duplicate, or fraudulent accounts). Welcome bonus coins redeem at the same streak-based rate and from the same date as quiz and referral coins. We may change or end the offer for new sign-ups at any time without affecting bonuses already credited.
 - Bonus coins from referrals, quizzes, or promotions are subject to their specific terms.
 
 ## 7. Referral program
 
 - Each user gets a unique referral code to share.
-- Bonus coins are credited to both the referrer and referee on the referee's first successful pickup.
+- When a genuinely new user signs up with your code, both the referrer and the referee are credited 1,000 bonus KarmaCoins XP. Referral coins can be redeemed only from the date and at the streak-based rate set out in the app.
+- We may cap the number of eligible referrals in any period, and may modify or discontinue the program on notice.
 - Self-referrals, fake accounts, or fraud will result in termination and forfeiture of all coins.
 - We may modify or discontinue the referral program at any time.
 
@@ -132,7 +138,8 @@ For any questions or complaints about these terms or the service:
 
 - **Email**: info@0waste.co.in
 - **Phone**: 070931 98828 / 099071 91928
-- **Address**: 3R ZeroWaste, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
+- **Operating office**: 3R ZeroWaste Private Limited, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
+- **Registered office**: 1/12 Pal Road, Shipra Suncity, Indirapuram, Ghaziabad, Uttar Pradesh 201010
 - **In-app**: use the "Need help?" option
 
 ---

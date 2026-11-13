@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **KarmaVer$e** — operated by **3R ZeroWaste**
-_Last updated: July 2026_
+_Reference copy, last revised 12 November 2026. The current, authoritative version (with its version number) is at https://karmaverse.earth/legal/privacy._
 
 This policy explains what information KarmaVer$e (by 3R ZeroWaste) collects, how we use it, and the choices you have. We are committed to protecting your privacy and handling your data responsibly.
 
@@ -9,8 +9,8 @@ This policy explains what information KarmaVer$e (by 3R ZeroWaste) collects, how
 
 To provide and improve our services, we collect:
 
-- **Account details**: your name, email address, and phone number. You may also register or sign in using Google Sign-In.
-- **Profile details (optional)**: age, gender, marital status, and employment status, if you choose to complete your profile.
+- **Account details**: your name, email address, and phone number. You may also register or sign in with Google, Facebook, or Apple; from that provider we receive only your name, email address (with Apple, possibly a private relay address), and an account identifier. We never receive your password for those accounts and never post to them.
+- **Profile details (optional)**: age, gender, marital status, and employment status, if you choose to complete your profile. We do not ask about sexual orientation; an optional question about it in earlier app versions has been removed, any answers are not used, and stored answers are being deleted.
 - **Pickup details**: your address and the waste categories you schedule.
 - **Location data**: your device location to assign the nearest available Agent and to show live pickup tracking.
 - **Usage data**: app activity such as quizzes played, coins earned, and bookings made.
@@ -34,12 +34,13 @@ To provide and improve our services, we collect:
 
 - We do not sell your personal data to third parties.
 - We share only what is needed with assigned Agents (such as your address) to complete a pickup.
+- With other Users, only when coins are sent — when someone enters your registered mobile number to send you KarmaCoins XP, the app shows them your name so they can confirm the right recipient. The transfer then appears in both Users' transaction history. Your address, email, and other details are never shown.
 - We may share data with service providers who help operate the platform, under confidentiality obligations.
 - We may disclose information if required by law or to protect our rights and users.
 
 ## 5. KarmaCoins XP — virtual currency
 
-- KarmaCoins XP are virtual points with no monetary value outside the platform.
+- KarmaCoins XP are virtual reward points. They can be sent to another registered user through the in-app "Send coins" feature, and redeemed in the app as described in our terms; they cannot be bought or sold.
 - Your coin balance and transaction history are stored to operate your wallet.
 - We may adjust coins in cases of fraud, abuse, or system errors as described in our terms.
 
@@ -58,13 +59,12 @@ To provide and improve our services, we collect:
 
 ## 8. Children's privacy
 
-- The service is not intended for children under 13.
-- Users under 18 must have parental or guardian consent.
-- We do not knowingly collect data from children under 13. If we learn we have, we will delete it.
+- The service is only for users aged 18 and above.
+- We do not knowingly collect personal data from anyone under 18. If we learn we have, we will close the account and delete that data, except where the law requires us to keep it.
 
 ## 9. Third-party services
 
-- We use **Google Sign-In** for optional account login/registration.
+- We use **Google Sign-In**, **Facebook Login**, and **Sign in with Apple** for optional account login/registration. Each provider's own privacy policy applies to your account with them.
 - We use **Mappls (MapmyIndia)** for maps, address search, and location services.
 - We use our app platform's push notification service to deliver notifications (relayed via Google's and Apple's underlying push infrastructure).
 - These providers process limited data under their own privacy policies.
@@ -92,8 +92,9 @@ To provide and improve our services, we collect:
 In accordance with the Information Technology Act, 2000, rules made thereunder, and the Digital Personal Data Protection Act, 2023, grievances regarding this policy may be directed to our Grievance Officer at:
 
 - **Email**: info@0waste.co.in
-- **Address**: 3R ZeroWaste, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
-- **Response time**: We will acknowledge grievances within 24 hours and aim to resolve them within 15 days, as required by law.
+- **Operating office**: 3R ZeroWaste Private Limited, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
+- **Registered office**: 1/12 Pal Road, Shipra Suncity, Indirapuram, Ghaziabad, Uttar Pradesh 201010
+- **Response time**: We will acknowledge grievances within 24 hours and resolve them within 15 days of receipt, as required by law.
 
 ## 14. Changes to this policy
 
@@ -106,7 +107,8 @@ In accordance with the Information Technology Act, 2000, rules made thereunder, 
 For any privacy questions or requests:
 
 - **Email**: info@0waste.co.in
-- **Address**: 3R ZeroWaste, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
+- **Operating office**: 3R ZeroWaste Private Limited, Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051
+- **Registered office**: 1/12 Pal Road, Shipra Suncity, Indirapuram, Ghaziabad, Uttar Pradesh 201010
 
 ---
 
