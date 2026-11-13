@@ -164,7 +164,7 @@ export function WalletScreen({ navigation, route }: any) {
           <View style={styles.balanceCard}>
             {diwali && <DiwaliGoldBorder />}
             <View style={styles.cardTopRow}>
-              <Text style={styles.cardLabel}>Total earned</Text>
+              <Text style={styles.cardLabel}>Available balance</Text>
               <TouchableOpacity style={styles.tierPill} onPress={() => setTierModalVisible(true)} activeOpacity={0.8}>
                 <View style={[styles.activeDot, { backgroundColor: tierMeta.color }]} />
                 <Text style={styles.activeText}>{tierMeta.name} · {rewardRate}:1</Text>
@@ -176,8 +176,9 @@ export function WalletScreen({ navigation, route }: any) {
                 <KarmaCoin size={44} glow animated />
               </View>
               <View>
-                <Text style={styles.balanceText}>{lifetime.toLocaleString()}</Text>
+                <Text style={styles.balanceText}>{(pickupCoins + rewardCoins).toLocaleString()}</Text>
                 <Text style={styles.unitTag} numberOfLines={1}>KarmaCoins XP</Text>
+                <Text style={styles.lifetimeText} numberOfLines={1}>Total earned {lifetime.toLocaleString()}</Text>
               </View>
             </View>
             {diwali && (
@@ -404,6 +405,7 @@ const useStyles = makeStyles((c) => ({
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   cardLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '700', letterSpacing: 0.3 },
   unitTag: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '600', letterSpacing: 0.3, marginTop: -2, flexShrink: 0 },
+  lifetimeText: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '700', marginTop: 4 },
   tierPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, gap: 6 },
   activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#86efac' },
   activeText: { color: 'white', fontSize: 11, fontWeight: '800' },
