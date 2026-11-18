@@ -12,6 +12,7 @@ import { bookingService } from '../services/booking';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { rememberBooking } from '../utils/bookingCache';
+import { bookingStatusLabel } from '../utils/bookingStatus';
 
 export function OrdersScreen({ navigation, route }: any) {
   const styles = useStyles();
@@ -68,10 +69,7 @@ export function OrdersScreen({ navigation, route }: any) {
   };
 
   const formatOrder = (order: any) => {
-    let uiStatus = 'Scheduled';
-    if (order.status === 'COMPLETED') uiStatus = 'Completed';
-    if (order.status === 'IN_TRANSIT' || order.status === 'ACCEPTED') uiStatus = 'In Transit';
-    if (order.status === 'CANCELLED') uiStatus = 'Cancelled';
+    const uiStatus = bookingStatusLabel(order.status);
 
     const dateObj = new Date(order.pickupDate);
     const dateStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -99,7 +97,7 @@ export function OrdersScreen({ navigation, route }: any) {
   const formattedOrders = (Array.isArray(orders) ? orders : []).map(formatOrder);
 
   const filteredOrders = formattedOrders.filter(order => {
-    if (activeTab === 'Active') return order.status === 'Scheduled' || order.status === 'In Transit';
+    if (activeTab === 'Active') return order.status === 'Scheduled' || order.status === 'In progress';
     return order.status === 'Completed' || order.status === 'Cancelled';
   });
 
@@ -107,7 +105,7 @@ export function OrdersScreen({ navigation, route }: any) {
   const getStatusColor = (status: string) => {
     switch(status) {
       case 'Completed': return { bg: '#dcfce7', text: '#16a34a', icon: <CheckCircle2 size={14} color="#16a34a" /> };
-      case 'In Transit': return { bg: '#fef08a', text: '#ca8a04', icon: <Truck size={14} color="#ca8a04" /> };
+      case 'In progress': return { bg: '#fef08a', text: '#ca8a04', icon: <Truck size={14} color="#ca8a04" /> };
       case 'Cancelled': return { bg: '#fee2e2', text: '#dc2626', icon: <Package size={14} color="#dc2626" /> };
       case 'Scheduled': default: return { bg: '#e0f2fe', text: '#0284c7', icon: <Clock size={14} color="#0284c7" /> };
     }

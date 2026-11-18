@@ -182,7 +182,7 @@ export function NotificationPanel({ visible, onClose, notifications, unreadCount
           </View>
           {unreadCount > 0
             ? <TouchableOpacity onPress={onMarkAllRead} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Text style={styles.readAllText}>Read all</Text>
+                <View style={styles.readAllWrap}><Text style={styles.readAllText}>Read all</Text></View>
               </TouchableOpacity>
             : <View style={{ width: 52 }} />
           }
@@ -250,7 +250,9 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: 8, paddingVertical: 3,
   },
   newBadgeText: { fontSize: 11, fontWeight: '800', color: '#78350f' },
-  readAllText: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.85)', textDecorationLine: 'underline' },
+  // The underline is a border, not textDecorationLine, so it sits evenly under the text on iOS too.
+  readAllWrap: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.7)', paddingBottom: 1 },
+  readAllText: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
 
   // Notification card
   card: {

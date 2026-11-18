@@ -23,6 +23,7 @@ import {
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
+import { bookingStatusLabel } from '../utils/bookingStatus';
 
 const MAX = 1200;
 
@@ -71,7 +72,7 @@ const FEATURE_DETAILS = [
 
 const STATUS_CLR: any = {
   Completed: { bg: '#dcfce7', text: '#16a34a' },
-  'In Transit': { bg: '#fef9c3', text: '#ca8a04' },
+  'In progress': { bg: '#fef9c3', text: '#ca8a04' },
   Scheduled: { bg: '#dbeafe', text: '#2563eb' },
   Cancelled: { bg: '#fee2e2', text: '#dc2626' },
 };
@@ -140,10 +141,7 @@ export function DashboardScreen({ navigation, route }: any) {
         setPickupDays(orders.filter((o: any) => o.status !== 'CANCELLED' && o.createdAt).map((o: any) => getLocalDateStr(new Date(o.createdAt))));
         setTotalPickups(orders.filter((o: any) => o.status === 'COMPLETED').length);
         setRecentOrders(orders.slice(0, 6).map((o: any) => {
-          let st = 'Scheduled';
-          if (o.status === 'COMPLETED') st = 'Completed';
-          if (o.status === 'IN_TRANSIT' || o.status === 'ACCEPTED') st = 'In Transit';
-          if (o.status === 'CANCELLED') st = 'Cancelled';
+          const st = bookingStatusLabel(o.status);
           const cat = o.categories?.[0]?.subCategory || o.categories?.[0]?.category || 'Mixed items';
           const date = new Date(o.pickupDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
           return { id: `#${(o._id || o.id || '').substring(0, 8).toUpperCase()}`, type: cat, date, status: st, credits: bookingCoins(o), raw: o };

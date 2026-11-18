@@ -88,7 +88,7 @@ export function WalletScreen({ navigation, route }: any) {
   const handleFreeze = async () => {
     if (freezing) return;
     if (rewardCoins < STREAK_FREEZE_COST) {
-      showAlert('Not enough reward coins', `A streak freeze costs ${STREAK_FREEZE_COST.toLocaleString()} reward coins.`);
+      showAlert('Not enough reward coins', `A streak freeze costs ${STREAK_FREEZE_COST.toLocaleString()} reward coins. You have ${rewardCoins.toLocaleString()}.`);
       return;
     }
     setFreezing(true);
@@ -230,7 +230,7 @@ export function WalletScreen({ navigation, route }: any) {
             <TouchableOpacity
               style={[styles.freezeBtn, (freezing || rewardCoins < STREAK_FREEZE_COST) && styles.freezeBtnDisabled]}
               onPress={handleFreeze}
-              disabled={freezing || rewardCoins < STREAK_FREEZE_COST}
+              disabled={freezing}
               activeOpacity={0.85}
             >
               {freezing ? <ActivityIndicator color="white" size="small" /> : <Text style={styles.freezeBtnText}>Freeze</Text>}

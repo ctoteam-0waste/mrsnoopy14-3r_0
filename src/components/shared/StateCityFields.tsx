@@ -115,12 +115,24 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
     else { setCityOther(false); setCity(v); }
   };
 
+  // Back to the pick-list, e.g. after a misspelt custom value: clearing the text
+  // or tapping "Choose from the list" brings the dropdown back.
+  const backToStateList = () => { setStateOther(false); setState(''); setCityOther(false); setCity(''); };
+  const backToCityList = () => { setCityOther(false); setCity(''); };
+  const onStateText = (v: string) => { if (!v && state) backToStateList(); else setState(v); };
+  const onCityText = (v: string) => { if (!v && city && cityList.length) backToCityList(); else setCity(v); };
+
   return (
     <>
       <View style={s.section}>
         <View style={s.labelRow}><MapPin size={18} color={colors.text} /><Text style={s.label}>State</Text></View>
         {stateOther ? (
-          <TextInput style={[s.input, showErrors && !state.trim() && s.inputError]} placeholder="Enter your state" placeholderTextColor={colors.textFaint} value={state} onChangeText={setState} autoCapitalize="words" />
+          <>
+            <TextInput style={[s.input, showErrors && !state.trim() && s.inputError]} placeholder="Enter your state" placeholderTextColor={colors.textFaint} value={state} onChangeText={onStateText} autoCapitalize="words" />
+            <TouchableOpacity onPress={backToStateList} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+              <Text style={s.switchLink}>Choose from the list</Text>
+            </TouchableOpacity>
+          </>
         ) : (
           <Dropdown value={state} placeholder="Select state" options={stateOptions} onSelect={onStateSelect} />
         )}
@@ -130,7 +142,14 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
       <View style={s.section}>
         <View style={s.labelRow}><MapPin size={18} color={colors.text} /><Text style={s.label}>City</Text></View>
         {cityOther ? (
-          <TextInput style={[s.input, showErrors && !city.trim() && s.inputError]} placeholder="Enter your city" placeholderTextColor={colors.textFaint} value={city} onChangeText={setCity} autoCapitalize="words" />
+          <>
+            <TextInput style={[s.input, showErrors && !city.trim() && s.inputError]} placeholder="Enter your city" placeholderTextColor={colors.textFaint} value={city} onChangeText={onCityText} autoCapitalize="words" />
+            {cityList.length > 0 && (
+              <TouchableOpacity onPress={backToCityList} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                <Text style={s.switchLink}>Choose from the list</Text>
+              </TouchableOpacity>
+            )}
+          </>
         ) : (
           <Dropdown
             value={city}
@@ -148,6 +167,7 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
 
 const useStyles = makeStyles((c) => ({
   section: { marginBottom: 4 },
+  switchLink: { color: '#15803d', fontSize: 13, fontWeight: '700', marginTop: 6, marginBottom: 4 },
   inputError: { borderColor: c.danger },
   errorText: { fontSize: 12, color: c.danger, fontWeight: '600', marginTop: 6, marginLeft: 2 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },

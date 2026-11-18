@@ -365,7 +365,7 @@ export function AddressSearch({ visible, onSelect, onCancel, onDismiss, userCoor
             </View>
 
             <Field label="House / Flat / Block No." required value={houseNo} onChangeText={setHouseNo} placeholder="e.g. 42, Flat 3B" autoFocus />
-            <Field label="Apartment / Building / Society" value={building} onChangeText={setBuilding} placeholder="e.g. Green Valley Apartments" />
+            <Field label="Apartment / Building / Society (optional)" value={building} onChangeText={setBuilding} placeholder="e.g. Green Valley Apartments" />
             <Field label="Landmark (optional)" value={landmark} onChangeText={setLandmark} placeholder="e.g. near IIT main gate" />
             <Field label="Receiver's name" required value={receiverName} onChangeText={setReceiverName} placeholder="Who should the agent ask for?" />
             <Field
