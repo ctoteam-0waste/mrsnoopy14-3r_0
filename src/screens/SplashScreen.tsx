@@ -32,7 +32,7 @@ const SLIDES = [
     bg: ['#0f766e', '#0d9488'],
     accent: '#38bdf8',
     title: 'Real impact,\nreal numbers',
-    subtitle: 'Every pickup you schedule adds to a growing wave of change across Delhi NCR.',
+    subtitle: 'Every pickup you schedule adds to a growing wave of change across Gurugram.',
     buttonText: 'Next',
   },
   {
@@ -47,7 +47,8 @@ const SLIDES = [
     id: 'welcome',
     bg: ['#064e3b', '#065f46'],
     accent: '#4ade80',
-    title: 'Welcome to\nKarmaVer$e',
+    title: 'Welcome to KarmaVer$e',
+    oneLine: true,
     subtitle: "You're about to join India's fastest-growing circular economy community. Let's make every kg count.",
     buttonText: 'Get started',
   }
@@ -199,7 +200,7 @@ export function SplashScreen({ navigation }: any) {
             <View style={[styles.impactIconBg, { backgroundColor: 'rgba(34,197,94,0.15)' }]}><Trees color="#22c55e" size={24} /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.impactTitle}>Growing daily</Text>
-              <Text style={styles.impactDesc}>Circular economy network across Delhi NCR</Text>
+              <Text style={styles.impactDesc}>Circular economy network across Gurugram</Text>
             </View>
           </View>
         </View>
@@ -296,7 +297,7 @@ export function SplashScreen({ navigation }: any) {
                   </Animated.Text>
                 </View>
               ) : (
-                <Text style={styles.title}>{slide.title}</Text>
+                <Text style={styles.title} numberOfLines={slide.oneLine ? 1 : undefined} adjustsFontSizeToFit={!!slide.oneLine} minimumFontScale={0.6}>{slide.title}</Text>
               )}
               <Text style={styles.subtitle}>{slide.subtitle}</Text>
             </View>
