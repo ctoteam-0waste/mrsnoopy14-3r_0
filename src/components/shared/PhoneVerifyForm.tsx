@@ -152,7 +152,9 @@ const useStyles = makeStyles((c) => ({
   inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.inputBg, borderRadius: 14, borderWidth: 1, borderColor: c.border, paddingHorizontal: 14, height: 52, marginBottom: 8 },
   inputRowError: { borderColor: c.danger },
   prefix: { fontSize: 15, color: c.textMuted, fontWeight: '700', marginRight: 8 },
-  input: { flex: 1, fontSize: 15, color: c.text, fontWeight: '600' },
+  // letterSpacing 0 on purpose: iOS can reuse a native input that had the OTP's
+  // spacing, and without an explicit value the spacing sticks to the placeholder.
+  input: { flex: 1, fontSize: 15, color: c.text, fontWeight: '600', letterSpacing: 0 },
   otpInput: { textAlign: 'center', letterSpacing: 8, fontSize: 20 },
   sentTo: { fontSize: 14, color: c.textMuted, lineHeight: 20, marginBottom: 12 },
   error: { fontSize: 12.5, color: c.danger, fontWeight: '600', marginBottom: 8, lineHeight: 18 },

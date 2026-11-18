@@ -1960,6 +1960,9 @@ const useStyles = makeStyles((c) => ({
   inputContainer: { position: 'relative', justifyContent: 'center' },
   iconWrapper: { position: 'absolute', left: 16, zIndex: 1 },
   input: {
+    // Explicit 0: iOS can reuse a native input from an OTP box (letterSpacing 8),
+    // and the spacing then sticks to this placeholder ("E m a i l  o r ...").
+    letterSpacing: 0,
     height: 56,
     borderRadius: 16,
     backgroundColor: c.inputBg,
