@@ -14,6 +14,7 @@ import { cachedBooking, isBookingObjectId } from '../utils/bookingCache';
 import { showAlert } from '../utils/alert';
 import { useUserSocket } from '../context/UserSocketContext';
 import { trackPickupCompleted } from '../utils/analytics';
+import { agentPhone, callPhone } from '../utils/phoneCall';
 import { RatingModal } from '../components/shared/RatingModal';
 import { TrackingMap } from '../components/shared/TrackingMap';
 import { useTheme, makeStyles } from '../theme';
@@ -161,7 +162,7 @@ export function OrderTrackingScreen({ route, navigation }: any) {
       'Our support team is here for you — reach us and we’ll sort it out.',
       [
         { text: 'Email us', onPress: () => Linking.openURL('mailto:info@0waste.co.in') },
-        { text: 'Call us', onPress: () => Linking.openURL('tel:+917093198828') },
+        { text: 'Call us', onPress: () => callPhone('+917093198828', 'support') },
         { text: 'Close', style: 'cancel' },
       ]
     );
@@ -529,9 +530,9 @@ export function OrderTrackingScreen({ route, navigation }: any) {
 
         {/* Action Buttons */}
         <TouchableOpacity
-          style={[styles.primaryBtn, !activeAgent?.phone && { opacity: 0.5 }]}
-          onPress={() => activeAgent?.phone && Linking.openURL(`tel:${activeAgent.phone}`)}
-          disabled={!activeAgent?.phone}
+          style={[styles.primaryBtn, !agentPhone(activeAgent) && { opacity: 0.5 }]}
+          onPress={() => callPhone(agentPhone(activeAgent), 'your agent')}
+          disabled={!agentPhone(activeAgent)}
         >
           <Phone size={16} color="white" />
           <Text style={styles.primaryBtnText}>Contact agent</Text>

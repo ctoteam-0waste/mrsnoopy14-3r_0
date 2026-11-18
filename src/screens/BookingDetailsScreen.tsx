@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StatusBar, Linking
+  View, Text, TouchableOpacity, ScrollView, StatusBar
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LiveMap } from '../components/shared/LiveMap';
@@ -13,6 +13,7 @@ import { bookingService } from '../services/booking';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins } from '../utils/bookingCoins';
 import { rememberBooking } from '../utils/bookingCache';
+import { agentPhone, callPhone } from '../utils/phoneCall';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -179,7 +180,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
               </View>
               <TouchableOpacity
                 style={styles.callBtn}
-                onPress={() => booking.agent?.phone && Linking.openURL(`tel:${booking.agent.phone}`)}
+                onPress={() => callPhone(agentPhone(booking.agent), 'your agent')}
               >
                 <Phone size={18} color="#15803d" />
               </TouchableOpacity>

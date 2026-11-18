@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Platform, Modal } from 'react-native';
 import { X } from 'lucide-react-native';
 import { registerAlertHandler, AlertPayload } from '../../utils/alert';
@@ -20,13 +20,55 @@ export function AlertHost() {
   const s = useStyles();
   const { colors } = useTheme();
   const [payload, setPayload] = useState<AlertPayload | null>(null);
+  const [shown, setShown] = useState(false);
+  const closing = useRef(false);
+  const pending = useRef<(() => void) | null>(null);
+  const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queued = useRef<AlertPayload | null>(null);
 
   useEffect(() => {
-    registerAlertHandler((p) => setPayload(p));
-    return () => registerAlertHandler(null);
+    registerAlertHandler((p) => {
+      // An alert raised while the previous one is still closing waits for it to go.
+      if (closing.current) { queued.current = p; return; }
+      setPayload(p);
+      setShown(true);
+    });
+    return () => {
+      registerAlertHandler(null);
+      if (fallback.current) clearTimeout(fallback.current);
+    };
   }, []);
 
-  const close = () => setPayload(null);
+  // iOS can't open the dialer, a share sheet or another modal while this one is
+  // still animating away (the action is silently dropped), so on iOS a button's
+  // action runs only after the alert has fully closed.
+  const finish = () => {
+    if (!closing.current) return;
+    closing.current = false;
+    if (fallback.current) { clearTimeout(fallback.current); fallback.current = null; }
+    const action = pending.current;
+    pending.current = null;
+    setPayload(null);
+    action?.();
+    const next = queued.current;
+    queued.current = null;
+    if (next) { setPayload(next); setShown(true); }
+  };
+
+  const close = (action?: () => void) => {
+    if (Platform.OS !== 'ios') {
+      setPayload(null);
+      setShown(false);
+      action?.();
+      return;
+    }
+    if (closing.current) return;
+    closing.current = true;
+    pending.current = action || null;
+    setShown(false);
+    fallback.current = setTimeout(finish, 700);
+  };
+
   if (!payload) return null;
 
   const buttons = payload.buttons && payload.buttons.length ? payload.buttons : [{ text: 'OK' }];
@@ -38,7 +80,7 @@ export function AlertHost() {
     <View style={s.card}>
       <View style={s.header}>
         <Text style={s.title}>{payload.title}</Text>
-        <TouchableOpacity onPress={close} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity onPress={() => close()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={20} color={colors.textFaint} />
         </TouchableOpacity>
       </View>
@@ -51,7 +93,7 @@ export function AlertHost() {
             <TouchableOpacity
               key={i}
               style={[s.btn, paired && s.btnHalf, stacked && s.btnFull, cancel && s.btnCancel, danger && s.btnDanger]}
-              onPress={() => { close(); b.onPress?.(); }}
+              onPress={() => close(b.onPress)}
               activeOpacity={0.85}
             >
               <Text style={[s.btnText, cancel && s.btnTextCancel, danger && s.btnTextDanger]}>{b.text}</Text>
@@ -73,7 +115,7 @@ export function AlertHost() {
 
   // Native: a transparent RN Modal renders above everything (including other modals).
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={shown} transparent animationType="fade" onRequestClose={() => close()} onDismiss={finish} statusBarTranslucent>
       <View style={s.backdrop}>{card}</View>
     </Modal>
   );
