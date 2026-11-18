@@ -116,7 +116,7 @@ export function routeNotification(data: any, actionIdentifier?: string): void {
 
   // ── TRANSACTIONAL — the pickup lifecycle. ──
   const stage = bookingStage(kind, status);
-  if (stage === 'cancelled') { openOrders(); return; }
+  if (stage === 'cancelled') { if (booking) openDetails(); else openOrders(); return; }
   if (booking && stage === 'progress') { openTracking(); return; }
   if (booking && stage === 'completed') { openDetails(); return; }
 
