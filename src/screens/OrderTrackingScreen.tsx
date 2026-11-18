@@ -35,6 +35,17 @@ function mapBackendStatus(s?: string): string {
   return 'ORDER_PLACED';
 }
 
+// Agent and address locations arrive as GeoJSON ({ coordinates: [lng, lat] }),
+// { lat, lng } or { latitude, longitude }; anything else is treated as unknown.
+function toLatLng(loc: any): { lat: number; lng: number } | null {
+  if (!loc) return null;
+  const c = loc.coordinates;
+  const lat = Array.isArray(c) ? Number(c[1]) : Number(loc.lat ?? loc.latitude);
+  const lng = Array.isArray(c) ? Number(c[0]) : Number(loc.lng ?? loc.lon ?? loc.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+  return { lat, lng };
+}
+
 const EVENT_TO_STATUS: Record<string, string> = {
   BOOKING_ACCEPTED: 'AGENT_ASSIGNED',
   AGENT_REACHED: 'AGENT_REACHED',
@@ -115,8 +126,9 @@ export function OrderTrackingScreen({ route, navigation }: any) {
   const [activeAgent, setActiveAgent] = useState<any>(
     passedAgent && typeof passedAgent === 'object' && passedAgent.name ? passedAgent : null
   );
-  const [distanceKm, setDistanceKm] = useState<number | null>(null);
-  const [etaMins, setEtaMins] = useState<number | null>(null);
+  // Live point from the socket for this booking; the 12s status poll's agent
+  // location is the fallback, so distance and ETA show even without socket updates.
+  const [liveAgentPoint, setLiveAgentPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [currentStatus, setCurrentStatus] = useState(initialStatus);
   const [liveMessage, setLiveMessage] = useState(STATUS_MESSAGES[initialStatus] || STATUS_MESSAGES['ORDER_PLACED']);
   const [earnedCoins, setEarnedCoins] = useState<number | null>(
@@ -194,6 +206,14 @@ export function OrderTrackingScreen({ route, navigation }: any) {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
 
+  const userPoint = toLatLng(booking?.address?.location);
+  const agentPoint = liveAgentPoint || toLatLng(activeAgent?.location) || toLatLng(booking?.agent?.location);
+  const distanceKm = userPoint && agentPoint
+    ? parseFloat(calcDistance(agentPoint.lat, agentPoint.lng, userPoint.lat, userPoint.lng).toFixed(1))
+    : null;
+  // About 20 km/h through city traffic on a two-wheeler: 3 minutes per km.
+  const etaMins = distanceKm !== null ? Math.max(1, Math.round(distanceKm * 3)) : null;
+
   // â"€â"€ Handle incoming socket events â"€â"€
   useEffect(() => {
     if (!latestUpdate) return;
@@ -217,15 +237,7 @@ export function OrderTrackingScreen({ route, navigation }: any) {
     } else if (latestUpdate.event === 'BOOKING_CANCEL_SUCCESS') {
       setLiveMessage('Booking cancelled.');
     } else if (latestUpdate.event === 'AGENT_LOCATION' && latestUpdate.agentLocation) {
-      const userCoords = booking?.address?.location?.coordinates;
-      if (userCoords) {
-        const dist = calcDistance(
-          latestUpdate.agentLocation.lat, latestUpdate.agentLocation.lng,
-          userCoords[1], userCoords[0]
-        );
-        setDistanceKm(parseFloat(dist.toFixed(1)));
-        setEtaMins(Math.max(1, Math.round(dist / 0.5 * 10)));
-      }
+      setLiveAgentPoint(toLatLng(latestUpdate.agentLocation));
     } else if (mappedStatus) {
       setIsPool(false);
       // Only ever advance — a late/duplicate event must not drag the tracker back.
@@ -388,6 +400,11 @@ export function OrderTrackingScreen({ route, navigation }: any) {
           <View style={[styles.inProgressBadge, { backgroundColor: '#dcfce7' }]}>
             <View style={[styles.inProgressDot, { backgroundColor: '#16a34a' }]} />
             <Text style={[styles.inProgressText, { color: '#15803d' }]}>COMPLETED</Text>
+          </View>
+        ) : currentStatus === 'ORDER_PLACED' ? (
+          <View style={[styles.inProgressBadge, { backgroundColor: '#e0f2fe' }]}>
+            <View style={[styles.inProgressDot, { backgroundColor: '#0284c7' }]} />
+            <Text style={[styles.inProgressText, { color: '#0284c7' }]}>SCHEDULED</Text>
           </View>
         ) : (
           <View style={styles.inProgressBadge}>

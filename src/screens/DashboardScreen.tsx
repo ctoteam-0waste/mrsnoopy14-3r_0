@@ -32,11 +32,12 @@ import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
 import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
+import { bookingStatusLabel } from '../utils/bookingStatus';
 
 
 const STATUS_COLOR: any = {
   Completed: { bg: "rgba(22,163,74,0.1)", text: "#16a34a", dot: "#16a34a" },
-  "In Transit": { bg: "rgba(245,158,11,0.1)", text: "#d97706", dot: "#f59e0b" },
+  "In progress": { bg: "rgba(245,158,11,0.1)", text: "#d97706", dot: "#f59e0b" },
   Scheduled: { bg: "rgba(2,132,199,0.1)", text: "#0284c7", dot: "#0284c7" },
   Cancelled: { bg: "rgba(220,38,38,0.1)", text: "#dc2626", dot: "#dc2626" },
 };
@@ -329,10 +330,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
         if (ordersData && Array.isArray(ordersData)) {
           const formattedOrders = ordersData.slice(0, 2).map((order: any) => {
-            let uiStatus = 'Scheduled';
-            if (order.status === 'COMPLETED') uiStatus = 'Completed';
-            if (order.status === 'IN_TRANSIT' || order.status === 'ACCEPTED') uiStatus = 'In Transit';
-            if (order.status === 'CANCELLED') uiStatus = 'Cancelled';
+            const uiStatus = bookingStatusLabel(order.status);
 
             const dateObj = new Date(order.pickupDate);
             const dateStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -662,7 +660,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
       {/* Smart Quick Actions — context-aware based on user state */}
       {(() => {
-        const hasActiveOrder = recentOrders.some(o => o.status === 'In Transit' || o.status === 'Scheduled');
+        const hasActiveOrder = recentOrders.some(o => o.status === 'In progress' || o.status === 'Scheduled');
         type ActionConfig = { id: string; label: string; IconComp: any; color: string; bg: string; iconBg: string; navTarget: string; badge?: string };
         const picked: ActionConfig[] = [];
 
