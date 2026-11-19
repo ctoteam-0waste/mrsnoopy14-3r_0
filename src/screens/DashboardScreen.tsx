@@ -33,6 +33,11 @@ import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { bookingStatusLabel } from '../utils/bookingStatus';
+import { formatNumber } from '../utils/numberFormat';
+import { ARTICLES, articleThumb } from '../data/articles';
+
+// Articles shown in the Home carousel; the full list is in Knowledge hub.
+const HOME_ARTICLES = 6;
 
 
 const STATUS_COLOR: any = {
@@ -512,7 +517,7 @@ export function DashboardScreen({ navigation, route }: any) {
           </View>
           <View style={styles.balanceRow}>
             <KarmaCoin size={44} glow animated />
-            <Text style={styles.balanceText}>{balance.toLocaleString()}</Text>
+            <Text style={styles.balanceText}>{formatNumber(balance)}</Text>
           </View>
 
           {/* Redeem info banner */}
@@ -526,7 +531,7 @@ export function DashboardScreen({ navigation, route }: any) {
             "Sustainability Actions" didn't fit a phone-width tile and was cut off. */}
         <View ref={statsRef} collapsable={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
           {[
-            { Icon: Coins, color: '#4ade80', val: balance.toLocaleString(), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
+            { Icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
             { Icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
             { Icon: Trophy, color: '#fde68a', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
             { Icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Eco Actions', onPress: () => navigation.navigate('Orders', { tab: 'History' }) },
@@ -557,7 +562,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity activeOpacity={0.9} onPress={() => setShowWelcomeBonusBanner(false)}>
             <LinearGradient colors={['#166534', '#15803d', '#22c55e']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.welcomeBonusBanner}>
               <KarmaCoin size={26} />
-              <Text style={styles.welcomeBonusText}>🎁 Welcome, Early Bird! Your {EARLY_BIRD_COINS.toLocaleString()} Karma Coins have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
+              <Text style={styles.welcomeBonusText}>🎁 Welcome, Early Bird! Your {formatNumber(EARLY_BIRD_COINS)} Karma Coins have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
               <X size={16} color="rgba(255,255,255,0.7)" />
             </LinearGradient>
           </TouchableOpacity>
@@ -763,16 +768,14 @@ export function DashboardScreen({ navigation, route }: any) {
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
-          <TouchableOpacity style={styles.articleCard} activeOpacity={0.8} onPress={() => navigation.navigate('ArticleDetail', { id: 'cut-plastic-at-home' })}>
-            <Image source={require('../../assets/catalogue/hard-plastic.jpg')} style={[styles.articleImgPlaceholder, { backgroundColor: '#dcfce7' }]} resizeMode="cover" />
-            <Text style={styles.articleTitle}>5 easy ways to cut plastic waste at home</Text>
-            <Text style={styles.articleSource}>KarmaVerse editorial</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.articleCard} activeOpacity={0.8} onPress={() => navigation.navigate('ArticleDetail', { id: 'india-ewaste' })}>
-            <Image source={require('../../assets/catalogue/desktop.jpg')} style={[styles.articleImgPlaceholder, { backgroundColor: '#e0f2fe' }]} resizeMode="cover" />
-            <Text style={styles.articleTitle}>India's e-waste mountain — and the opportunity inside it</Text>
-            <Text style={styles.articleSource}>KarmaVerse editorial</Text>
-          </TouchableOpacity>
+          {ARTICLES.slice(0, HOME_ARTICLES).map((a) => (
+            <TouchableOpacity key={a.id} style={styles.articleCard} activeOpacity={0.8} onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}>
+              <Image source={{ uri: articleThumb(a.image) }} style={[styles.articleImgPlaceholder, { backgroundColor: colors.surfaceAlt }]} resizeMode="cover" />
+              <Text style={[styles.articleCategory, { color: a.categoryColor }]} numberOfLines={1}>{a.category}</Text>
+              <Text style={styles.articleTitle} numberOfLines={2}>{a.title}</Text>
+              <Text style={styles.articleSource}>{a.readTime}</Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
       </View>
 
@@ -940,7 +943,8 @@ const useStyles = makeStyles((c) => ({
   quizStreakTap: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.7)' },
   articleCard: { width: 220, backgroundColor: c.surface, borderRadius: 16, overflow: 'hidden', elevation: 2, borderWidth: 1, borderColor: c.border },
   articleImgPlaceholder: { height: 120, width: '100%', alignItems: 'center', justifyContent: 'center' },
-  articleTitle: { padding: 12, fontSize: 14, fontWeight: '700', color: c.text, paddingBottom: 4 },
+  articleCategory: { paddingHorizontal: 12, paddingTop: 10, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
+  articleTitle: { paddingHorizontal: 12, paddingTop: 4, fontSize: 14, fontWeight: '700', color: c.text, paddingBottom: 4, minHeight: 44 },
   articleSource: { paddingHorizontal: 12, paddingBottom: 12, fontSize: 11, color: c.textMuted, fontWeight: '500' },
   discoverSub: { fontSize: 12, color: c.textFaint, fontWeight: '600', flexShrink: 1, marginLeft: 8, textAlign: 'right' },
 

@@ -1,3 +1,5 @@
+import { formatNumber } from './numberFormat';
+
 // Streak → Reward Wallet conversion tiers (source of truth for all streak/rate UI).
 // Pickup Wallet is always a fixed 10:1 and is NOT part of this ladder — see PICKUP_RATE.
 // `rate` = coins per ₹1 (e.g. 20 means 20 coins = ₹1). Lower rate = better payout.
@@ -35,8 +37,8 @@ export function rupeesFor(coins: number, rate: number): number {
   return coins / rate;
 }
 
-// "₹20" for whole values, "₹13.3" otherwise — no trailing ".00".
+// "₹20" for whole values, "₹13.3" otherwise, with commas ("₹1,250") — no trailing ".00".
 export function formatRupees(amount: number): string {
   const rounded = Math.round(amount * 10) / 10;
-  return Number.isInteger(rounded) ? `₹${rounded}` : `₹${rounded.toFixed(1)}`;
+  return `₹${formatNumber(rounded, 1)}`;
 }

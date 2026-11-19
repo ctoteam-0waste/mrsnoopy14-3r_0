@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator,
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Flame, Snowflake, Recycle, Gift, Award, X, ChevronRight } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Flame, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CoinShower } from '../components/shared/CoinShower';
 import { isDiwaliSeason } from '../utils/festive';
@@ -13,6 +13,7 @@ import { streakService, StreakStatus } from '../services/streak';
 import { showRedeemInfoNow, isRedeemLive } from '../utils/redeemInfo';
 import { showAlert } from '../utils/alert';
 import { PICKUP_RATE, STREAK_FREEZE_COST, STREAK_TIERS, tierByName, rupeesFor, formatRupees, LedgerType } from '../utils/streakTiers';
+import { formatNumber } from '../utils/numberFormat';
 
 const showWithdrawInfo = () => showRedeemInfoNow();
 
@@ -46,6 +47,7 @@ export function WalletScreen({ navigation, route }: any) {
   const [freezing, setFreezing] = useState(false);
   const [ledgerPickerVisible, setLedgerPickerVisible] = useState(false);
   const [tierModalVisible, setTierModalVisible] = useState(false);
+  const [coinInfo, setCoinInfo] = useState<LedgerType | null>(null);
 
   const fetchWalletData = async () => {
     try {
@@ -88,7 +90,7 @@ export function WalletScreen({ navigation, route }: any) {
   const handleFreeze = async () => {
     if (freezing) return;
     if (rewardCoins < STREAK_FREEZE_COST) {
-      showAlert('Not enough reward coins', `A streak freeze costs ${STREAK_FREEZE_COST.toLocaleString()} reward coins. You have ${rewardCoins.toLocaleString()}.`);
+      showAlert('Not enough reward coins', `A streak freeze costs ${formatNumber(STREAK_FREEZE_COST)} reward coins. You have ${formatNumber(rewardCoins)}.`);
       return;
     }
     setFreezing(true);
@@ -176,7 +178,7 @@ export function WalletScreen({ navigation, route }: any) {
                 <KarmaCoin size={44} glow animated />
               </View>
               <View>
-                <Text style={styles.balanceText}>{lifetime.toLocaleString()}</Text>
+                <Text style={styles.balanceText}>{formatNumber(lifetime)}</Text>
                 <Text style={styles.unitTag} numberOfLines={1}>KarmaCoins XP</Text>
               </View>
             </View>
@@ -192,10 +194,13 @@ export function WalletScreen({ navigation, route }: any) {
                 <View style={styles.walletLabelRow}>
                   <Recycle size={13} color="#86efac" />
                   <Text style={styles.walletLabel}>Pickup coins</Text>
+                  <TouchableOpacity onPress={() => setCoinInfo('pickup')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="About pickup coins">
+                    <Info size={13} color="rgba(255,255,255,0.7)" />
+                  </TouchableOpacity>
                 </View>
                 <View style={styles.walletValueRow}>
                   <KarmaCoin size={16} />
-                  <Text style={styles.walletValue}>{pickupCoins.toLocaleString()}</Text>
+                  <Text style={styles.walletValue}>{formatNumber(pickupCoins)}</Text>
                 </View>
                 <Text style={styles.walletSub}>Always {PICKUP_RATE}:1 · {formatRupees(rupeesFor(pickupCoins, PICKUP_RATE))}</Text>
               </View>
@@ -204,10 +209,13 @@ export function WalletScreen({ navigation, route }: any) {
                 <View style={styles.walletLabelRow}>
                   <Gift size={13} color="#fcd34d" />
                   <Text style={styles.walletLabel}>Reward coins</Text>
+                  <TouchableOpacity onPress={() => setCoinInfo('reward')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="About reward coins">
+                    <Info size={13} color="rgba(255,255,255,0.7)" />
+                  </TouchableOpacity>
                 </View>
                 <View style={styles.walletValueRow}>
                   <KarmaCoin size={16} />
-                  <Text style={styles.walletValue}>{rewardCoins.toLocaleString()}</Text>
+                  <Text style={styles.walletValue}>{formatNumber(rewardCoins)}</Text>
                 </View>
                 <Text style={styles.walletSub}>{tierMeta.name} {rewardRate}:1 · {formatRupees(rupeesFor(rewardCoins, rewardRate))}</Text>
               </View>
@@ -223,7 +231,7 @@ export function WalletScreen({ navigation, route }: any) {
               <Text style={styles.atRiskTitle}>Your streak is at risk!</Text>
               <Text style={styles.atRiskText}>
                 {streak.atRiskForDate ? `You missed ${streak.atRiskForDate}. ` : ''}
-                Freeze it today for {STREAK_FREEZE_COST.toLocaleString()} reward coins or it resets to Bronze.
+                Freeze it today for {formatNumber(STREAK_FREEZE_COST)} reward coins or it resets to Bronze.
               </Text>
             </View>
             <TouchableOpacity
@@ -292,7 +300,7 @@ export function WalletScreen({ navigation, route }: any) {
                   </View>
                   <View style={styles.txAmountContainer}>
                     <Text style={[styles.txAmount, { color: tx.isCredit ? colors.primary : colors.danger }]}>
-                      {tx.isCredit ? '+' : '-'}{tx.amount}
+                      {tx.isCredit ? '+' : '-'}{formatNumber(tx.amount, 2)}
                     </Text>
                     <KarmaCoin size={14} />
                   </View>
@@ -316,7 +324,7 @@ export function WalletScreen({ navigation, route }: any) {
               <View style={[styles.ledgerIcon, { backgroundColor: colors.primarySoft }]}><Recycle size={22} color={colors.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ledgerName}>Pickup coins</Text>
-                <Text style={styles.ledgerMeta}>{pickupCoins.toLocaleString()} · fixed {PICKUP_RATE}:1 · {formatRupees(rupeesFor(pickupCoins, PICKUP_RATE))}</Text>
+                <Text style={styles.ledgerMeta}>{formatNumber(pickupCoins)} · fixed {PICKUP_RATE}:1 · {formatRupees(rupeesFor(pickupCoins, PICKUP_RATE))}</Text>
               </View>
               <ChevronRight size={20} color={colors.textFaint} />
             </TouchableOpacity>
@@ -325,12 +333,57 @@ export function WalletScreen({ navigation, route }: any) {
               <View style={[styles.ledgerIcon, { backgroundColor: colors.surfaceAlt }]}><Gift size={22} color="#d97706" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ledgerName}>Reward coins</Text>
-                <Text style={styles.ledgerMeta}>{rewardCoins.toLocaleString()} · {tierMeta.name} {rewardRate}:1 · {formatRupees(rupeesFor(rewardCoins, rewardRate))}</Text>
+                <Text style={styles.ledgerMeta}>{formatNumber(rewardCoins)} · {tierMeta.name} {rewardRate}:1 · {formatRupees(rupeesFor(rewardCoins, rewardRate))}</Text>
               </View>
               <ChevronRight size={20} color={colors.textFaint} />
             </TouchableOpacity>
 
             <Text style={styles.sheetHint}>Pickup coins always redeem at the best rate. Reward coins improve as your streak grows.</Text>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Pickup vs reward coins explainer (the "i" next to each wallet) */}
+      <Modal visible={!!coinInfo} transparent animationType="fade" onRequestClose={() => setCoinInfo(null)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setCoinInfo(null)}>
+          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+            <View style={styles.sheetTitleRow}>
+              <Text style={styles.sheetTitle}>Your two kinds of coins</Text>
+              <TouchableOpacity onPress={() => setCoinInfo(null)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+              {(['pickup', 'reward'] as LedgerType[]).map((l) => {
+                const isPickup = l === 'pickup';
+                const focused = coinInfo === l;
+                return (
+                  <View key={l} style={[styles.coinInfoCard, focused && styles.coinInfoCardActive]}>
+                    <View style={styles.coinInfoHead}>
+                      {isPickup ? <Recycle size={16} color="#16a34a" /> : <Gift size={16} color="#d97706" />}
+                      <Text style={styles.coinInfoTitle}>{isPickup ? 'Pickup coins' : 'Reward coins'}</Text>
+                    </View>
+                    {isPickup ? (
+                      <>
+                        <Text style={styles.coinInfoLine}>• What: coins for the items you hand over in a pickup.</Text>
+                        <Text style={styles.coinInfoLine}>• How to earn: schedule a pickup. Coins are credited once the agent verifies your items.</Text>
+                        <Text style={styles.coinInfoLine}>• Value: always {PICKUP_RATE} coins = ₹1, whatever your streak.</Text>
+                        <Text style={styles.coinInfoLine}>• Transfers: they move 1:1 to another KarmaVerse user.</Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.coinInfoLine}>• What: bonus coins for being active, not for items.</Text>
+                        <Text style={styles.coinInfoLine}>• How to earn: the daily eco-quiz, referring friends, and other bonuses.</Text>
+                        <Text style={styles.coinInfoLine}>• Value: depends on your streak tier, from {STREAK_TIERS[0].rate} coins = ₹1 ({STREAK_TIERS[0].name}) up to {STREAK_TIERS[STREAK_TIERS.length - 1].rate} coins = ₹1 ({STREAK_TIERS[STREAK_TIERS.length - 1].name}). You're on {tierMeta.name}: {rewardRate} coins = ₹1.</Text>
+                        <Text style={styles.coinInfoLine}>• Keep the streak going with a verified pickup every day. A missed day can be frozen for {formatNumber(STREAK_FREEZE_COST)} reward coins.</Text>
+                        <Text style={styles.coinInfoLine}>• Transfers: they convert by ₹ value, at each person's own tier rate.</Text>
+                      </>
+                    )}
+                  </View>
+                );
+              })}
+              <Text style={styles.sheetHint}>
+                Both kinds of coins can be redeemed from Wallet → Redeem. The amount, any minimum and limits are shown before you confirm.
+              </Text>
+            </ScrollView>
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
@@ -467,6 +520,11 @@ const useStyles = makeStyles((c) => ({
   sheetTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text, marginBottom: 4 },
   sheetHint: { fontSize: 12.5, color: c.textMuted, fontWeight: '600', lineHeight: 18, marginTop: 6 },
+  coinInfoCard: { borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14, marginTop: 12 },
+  coinInfoCardActive: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
+  coinInfoHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  coinInfoTitle: { fontSize: 15, fontWeight: '800', color: c.text },
+  coinInfoLine: { fontSize: 13, color: c.textMuted, fontWeight: '500', lineHeight: 19, marginTop: 3 },
 
   ledgerOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceAlt, marginTop: 12 },
   ledgerIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
