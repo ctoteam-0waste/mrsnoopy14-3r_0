@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions, Linking } from 'react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
-import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal } from 'lucide-react-native';
+import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { openNotificationSettings } from '../utils/notifications';
 import { UserAvatar } from '../components/shared/UserAvatar';
@@ -26,6 +26,7 @@ import { isDiwaliSeason } from '../utils/festive';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
+import { callPhone } from '../utils/phoneCall';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -60,6 +61,24 @@ function SelectionPills({ options, selected, onSelect }: { options: string[], se
           <Text style={[styles.pillText, selected === opt && styles.pillTextActive]}>{opt}</Text>
         </TouchableOpacity>
       ))}
+    </View>
+  );
+}
+
+const SUPPORT_EMAIL = 'info@0waste.co.in';
+const SUPPORT_PHONES = ['+91 70931 98828', '+91 99071 91928'];
+
+// Full name limits in Edit details.
+const NAME_MIN = 2;
+const NAME_MAX = 50;
+
+// Personal details heading: icon + label, matching the State and City headings.
+function FieldHeading({ icon, text }: { icon: React.ReactNode; text: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.headingRow}>
+      {icon}
+      <Text style={styles.headingText}>{text}</Text>
     </View>
   );
 }
@@ -628,6 +647,16 @@ export function ProfileScreen({ navigation }: any) {
   const handleSaveProfile = async () => {
     if (!editForm.name || !editForm.email || !editForm.phone) return;
 
+    const name = editForm.name.trim();
+    if (name.length < NAME_MIN) {
+      setEditError(`Please enter your full name (at least ${NAME_MIN} characters).`);
+      return;
+    }
+    if (name.length > NAME_MAX) {
+      setEditError(`Your name can be up to ${NAME_MAX} characters.`);
+      return;
+    }
+
     // Validate a changed phone up front so we never fire an OTP to a malformed
     // number — must be a 10-digit Indian mobile.
     if (phoneChanged && !/^[6-9]\d{9}$/.test(editForm.phone.trim())) {
@@ -675,7 +704,7 @@ export function ProfileScreen({ navigation }: any) {
     setFlowStep('loading');
     try {
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name });
+        await profileService.updateName({ name: editForm.name.trim() });
       }
       await refreshProfile();
       setFlowStep('success');
@@ -713,7 +742,7 @@ export function ProfileScreen({ navigation }: any) {
       }
 
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name });
+        await profileService.updateName({ name: editForm.name.trim() });
       }
       setOtpStage(null);
       await refreshProfile();
@@ -908,7 +937,12 @@ export function ProfileScreen({ navigation }: any) {
                   title="Help & support"
                   onPress={() => showAlert(
                     'Help & support',
-                    'Reach out to us anytime:\n\nEmail: info@0waste.co.in\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
+                    `Reach out to us anytime. Tap a button below, or press and hold these details to copy them.\n\nEmail: ${SUPPORT_EMAIL}\nPhone: ${SUPPORT_PHONES.join(' / ')}\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051`,
+                    [
+                      { text: `Email ${SUPPORT_EMAIL}`, onPress: () => { Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => showAlert('Could not open email', `Please write to ${SUPPORT_EMAIL}.`)); } },
+                      ...SUPPORT_PHONES.map((ph) => ({ text: `Call ${ph}`, onPress: () => { callPhone(ph, 'support'); } })),
+                      { text: 'Close', style: 'cancel' as const },
+                    ]
                   )}
                 />
                 <View style={styles.divider} />
@@ -1014,22 +1048,22 @@ export function ProfileScreen({ navigation }: any) {
               ) : (
                 <View style={{ gap: 20 }}>
                   <View>
-                    <Text style={styles.fieldLabel}>Your Age</Text>
+                    <FieldHeading icon={<Cake size={18} color={colors.text} />} text="Your age (years)" />
                     <InputField placeholder="e.g. 24" value={demoEditForm.age} onChange={(t: any) => setDemoEditForm({...demoEditForm, age: t.replace(/[^0-9]/g, '')})} keyboardType="number-pad" maxLength={3} />
                     {demoEditForm.age && (parseInt(demoEditForm.age) < 13 || parseInt(demoEditForm.age) > 100) && (
                       <Text style={styles.fieldError}>Age must be between 13 and 100</Text>
                     )}
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Identity (Gender)</Text>
+                    <FieldHeading icon={<User size={18} color={colors.text} />} text="Identity (gender)" />
                     <SelectionPills options={['Male', 'Female', 'Other']} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Marital Status</Text>
+                    <FieldHeading icon={<Gem size={18} color={colors.text} />} text="Marital status" />
                     <SelectionPills options={['Single', 'Married']} selected={demoEditForm.maritalStatus} onSelect={(t) => setDemoEditForm({...demoEditForm, maritalStatus: t})} />
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Employment</Text>
+                    <FieldHeading icon={<Briefcase size={18} color={colors.text} />} text="Employment" />
                     <SelectionPills options={['Student', 'Employed', 'Business', 'Unemployed']} selected={demoEditForm.employment} onSelect={(t) => setDemoEditForm({...demoEditForm, employment: t})} />
                   </View>
                   <StateCityFields
@@ -1108,8 +1142,12 @@ export function ProfileScreen({ navigation }: any) {
                       value={editForm.name} 
                       onChangeText={(t) => setEditForm({...editForm, name: t})}
                       placeholderTextColor={colors.textFaint}
+                      maxLength={NAME_MAX}
                     />
                   </View>
+                  {(editForm.name || '').length >= NAME_MAX && (
+                    <Text style={styles.fieldHint}>Names can be up to {NAME_MAX} characters.</Text>
+                  )}
                 </View>
 
                 <View style={styles.inputGroup}>
@@ -1526,10 +1564,13 @@ const useStyles = makeStyles((c) => ({
   editBtnOutline: { marginTop: 8, paddingVertical: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#16a34a', alignItems: 'center' },
   editBtnOutlineText: { color: '#16a34a', fontSize: 15, fontWeight: '800' },
   fieldLabel: { fontSize: 13, fontWeight: '800', color: c.textMuted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  headingText: { fontSize: 15, fontWeight: '700', color: c.text },
   demoInputContainer: { justifyContent: 'center' },
   demoInput: { height: 50, borderRadius: 12, backgroundColor: c.inputBg, borderWidth: 1, borderColor: c.border, paddingHorizontal: 16, fontSize: 15, color: c.text, fontWeight: '700', letterSpacing: 0 },
   inputError: { borderColor: '#ef4444', borderWidth: 1.5 },
   fieldError: { fontSize: 12, color: '#ef4444', fontWeight: '600', marginTop: 4, marginLeft: 2 },
+  fieldHint: { fontSize: 12, color: c.textMuted, fontWeight: '600', marginTop: 6, marginLeft: 2 },
   suggestionsBox: { position: 'absolute', top: 78, left: 0, right: 0, maxHeight: 180, backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, shadowColor: c.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 8, zIndex: 100 },
   suggestionItem: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   suggestionText: { fontSize: 14, fontWeight: '600', color: c.text },

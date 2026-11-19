@@ -84,7 +84,7 @@ export function AlertHost() {
           <X size={20} color={colors.textFaint} />
         </TouchableOpacity>
       </View>
-      {!!payload.message && <Text style={s.message}>{payload.message}</Text>}
+      {!!payload.message && <Text style={s.message} selectable>{payload.message}</Text>}
       <View style={[s.btnRow, stacked && s.btnColumn]}>
         {buttons.map((b, i) => {
           const danger = b.style === 'destructive';

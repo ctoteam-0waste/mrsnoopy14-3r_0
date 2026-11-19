@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView } from 'react-native';
-import { MapPin, ChevronDown, X, Search } from 'lucide-react-native';
+import { MapPin, ChevronDown, X, Search, Building2 } from 'lucide-react-native';
 import { INDIA_STATES, INDIA_STATES_CITIES } from '../../data/indiaStatesCities';
 import { useTheme, makeStyles } from '../../theme';
 
@@ -140,7 +140,7 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
       </View>
 
       <View style={s.section}>
-        <View style={s.labelRow}><MapPin size={18} color={colors.text} /><Text style={s.label}>City</Text></View>
+        <View style={s.labelRow}><Building2 size={18} color={colors.text} /><Text style={s.label}>City</Text></View>
         {cityOther ? (
           <>
             <TextInput style={[s.input, showErrors && !city.trim() && s.inputError]} placeholder="Enter your city" placeholderTextColor={colors.textFaint} value={city} onChangeText={onCityText} autoCapitalize="words" />
