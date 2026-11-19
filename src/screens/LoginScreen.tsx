@@ -23,6 +23,7 @@ import { PhoneVerifyForm } from '../components/shared/PhoneVerifyForm';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { isDiwaliSeason } from '../utils/festive';
+import { GENDER_OPTIONS } from '../utils/demographics';
 import { DiwaliHeaderDecor, DiwaliBackdrop } from '../components/festive/Diwali';
 import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionModal';
 
@@ -1799,7 +1800,7 @@ export function LoginScreen({ navigation, route }: any) {
                 <Text style={styles.fieldLabel}>Identity (gender)</Text>
               </View>
               <SelectionPills
-                options={['Male', 'Female', 'Other']}
+                options={GENDER_OPTIONS}
                 selected={gender}
                 onSelect={setGender}
               />

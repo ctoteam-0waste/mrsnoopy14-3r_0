@@ -27,6 +27,7 @@ import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
 import { callPhone } from '../utils/phoneCall';
+import { GENDER_OPTIONS, savedChoice } from '../utils/demographics';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -133,7 +134,7 @@ export function ProfileScreen({ navigation }: any) {
             : '',
           demographics: {
             age: data.demographics?.age || data.age || 25,
-            gender: data.demographics?.gender || data.gender || 'Not Specified',
+            gender: savedChoice(data.demographics?.gender || data.gender),
             maritalStatus: data.demographics?.maritalStatus || data.maritalStatus || 'Not Specified',
             employment: data.demographics?.employment || data.employment || 'Not Specified',
             city: data.demographics?.city || data.city || '',
@@ -470,7 +471,7 @@ export function ProfileScreen({ navigation }: any) {
   const openDemoModal = () => {
     setDemoEditForm({
       age: userProfile?.demographics?.age?.toString() || '25',
-      gender: userProfile?.demographics?.gender || 'Not Specified',
+      gender: savedChoice(userProfile?.demographics?.gender),
       maritalStatus: userProfile?.demographics?.maritalStatus || 'Not Specified',
       employment: userProfile?.demographics?.employment || 'Not Specified',
       state: userProfile?.demographics?.state || userProfile?.state || '',
@@ -797,7 +798,7 @@ export function ProfileScreen({ navigation }: any) {
                <Text style={{ color: colors.textFaint, fontSize: 13, textAlign: 'center' }}>Check your internet connection and try again.</Text>
                <TouchableOpacity
                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: data.demographics?.gender || data.gender || 'Not Specified', maritalStatus: data.demographics?.maritalStatus || 'Not Specified', employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
+                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: data.demographics?.maritalStatus || 'Not Specified', employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
                >
                  <Text style={{ color: 'white', fontWeight: '800' }}>Retry</Text>
                </TouchableOpacity>
@@ -1013,7 +1014,7 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={[styles.demoListIconBg, { backgroundColor: '#f0f9ff' }]}><UserSquare2 size={20} color="#0284c7" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Identity</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.gender || '--'}</Text>
+                      <Text style={styles.demoListValue}>{savedChoice(userProfile?.demographics?.gender) === 'Not Specified' ? '--' : userProfile?.demographics?.gender}</Text>
                     </View>
                   </View>
 
@@ -1056,7 +1057,7 @@ export function ProfileScreen({ navigation }: any) {
                   </View>
                   <View>
                     <FieldHeading icon={<User size={18} color={colors.text} />} text="Identity (gender)" />
-                    <SelectionPills options={['Male', 'Female', 'Other']} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
+                    <SelectionPills options={GENDER_OPTIONS} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
                   </View>
                   <View>
                     <FieldHeading icon={<Gem size={18} color={colors.text} />} text="Marital status" />
