@@ -394,6 +394,7 @@ export function LoginScreen({ navigation, route }: any) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const prefilled = useRef({ email: '', phone: '' });
   const [isLoading, setIsLoading] = useState(false);
   // Per-provider loading so a spinner only shows on the button that was tapped
   // (Google's flow used the shared isLoading, which lit up the Facebook button).
@@ -814,9 +815,20 @@ export function LoginScreen({ navigation, route }: any) {
         setLinkedPhone(/^[6-9]\d{9}$/.test(String(lp)) ? String(lp) : '');
         setStep('login');
       } else {
-        // Pre-fill the right field on the sign-up form based on what they typed
-        if (isPhoneInput) setPhone(raw);
-        else setEmail(raw);
+        // Pre-fill the right field on the sign-up form based on what they typed. A
+        // value pre-filled on an earlier visit is cleared, so switching from email
+        // to mobile (or back) never leaves the old one behind; anything the user
+        // typed on the sign-up form themselves is kept.
+        const prev = prefilled.current;
+        if (isPhoneInput) {
+          setPhone(raw);
+          setEmail((cur) => (cur && cur === prev.email ? '' : cur));
+          prefilled.current = { email: '', phone: raw };
+        } else {
+          setEmail(raw);
+          setPhone((cur) => (cur && cur === prev.phone ? '' : cur));
+          prefilled.current = { email: raw, phone: '' };
+        }
         setStep('signup');
       }
     };
