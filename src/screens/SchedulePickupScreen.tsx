@@ -22,6 +22,8 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking } from '../utils/bookingCache';
 
 const CARD_MARGIN = 8;
+// Longest special instruction a booking can carry.
+const INSTRUCTIONS_MAX = 250;
 const COLS = Platform.OS === 'web' && width > 768 ? 4 : 2;
 const CARD_WIDTH = (Math.min(width, 900) - 40 - (CARD_MARGIN * 2 * COLS)) / COLS;
 
@@ -834,7 +836,16 @@ export function SchedulePickupScreen({ navigation }: any) {
         value={instructions}
         onChangeText={setInstructions}
         multiline
+        maxLength={INSTRUCTIONS_MAX}
       />
+      <View style={styles.counterRow}>
+        <Text style={[styles.counterHint, instructions.length >= INSTRUCTIONS_MAX && { color: '#dc2626' }]}>
+          {instructions.length >= INSTRUCTIONS_MAX ? `You've reached the ${INSTRUCTIONS_MAX}-character limit.` : ''}
+        </Text>
+        <Text style={[styles.counterText, instructions.length >= INSTRUCTIONS_MAX && { color: '#dc2626' }]}>
+          {instructions.length}/{INSTRUCTIONS_MAX}
+        </Text>
+      </View>
 
       <TouchableOpacity 
         style={[styles.submitBtn, isLoading && { opacity: 0.7 }]}
@@ -998,7 +1009,10 @@ const useStyles = makeStyles((c) => ({
   estimateNote: { fontSize: 11, color: '#d97706', opacity: 0.8, fontWeight: '600', lineHeight: 16 },
   estimateBigCoin: { opacity: 0.8 },
 
-  inputBox: { backgroundColor: c.inputBg, borderRadius: 16, padding: 16, height: 100, textAlignVertical: 'top', color: c.text, fontSize: 14, fontWeight: '500', marginTop: 12, marginBottom: 24, elevation: 1, borderWidth: 1, borderColor: c.border },
+  inputBox: { backgroundColor: c.inputBg, borderRadius: 16, padding: 16, height: 100, textAlignVertical: 'top', color: c.text, fontSize: 14, fontWeight: '500', marginTop: 12, marginBottom: 6, elevation: 1, borderWidth: 1, borderColor: c.border },
+  counterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 20, paddingHorizontal: 4 },
+  counterHint: { flex: 1, fontSize: 12, fontWeight: '600', color: c.textMuted },
+  counterText: { fontSize: 12, fontWeight: '700', color: c.textFaint },
   submitBtn: { backgroundColor: '#15803d', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, borderRadius: 16, gap: 10, elevation: 4 },
   submitBtnText: { color: 'white', fontSize: 16, fontWeight: '900' },
 
