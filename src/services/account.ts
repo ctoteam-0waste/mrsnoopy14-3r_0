@@ -69,6 +69,28 @@ export const errorCode = (error: any): string | undefined => error?.response?.da
 export const errorData = (error: any): any => error?.response?.data?.data;
 export const errorStatus = (error: any): number | undefined => error?.response?.status;
 
+// How long a 429 lasts: the server's retryAfter, the Retry-After header, the
+// RateLimit "reset=" header, or a time in the message ("1 hour", "15 minutes").
+// Unknown → 15 minutes, the backend's general rate-limit window.
+export const retryAfterSeconds = (error: any): number => {
+  const { data, headers } = error?.response ?? {};
+  const fromBody = Number(data?.retryAfter ?? data?.data?.retryAfter);
+  if (fromBody > 0) return Math.ceil(fromBody);
+  const header = Number(headers?.['retry-after']);
+  if (header > 0) return Math.ceil(header);
+  const reset = String(headers?.['ratelimit'] ?? headers?.['ratelimit-reset'] ?? '').match(/(?:reset=)?(\d+)\s*$/);
+  if (reset && Number(reset[1]) > 0) return Number(reset[1]);
+  const text = String(typeof data === 'string' ? data : data?.message || '');
+  const m = text.match(/(\d+)\s*(h(?:ou)?rs?|min(?:ute)?s?|s(?:ec(?:ond)?s?)?)\b/i);
+  if (m) {
+    const n = Number(m[1]);
+    const unit = m[2].toLowerCase();
+    return unit.startsWith('h') ? n * 3600 : unit.startsWith('m') ? n * 60 : n;
+  }
+  if (/an hour/i.test(text)) return 3600;
+  return 15 * 60;
+};
+
 // 429s come back as plain text, not JSON.
 export const errorMessage = (error: any, fallback = 'Something went wrong. Please try again.') => {
   if (!error?.response) return 'Please check your internet connection and try again.';

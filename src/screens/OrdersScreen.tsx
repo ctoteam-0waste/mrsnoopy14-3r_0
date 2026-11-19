@@ -12,7 +12,7 @@ import { bookingService } from '../services/booking';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { rememberBooking } from '../utils/bookingCache';
-import { bookingStatusLabel } from '../utils/bookingStatus';
+import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 
 export function OrdersScreen({ navigation, route }: any) {
   const styles = useStyles();
@@ -90,6 +90,7 @@ export function OrdersScreen({ navigation, route }: any) {
       credits: bookingCoins(order),
       weight: 'Est. calculation',
       rawStatus: order.status,
+      cancelNote: systemCancelNote(order),
       isRated: !!order.isRated
     };
   };
@@ -191,6 +192,7 @@ export function OrdersScreen({ navigation, route }: any) {
                     <View style={styles.infoBox}>
                       <Text style={styles.orderType}>{order.type}</Text>
                       <Text style={styles.orderDate}>{order.date} • {order.weight}</Text>
+                      {!!order.cancelNote && <Text style={styles.cancelNote}>{order.cancelNote}</Text>}
                     </View>
                   </View>
 
@@ -305,6 +307,7 @@ const useStyles = makeStyles((c) => ({
   infoBox: { flex: 1 },
   orderType: { fontSize: 16, fontWeight: '800', color: c.text, marginBottom: 6 },
   orderDate: { fontSize: 13, color: c.textMuted, fontWeight: '600' },
+  cancelNote: { fontSize: 12.5, color: '#dc2626', fontWeight: '600', marginTop: 4 },
 
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: c.surfaceAlt, padding: 14, borderRadius: 16 },
   creditsBox: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -324,8 +324,17 @@ export function LoginScreen({ navigation, route }: any) {
   };
 
   // Signing in to a deactivated account turns it back on.
-  const welcomeBackIfReactivated = (res: any) => {
-    if ((res?.data ?? res)?.reactivated) showAlert('Welcome back!', 'Your account is active again.');
+  // The name comes from the sign-in response, or the profile if it isn't there.
+  const welcomeBackIfReactivated = async (res: any) => {
+    const d = res?.data ?? res;
+    if (!d?.reactivated) return;
+    let name = (d?.user ?? res?.user)?.name;
+    if (!name) {
+      try { name = (await profileService.getProfile())?.name; } catch { /* generic greeting */ }
+    }
+    const first = String(name || '').trim().split(/\s+/)[0];
+    const shown = first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
+    showAlert(shown ? `Welcome back, ${shown}!` : 'Welcome back!', 'Your account is active again.');
   };
 
   // Backend runs on a free-tier host that cold-starts after inactivity — if the

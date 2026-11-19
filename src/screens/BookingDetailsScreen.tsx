@@ -14,6 +14,7 @@ import { useTheme, makeStyles } from '../theme';
 import { bookingCoins } from '../utils/bookingCoins';
 import { cachedBooking, rememberBooking } from '../utils/bookingCache';
 import { agentPhone, callPhone } from '../utils/phoneCall';
+import { systemCancelNote } from '../utils/bookingStatus';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -85,6 +86,8 @@ export function BookingDetailsScreen({ navigation, route }: any) {
       : FALLBACK.userLocation,
   };
 
+  const cancelNote = systemCancelNote(src);
+
   const region = {
     latitude: (booking.agentLocation.latitude + booking.userLocation.latitude) / 2,
     longitude: (booking.agentLocation.longitude + booking.userLocation.longitude) / 2,
@@ -132,6 +135,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
               <Text style={styles.statusText}>{booking.status}</Text>
             </View>
           </View>
+          {!!cancelNote && <Text style={styles.cancelNote}>{cancelNote}</Text>}
 
           {/* Address */}
           <View style={styles.detailRow}>
@@ -289,6 +293,7 @@ const useStyles = makeStyles((c) => ({
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fef9c3', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#ca8a04' },
   statusText: { fontSize: 10, fontWeight: '800', color: '#ca8a04' },
+  cancelNote: { fontSize: 13, fontWeight: '600', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginTop: -6, marginBottom: 14, overflow: 'hidden' },
 
   detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
   detailIconBg: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 2 },

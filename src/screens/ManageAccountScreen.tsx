@@ -3,11 +3,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Pressable, StatusBar, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft, CirclePause, Trash2, Lightbulb, Info, Check, CalendarClock } from 'lucide-react-native';
+import { ChevronLeft, CirclePause, Trash2, Lightbulb, Info, Check, CalendarClock, HelpCircle } from 'lucide-react-native';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { PhoneVerificationModal } from '../components/shared/PhoneVerificationModal';
 import {
-  accountService, errorCode, errorData, errorMessage, errorStatus, formatDay,
+  accountService, errorCode, errorData, errorMessage, errorStatus, formatDay, retryAfterSeconds,
   AccountAction, DurationKey, ExitSurvey, SurveyAnswer, DeletionEligibility, OtpRequest, ConfirmResult, Ledger,
 } from '../services/account';
 import { authService } from '../services/auth';
@@ -45,15 +45,37 @@ function estimateEnd(key: DurationKey) {
   return d;
 }
 
+// Counts down to a fixed end time, so it stays right after the app has been
+// in the background (timers pause there).
 function useCountdown() {
-  const [left, setLeft] = useState(0);
+  const [until, setUntil] = useState(0);
+  const [, tick] = useState(0);
+  const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
   useEffect(() => {
     if (left <= 0) return;
-    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    const t = setTimeout(() => tick((n) => n + 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
-  return [left, setLeft] as const;
+  });
+  const start = (seconds: number) => setUntil(seconds > 0 ? Date.now() + seconds * 1000 : 0);
+  return [left, start] as const;
 }
+
+// "1 hour", "1 hour 5 minutes", "12 minutes", "40 seconds"
+const waitText = (seconds: number) => {
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (seconds < 60) return plural(seconds, 'second');
+  const mins = Math.ceil(seconds / 60);
+  if (mins < 60) return plural(mins, 'minute');
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${plural(h, 'hour')} ${plural(m, 'minute')}` : plural(h, 'hour');
+};
+
+const showReactivateHelp = () => showAlert(
+  'What happens when your break ends?',
+  'Yes, automatically: your account turns back on by itself when the time you picked is over.\n\n'
+  + 'No, I will sign in: your account stays off even after that time. Sign in whenever you are ready and it turns back on.'
+);
 
 const showHelp = () => showAlert(
   'Help & support',
@@ -293,8 +315,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         return;
       }
       if (status === 429) {
-        setStartCooldown(60);
-        showAlert('Too many attempts', errorMessage(e));
+        setStartCooldown(retryAfterSeconds(e));
         return;
       }
       showAlert('Could not continue', errorMessage(e));
@@ -536,7 +557,17 @@ export function ManageAccountScreen({ navigation, route }: any) {
         })}
       </View>
 
-      <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Turn my account back on after this time?</Text>
+      <View style={styles.labelRow}>
+        <Text style={[styles.sectionLabel, styles.labelRowText]}>Turn my account back on after this time?</Text>
+        <TouchableOpacity
+          onPress={showReactivateHelp}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel="What do these options mean?"
+        >
+          <HelpCircle size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
       <View style={styles.card}>
         {[
           { value: true, label: 'Yes, automatically' },
@@ -614,15 +645,22 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
         <View style={styles.actions}>
           <PrimaryButton
-            label={startCooldown > 0 ? `Try again in ${startCooldown}s` : 'Continue'}
+            label="Continue"
             onPress={kind === 'deactivate' ? startRequest : () => setStep('eligibility')}
             disabled={!surveyDone || startCooldown > 0}
             loading={starting}
           />
+          {renderCooldown()}
         </View>
       </>
     );
   };
+
+  const renderCooldown = () => startCooldown > 0 ? (
+    <Text style={styles.cooldownText}>
+      *You've reached the maximum number of attempts. Please try again in {waitText(startCooldown)}.
+    </Text>
+  ) : null;
 
   const ledgerName = (l?: Ledger) => (l === 'reward' ? 'reward' : 'pickup');
 
@@ -722,12 +760,13 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
         <View style={styles.actions}>
           <PrimaryButton
-            label={startCooldown > 0 ? `Try again in ${startCooldown}s` : 'Continue'}
+            label="Continue"
             onPress={startRequest}
             disabled={!canDelete || eligLoading || startCooldown > 0}
             loading={starting}
             danger
           />
+          {renderCooldown()}
           <TouchableOpacity style={styles.secondaryBtn} onPress={leave} activeOpacity={0.8}>
             <Text style={styles.secondaryBtnText}>Cancel</Text>
           </TouchableOpacity>
@@ -878,6 +917,8 @@ const useStyles = makeStyles((c) => ({
 
   lead: { fontSize: 20, fontWeight: '800', color: c.text, marginBottom: 14 },
   sectionLabel: { fontSize: 14, fontWeight: '700', color: c.textMuted, marginBottom: 10 },
+  labelRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 24, marginBottom: 10 },
+  labelRowText: { flex: 1, marginBottom: 0 },
   mutedText: { fontSize: 14, color: c.textMuted, lineHeight: 20, textAlign: 'left' },
   note: { fontSize: 12.5, color: c.textFaint, marginTop: 14, lineHeight: 18 },
   bold: { fontWeight: '800', color: c.text },
@@ -935,6 +976,7 @@ const useStyles = makeStyles((c) => ({
   otpDigit: { fontSize: 22, fontWeight: '800', color: c.text },
   otpInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: 'transparent', fontSize: 1 },
   errorText: { color: c.danger, fontSize: 13.5, fontWeight: '600', marginTop: 6 },
+  cooldownText: { color: c.danger, fontSize: 13, fontWeight: '600', lineHeight: 19, textAlign: 'center' },
   resendBtn: { alignSelf: 'flex-start', paddingVertical: 10 },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
   footerText: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', lineHeight: 20 },
