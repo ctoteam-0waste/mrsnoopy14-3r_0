@@ -23,7 +23,7 @@ import { PhoneVerifyForm } from '../components/shared/PhoneVerifyForm';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { isDiwaliSeason } from '../utils/festive';
-import { GENDER_OPTIONS, MARITAL_OPTIONS } from '../utils/demographics';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel } from '../utils/demographics';
 import { DiwaliHeaderDecor, DiwaliBackdrop } from '../components/festive/Diwali';
 import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionModal';
 
@@ -250,7 +250,7 @@ function PrimaryButton({ onPress, disabled, loading, children, style }: any) {
   );
 }
 
-function SelectionPills({ options, selected, onSelect }: { options: string[], selected: string, onSelect: (v: string) => void }) {
+function SelectionPills({ options, selected, onSelect, labelOf = (v) => v }: { options: string[], selected: string, onSelect: (v: string) => void, labelOf?: (v: string) => string }) {
   const styles = useStyles();
   return (
     <View style={styles.pillsContainer}>
@@ -264,7 +264,7 @@ function SelectionPills({ options, selected, onSelect }: { options: string[], se
             activeOpacity={0.7}
           >
             {isActive && <CheckCircle2 size={14} color="white" style={{ marginRight: 6 }} />}
-            <Text style={[styles.pillText, isActive && styles.pillTextActive]}>{opt}</Text>
+            <Text style={[styles.pillText, isActive && styles.pillTextActive]}>{labelOf(opt)}</Text>
           </TouchableOpacity>
         );
       })}
@@ -1828,7 +1828,8 @@ export function LoginScreen({ navigation, route }: any) {
                 <Text style={styles.fieldLabel}>Employment</Text>
               </View>
               <SelectionPills
-                options={['Student', 'Employed', 'Business', 'Unemployed']}
+                options={EMPLOYMENT_OPTIONS}
+                labelOf={employmentLabel}
                 selected={employment}
                 onSelect={setEmployment}
               />

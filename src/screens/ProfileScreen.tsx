@@ -27,7 +27,7 @@ import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
 import { callPhone } from '../utils/phoneCall';
-import { GENDER_OPTIONS, MARITAL_OPTIONS, savedChoice } from '../utils/demographics';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel, savedChoice } from '../utils/demographics';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -48,7 +48,7 @@ function InputField({ placeholder, value, onChange, keyboardType = 'default', ma
   );
 }
 
-function SelectionPills({ options, selected, onSelect }: { options: string[], selected: string, onSelect: (v: string) => void }) {
+function SelectionPills({ options, selected, onSelect, labelOf = (v) => v }: { options: string[], selected: string, onSelect: (v: string) => void, labelOf?: (v: string) => string }) {
   const styles = useStyles();
   return (
     <View style={styles.pillsContainer}>
@@ -59,7 +59,7 @@ function SelectionPills({ options, selected, onSelect }: { options: string[], se
           onPress={() => onSelect(opt)}
           activeOpacity={0.7}
         >
-          <Text style={[styles.pillText, selected === opt && styles.pillTextActive]}>{opt}</Text>
+          <Text style={[styles.pillText, selected === opt && styles.pillTextActive]}>{labelOf(opt)}</Text>
         </TouchableOpacity>
       ))}
     </View>
@@ -136,7 +136,7 @@ export function ProfileScreen({ navigation }: any) {
             age: data.demographics?.age || data.age || 25,
             gender: savedChoice(data.demographics?.gender || data.gender),
             maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus),
-            employment: data.demographics?.employment || data.employment || 'Not Specified',
+            employment: savedChoice(data.demographics?.employment || data.employment),
             city: data.demographics?.city || data.city || '',
             state: data.demographics?.state || data.state || ''
           }
@@ -473,7 +473,7 @@ export function ProfileScreen({ navigation }: any) {
       age: userProfile?.demographics?.age?.toString() || '25',
       gender: savedChoice(userProfile?.demographics?.gender),
       maritalStatus: savedChoice(userProfile?.demographics?.maritalStatus),
-      employment: userProfile?.demographics?.employment || 'Not Specified',
+      employment: savedChoice(userProfile?.demographics?.employment),
       state: userProfile?.demographics?.state || userProfile?.state || '',
       city: userProfile?.demographics?.city || userProfile?.city || ''
     });
@@ -798,7 +798,7 @@ export function ProfileScreen({ navigation }: any) {
                <Text style={{ color: colors.textFaint, fontSize: 13, textAlign: 'center' }}>Check your internet connection and try again.</Text>
                <TouchableOpacity
                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus), employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
+                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus), employment: savedChoice(data.demographics?.employment || data.employment) } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
                >
                  <Text style={{ color: 'white', fontWeight: '800' }}>Retry</Text>
                </TouchableOpacity>
@@ -1030,7 +1030,7 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={[styles.demoListIconBg, { backgroundColor: '#fffbeb' }]}><Briefcase size={20} color="#d97706" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Employment</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.employment || '--'}</Text>
+                      <Text style={styles.demoListValue}>{savedChoice(userProfile?.demographics?.employment) === 'Not Specified' ? '--' : employmentLabel(userProfile?.demographics?.employment)}</Text>
                     </View>
                   </View>
 
@@ -1065,7 +1065,7 @@ export function ProfileScreen({ navigation }: any) {
                   </View>
                   <View>
                     <FieldHeading icon={<Briefcase size={18} color={colors.text} />} text="Employment" />
-                    <SelectionPills options={['Student', 'Employed', 'Business', 'Unemployed']} selected={demoEditForm.employment} onSelect={(t) => setDemoEditForm({...demoEditForm, employment: t})} />
+                    <SelectionPills options={EMPLOYMENT_OPTIONS} labelOf={employmentLabel} selected={demoEditForm.employment} onSelect={(t) => setDemoEditForm({...demoEditForm, employment: t})} />
                   </View>
                   <StateCityFields
                     state={demoEditForm.state}
