@@ -8,11 +8,12 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { PhoneVerificationModal } from '../components/shared/PhoneVerificationModal';
 import {
   accountService, errorCode, errorData, errorMessage, errorStatus, formatDay, retryAfterSeconds,
-  AccountAction, DurationKey, ExitSurvey, SurveyAnswer, DeletionEligibility, OtpRequest, ConfirmResult, Ledger,
+  AccountAction, DurationKey, ExitSurvey, SurveyAnswer, DeletionEligibility, OtpRequest, ConfirmResult, Ledger, StartRequestBody,
 } from '../services/account';
 import { authService } from '../services/auth';
 import { forceLogout, setEndingSession } from '../utils/forceLogout';
 import { showAlert } from '../utils/alert';
+import { showSupport } from '../utils/support';
 import { useTheme, makeStyles } from '../theme';
 
 type Step = 'choose' | 'duration' | 'survey' | 'eligibility' | 'otp' | 'done';
@@ -28,6 +29,7 @@ const DURATIONS: { key: DurationKey; label: string; days?: number; months?: numb
 
 const SOMETHING_ELSE = 'something_else';
 const SURVEY_TEXT_MAX = 500;
+const SURVEY_TEXT_MIN = 10;
 
 // Shown on the OTP step before confirming; the server returns the exact date.
 // Months are calendar months, clamped to the last day (31 Jan + 1 month = 28 Feb).
@@ -75,11 +77,6 @@ const showReactivateHelp = () => showAlert(
   'What happens when your break ends?',
   'Yes, automatically: your account turns back on by itself when the time you picked is over.\n\n'
   + 'No, I will sign in: your account stays off even after that time. Sign in whenever you are ready and it turns back on.'
-);
-
-const showHelp = () => showAlert(
-  'Help & support',
-  'Reach out to us anytime:\n\nEmail: info@0waste.co.in\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
 );
 
 function Radio({ selected, danger }: { selected: boolean; danger?: boolean }) {
@@ -149,6 +146,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
   const [phoneModal, setPhoneModal] = useState(false);
 
   const [otpReq, setOtpReq] = useState<OtpRequest | null>(null);
+  const otpKey = useRef('');
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -243,7 +241,8 @@ export function ManageAccountScreen({ navigation, route }: any) {
   const survey = surveys[kind];
   const picked = survey?.answers.find((a) => a.key === answer);
   const needsText = answer === SOMETHING_ELSE || picked?.quickFix?.type === 'text_input';
-  const surveyDone = !!answer && (!needsText || surveyText.trim().length > 0);
+  const surveyTextShort = needsText && surveyText.trim().length < SURVEY_TEXT_MIN;
+  const surveyDone = !!answer && !surveyTextShort;
 
   // ── Eligibility (delete only) ─────────────────────────────────────────────
   const loadEligibility = useCallback(async () => {
@@ -271,16 +270,26 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
   // ── Start request (sends the OTP) ─────────────────────────────────────────
   const startRequest = async () => {
-    if (starting || startCooldown > 0 || !answer) return;
+    if (starting || !answer) return;
+    const body: StartRequestBody = {
+      type: kind,
+      ...(kind === 'deactivate' ? { durationKey, autoReactivate } : {}),
+      surveyAnswer: answer,
+      ...(needsText ? { surveyText: surveyText.trim() } : {}),
+      ...(kind === 'delete' && needsForfeit && acceptForfeit ? { acceptForfeit: true } : {}),
+    };
+    const key = JSON.stringify(body);
+    // Back from the OTP screen with nothing changed: the code already sent is
+    // still good, so go back to it instead of asking for (and being refused) a new one.
+    if (otpReq && otpKey.current === key && new Date(otpReq.expiresAt).getTime() > Date.now()) {
+      setStep('otp');
+      return;
+    }
+    if (startCooldown > 0) return;
     setStarting(true);
     try {
-      const req = await accountService.startRequest({
-        type: kind,
-        ...(kind === 'deactivate' ? { durationKey, autoReactivate } : {}),
-        surveyAnswer: answer,
-        ...(needsText ? { surveyText: surveyText.trim() } : {}),
-        ...(kind === 'delete' && needsForfeit && acceptForfeit ? { acceptForfeit: true } : {}),
-      });
+      const req = await accountService.startRequest(body);
+      otpKey.current = key;
       setOtpReq(req);
       setOtp('');
       setOtpError('');
@@ -384,7 +393,9 @@ export function ManageAccountScreen({ navigation, route }: any) {
       return;
     }
     if (status === 429) {
-      showAlert('Too many attempts', errorMessage(e));
+      // One timer only: the server's wait drives the resend countdown below.
+      setResendIn(retryAfterSeconds(e));
+      setOtpError('Too many attempts. Please wait for the timer below, then try again.');
       return;
     }
     setOtpError(errorMessage(e));
@@ -502,7 +513,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         return (
           <QuickFixCard
             text="Having trouble with coins or payouts? We can help."
-            actions={[{ label: 'Contact support', onPress: take(showHelp) }]}
+            actions={[{ label: 'Contact support', onPress: take(showSupport) }]}
           />
         );
       default:
@@ -637,7 +648,14 @@ export function ManageAccountScreen({ navigation, route }: any) {
               multiline
               textAlignVertical="top"
             />
-            <Text style={styles.counter}>{surveyText.length}/{SURVEY_TEXT_MAX}</Text>
+            <View style={styles.counterRow}>
+              <Text style={[styles.textHint, surveyTextShort && surveyText.length > 0 && styles.textHintError]}>
+                {surveyTextShort && surveyText.length > 0
+                  ? `Please enter at least ${SURVEY_TEXT_MIN} characters to describe your reason.`
+                  : `At least ${SURVEY_TEXT_MIN} characters`}
+              </Text>
+              <Text style={styles.counter}>{surveyText.length}/{SURVEY_TEXT_MAX}</Text>
+            </View>
           </View>
         )}
 
@@ -946,7 +964,10 @@ const useStyles = makeStyles((c) => ({
 
   textAreaWrap: { marginTop: 14 },
   textArea: { minHeight: 96, backgroundColor: c.inputBg, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 14, fontSize: 15, color: c.text },
-  counter: { alignSelf: 'flex-end', fontSize: 12, color: c.textFaint, marginTop: 6 },
+  counter: { fontSize: 12, color: c.textFaint },
+  counterRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginTop: 6 },
+  textHint: { flex: 1, fontSize: 12, color: c.textFaint, lineHeight: 17 },
+  textHintError: { color: c.danger, fontWeight: '600' },
 
   fixCard: { marginTop: 16, backgroundColor: c.primarySoft, borderRadius: 16, padding: 16 },
   fixHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

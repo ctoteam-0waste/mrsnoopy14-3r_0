@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
 import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem } from 'lucide-react-native';
@@ -26,7 +26,7 @@ import { isDiwaliSeason } from '../utils/festive';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
-import { callPhone } from '../utils/phoneCall';
+import { showSupport } from '../utils/support';
 import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel, savedChoice } from '../utils/demographics';
 
 // Reusable Components
@@ -66,8 +66,6 @@ function SelectionPills({ options, selected, onSelect, labelOf = (v) => v }: { o
   );
 }
 
-const SUPPORT_EMAIL = 'info@0waste.co.in';
-const SUPPORT_PHONES = ['+91 70931 98828', '+91 99071 91928'];
 
 // Full name limits in Edit details.
 const NAME_MIN = 2;
@@ -936,15 +934,7 @@ export function ProfileScreen({ navigation }: any) {
                   icon={<HeartHandshake size={18} color={colors.textMuted} />}
                   bg={colors.surfaceAlt}
                   title="Help & support"
-                  onPress={() => showAlert(
-                    'Help & support',
-                    `Reach out to us anytime. Tap a button below, or press and hold these details to copy them.\n\nEmail: ${SUPPORT_EMAIL}\nPhone: ${SUPPORT_PHONES.join(' / ')}\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051`,
-                    [
-                      { text: `Email ${SUPPORT_EMAIL}`, onPress: () => { Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => showAlert('Could not open email', `Please write to ${SUPPORT_EMAIL}.`)); } },
-                      ...SUPPORT_PHONES.map((ph) => ({ text: `Call ${ph}`, onPress: () => { callPhone(ph, 'support'); } })),
-                      { text: 'Close', style: 'cancel' as const },
-                    ]
-                  )}
+                  onPress={showSupport}
                 />
                 <View style={styles.divider} />
                 <OptionRow icon={<FileText size={18} color={colors.textMuted} />} bg={colors.surfaceAlt} title="Terms & conditions" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
