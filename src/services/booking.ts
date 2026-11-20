@@ -51,6 +51,13 @@ export const bookingService = {
     }
   },
 
+  // Items and/or special instructions of a scheduled pickup (PENDING / ASSIGNED,
+  // until 1 hour before the slot). Returns the full updated booking.
+  updateBooking: async (id: string, body: { categories?: any[]; specialInstruction?: string }) => {
+    const response = await api.patch(`/api/v1/bookings/${id}`, body);
+    return response.data?.data ?? response.data;
+  },
+
   cancelBooking: async (id: string) => {
     try {
       const response = await api.patch(`/api/v1/bookings/${id}/cancel`);

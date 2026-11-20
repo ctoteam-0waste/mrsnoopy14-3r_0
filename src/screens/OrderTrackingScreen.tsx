@@ -6,11 +6,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft, Phone, HelpCircle, Star,
-  CheckCircle2, Circle, XCircle
+  CheckCircle2, Circle, XCircle, Pencil
 } from 'lucide-react-native';
 import { bookingService } from '../services/booking';
 import { bookingCoins } from '../utils/bookingCoins';
-import { cachedBooking, isBookingObjectId } from '../utils/bookingCache';
+import { cachedBooking, isBookingObjectId, rememberBooking } from '../utils/bookingCache';
 import { showAlert } from '../utils/alert';
 import { useUserSocket } from '../context/UserSocketContext';
 import { trackPickupCompleted } from '../utils/analytics';
@@ -277,7 +277,9 @@ export function OrderTrackingScreen({ route, navigation }: any) {
     };
     sync(); // correct a stale initial status immediately on open
     const iv = setInterval(sync, 12000);
-    return () => { active = false; clearInterval(iv); };
+    // Back from editing the items: show the saved version straight away.
+    const offFocus = navigation.addListener('focus', sync);
+    return () => { active = false; clearInterval(iv); offFocus(); };
   }, [hasRealBooking, rawBookingId]);
 
   // Catches completions whose socket event this device missed (seen via the status poll).
@@ -560,6 +562,18 @@ export function OrderTrackingScreen({ route, navigation }: any) {
           <Text style={styles.secondaryBtnText}>Need help?</Text>
         </TouchableOpacity>
 
+        {/* Edit — only when the backend says this booking can still change. */}
+        {hasRealBooking && booking?.editable === true && !isCancelled && !showCancelConfirm && (
+          <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() => navigation.navigate('SchedulePickup', { editBookingId: rememberBooking(booking) })}
+            activeOpacity={0.8}
+          >
+            <Pencil size={16} color={colors.primary} />
+            <Text style={styles.editBtnText}>Edit items</Text>
+          </TouchableOpacity>
+        )}
+
         {/* Cancel Button — only before agent reaches */}
         {canCancel && !showCancelConfirm && (
           <TouchableOpacity
@@ -702,6 +716,8 @@ const useStyles = makeStyles((c) => ({
   primaryBtnText: { color: 'white', fontSize: 15, fontWeight: '800' },
   secondaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.surface, borderRadius: 16, paddingVertical: 14, borderWidth: 1.5, borderColor: c.border },
   secondaryBtnText: { color: c.textMuted, fontSize: 15, fontWeight: '700' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.primarySoft, borderRadius: 16, paddingVertical: 14, borderWidth: 1.5, borderColor: '#bbf7d0', marginTop: 8 },
+  editBtnText: { color: c.primary, fontSize: 15, fontWeight: '700' },
   cancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fef2f2', borderRadius: 16, paddingVertical: 14, borderWidth: 1.5, borderColor: '#fecaca', marginTop: 8 },
   cancelBtnText: { color: '#ef4444', fontSize: 15, fontWeight: '700' },
   cancelConfirmBox: { backgroundColor: '#fef2f2', borderRadius: 16, padding: 16, marginTop: 8, borderWidth: 1.5, borderColor: '#fecaca' },
