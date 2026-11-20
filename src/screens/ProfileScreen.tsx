@@ -27,7 +27,7 @@ import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
 import { showSupport } from '../utils/support';
-import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, CUSTOM_PRONOUNS_MAX, employmentLabel, savedChoice, cleanCustomPronouns, validCustomPronouns, pronounsLabel } from '../utils/demographics';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, CUSTOM_PRONOUNS_MAX, pronounOptionLabel, employmentLabel, savedChoice, cleanCustomPronouns, validCustomPronouns, pronounsLabel } from '../utils/demographics';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -1060,16 +1060,18 @@ export function ProfileScreen({ navigation }: any) {
                   </View>
                   <View>
                     <FieldHeading icon={<Tag size={18} color={colors.text} />} text="Pronouns (optional)" />
+                    <Text style={[styles.fieldHint, { marginTop: -4, marginBottom: 10 }]}>How you'd like others to refer to you.</Text>
                     {/* Tapping the selected option again clears it. */}
                     <SelectionPills
                       options={PRONOUN_OPTIONS}
+                      labelOf={pronounOptionLabel}
                       selected={demoEditForm.pronouns}
                       onSelect={(t) => setDemoEditForm({ ...demoEditForm, pronouns: t === demoEditForm.pronouns ? '' : t })}
                     />
                     {demoEditForm.pronouns === 'Custom' && (
                       <View style={{ marginTop: 10 }}>
                         <InputField
-                          placeholder="e.g. Xe/Xem"
+                          placeholder="Type your pronouns"
                           value={demoEditForm.customPronouns}
                           onChange={(t: string) => setDemoEditForm({ ...demoEditForm, customPronouns: t })}
                           maxLength={CUSTOM_PRONOUNS_MAX}
@@ -1077,7 +1079,7 @@ export function ProfileScreen({ navigation }: any) {
                         <Text style={customPronounsBad && demoEditForm.customPronouns.length > 0 ? styles.fieldError : styles.fieldHint}>
                           {customPronounsBad && demoEditForm.customPronouns.length > 0
                             ? 'Use letters, spaces and / - \' . only (up to 30).'
-                            : `Up to ${CUSTOM_PRONOUNS_MAX} characters, e.g. Xe/Xem.`}
+                            : `Write your own, e.g. Xe/Xem (gender-neutral, like 'they'). Up to ${CUSTOM_PRONOUNS_MAX} characters.`}
                         </Text>
                       </View>
                     )}

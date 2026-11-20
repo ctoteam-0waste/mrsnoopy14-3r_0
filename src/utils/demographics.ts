@@ -21,6 +21,9 @@ export const employmentLabel = (value: string) => EMPLOYMENT_LABELS[value] || va
 // spaces and / - ' . (e.g. Xe/Xem).
 export const PRONOUN_OPTIONS = ['He/Him', 'She/Her', 'They/Them', 'Prefer not to say', 'Custom'];
 export const CUSTOM_PRONOUNS_MAX = 30;
+// Shown on the pill only; the value sent stays exactly as in PRONOUN_OPTIONS.
+export const pronounOptionLabel = (value: string) =>
+  value === 'They/Them' ? 'They/Them (gender-neutral)' : value;
 export const cleanCustomPronouns = (text: string) => text.trim().replace(/\s+/g, ' ');
 export const validCustomPronouns = (text: string) => /^[A-Za-z\s/\-'.]{1,30}$/.test(cleanCustomPronouns(text));
 export const pronounsLabel = (pronouns?: string | null, custom?: string | null): string =>
