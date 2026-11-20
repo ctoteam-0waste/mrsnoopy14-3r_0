@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
-import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem } from 'lucide-react-native';
+import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem, Tag } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { openNotificationSettings } from '../utils/notifications';
 import { UserAvatar } from '../components/shared/UserAvatar';
@@ -27,7 +27,7 @@ import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
 import { showSupport } from '../utils/support';
-import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel, savedChoice } from '../utils/demographics';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, CUSTOM_PRONOUNS_MAX, employmentLabel, savedChoice, cleanCustomPronouns, validCustomPronouns, pronounsLabel } from '../utils/demographics';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -135,6 +135,8 @@ export function ProfileScreen({ navigation }: any) {
             gender: savedChoice(data.demographics?.gender || data.gender),
             maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus),
             employment: savedChoice(data.demographics?.employment || data.employment),
+            pronouns: data.pronouns || data.demographics?.pronouns || '',
+            customPronouns: data.customPronouns || data.demographics?.customPronouns || '',
             city: data.demographics?.city || data.city || '',
             state: data.demographics?.state || data.state || ''
           }
@@ -174,6 +176,8 @@ export function ProfileScreen({ navigation }: any) {
     gender: 'Male',
     maritalStatus: 'Single',
     employment: 'Employed',
+    pronouns: '',
+    customPronouns: '',
     state: '',
     city: ''
   });
@@ -456,8 +460,9 @@ export function ProfileScreen({ navigation }: any) {
   const [demoError, setDemoError] = useState('');
   const [demoSaving, setDemoSaving] = useState(false);
   const demoAge = parseInt(demoEditForm.age);
+  const customPronounsBad = demoEditForm.pronouns === 'Custom' && !validCustomPronouns(demoEditForm.customPronouns);
   const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 13 && demoAge <= 100
-    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim();
+    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim() && !customPronounsBad;
 
   const openDemoModal = () => {
     setDemoEditForm({
@@ -465,6 +470,8 @@ export function ProfileScreen({ navigation }: any) {
       gender: savedChoice(userProfile?.demographics?.gender),
       maritalStatus: savedChoice(userProfile?.demographics?.maritalStatus),
       employment: savedChoice(userProfile?.demographics?.employment),
+      pronouns: userProfile?.demographics?.pronouns || '',
+      customPronouns: userProfile?.demographics?.customPronouns || '',
       state: userProfile?.demographics?.state || userProfile?.state || '',
       city: userProfile?.demographics?.city || userProfile?.city || ''
     });
@@ -789,7 +796,7 @@ export function ProfileScreen({ navigation }: any) {
                <Text style={{ color: colors.textFaint, fontSize: 13, textAlign: 'center' }}>Check your internet connection and try again.</Text>
                <TouchableOpacity
                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus), employment: savedChoice(data.demographics?.employment || data.employment) } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
+                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus), employment: savedChoice(data.demographics?.employment || data.employment), pronouns: data.pronouns || '', customPronouns: data.customPronouns || '' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
                >
                  <Text style={{ color: 'white', fontWeight: '800' }}>Retry</Text>
                </TouchableOpacity>
@@ -1003,6 +1010,14 @@ export function ProfileScreen({ navigation }: any) {
                   </View>
 
                   <View style={styles.demoListRow}>
+                    <View style={[styles.demoListIconBg, { backgroundColor: '#f5f3ff' }]}><Tag size={20} color="#7c3aed" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.demoListLabel}>Pronouns</Text>
+                      <Text style={styles.demoListValue}>{pronounsLabel(userProfile?.demographics?.pronouns, userProfile?.demographics?.customPronouns) || '--'}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.demoListRow}>
                     <View style={[styles.demoListIconBg, { backgroundColor: '#fff1f2' }]}><Heart size={20} color="#e11d48" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Marital Status</Text>
@@ -1044,6 +1059,30 @@ export function ProfileScreen({ navigation }: any) {
                     <SelectionPills options={GENDER_OPTIONS} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
                   </View>
                   <View>
+                    <FieldHeading icon={<Tag size={18} color={colors.text} />} text="Pronouns (optional)" />
+                    {/* Tapping the selected option again clears it. */}
+                    <SelectionPills
+                      options={PRONOUN_OPTIONS}
+                      selected={demoEditForm.pronouns}
+                      onSelect={(t) => setDemoEditForm({ ...demoEditForm, pronouns: t === demoEditForm.pronouns ? '' : t })}
+                    />
+                    {demoEditForm.pronouns === 'Custom' && (
+                      <View style={{ marginTop: 10 }}>
+                        <InputField
+                          placeholder="e.g. Xe/Xem"
+                          value={demoEditForm.customPronouns}
+                          onChange={(t: string) => setDemoEditForm({ ...demoEditForm, customPronouns: t })}
+                          maxLength={CUSTOM_PRONOUNS_MAX}
+                        />
+                        <Text style={customPronounsBad && demoEditForm.customPronouns.length > 0 ? styles.fieldError : styles.fieldHint}>
+                          {customPronounsBad && demoEditForm.customPronouns.length > 0
+                            ? 'Use letters, spaces and / - \' . only (up to 30).'
+                            : `Up to ${CUSTOM_PRONOUNS_MAX} characters, e.g. Xe/Xem.`}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                  <View>
                     <FieldHeading icon={<Gem size={18} color={colors.text} />} text="Marital status" />
                     <SelectionPills options={MARITAL_OPTIONS} selected={demoEditForm.maritalStatus} onSelect={(t) => setDemoEditForm({...demoEditForm, maritalStatus: t})} />
                   </View>
@@ -1070,10 +1109,20 @@ export function ProfileScreen({ navigation }: any) {
                       setDemoError('');
                       setDemoSaving(true);
                       try {
-                        const payload: any = { ...demoEditForm, age: parsedAge, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
+                        const { pronouns, customPronouns, ...rest } = demoEditForm;
+                        const payload: any = { ...rest, age: parsedAge, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
                         for (const k of ['gender', 'maritalStatus', 'employment']) if (payload[k] === 'Not Specified') delete payload[k];
+                        // Pronouns: send a choice (with the text for Custom), null to remove
+                        // ones saved before, and nothing when they were never set.
+                        const custom = pronouns === 'Custom' ? cleanCustomPronouns(customPronouns) : '';
+                        if (pronouns) {
+                          payload.pronouns = pronouns;
+                          if (pronouns === 'Custom') payload.customPronouns = custom;
+                        } else if (userProfile?.demographics?.pronouns) {
+                          payload.pronouns = null;
+                        }
                         await profileService.updateDemographics(payload);
-                        setUserProfile({...userProfile, demographics: { ...demoEditForm, age: parsedAge }});
+                        setUserProfile({...userProfile, demographics: { ...demoEditForm, customPronouns: custom, age: parsedAge }});
                         setIsDemoEditing(false);
                       } catch (e: any) {
                         setDemoError(!e?.response

@@ -17,6 +17,15 @@ export const EMPLOYMENT_LABELS: Record<string, string> = {
 export const EMPLOYMENT_OPTIONS = Object.keys(EMPLOYMENT_LABELS);
 export const employmentLabel = (value: string) => EMPLOYMENT_LABELS[value] || value;
 
+// Pronouns (KAR-547): optional. "Custom" needs customPronouns — 1–30 letters,
+// spaces and / - ' . (e.g. Xe/Xem).
+export const PRONOUN_OPTIONS = ['He/Him', 'She/Her', 'They/Them', 'Prefer not to say', 'Custom'];
+export const CUSTOM_PRONOUNS_MAX = 30;
+export const cleanCustomPronouns = (text: string) => text.trim().replace(/\s+/g, ' ');
+export const validCustomPronouns = (text: string) => /^[A-Za-z\s/\-'.]{1,30}$/.test(cleanCustomPronouns(text));
+export const pronounsLabel = (pronouns?: string | null, custom?: string | null): string =>
+  !pronouns ? '' : pronouns === 'Custom' ? (custom || '') : pronouns;
+
 // The backend stores "Select Later" (or nothing) until the user picks one.
 export const NOT_SPECIFIED = 'Not Specified';
 export const savedChoice = (value?: string | null): string =>
