@@ -69,17 +69,17 @@ export const profileService = {
     }
   },
 
-  // Change email — requires otpToken from authService.verifyOtp(currentPhone, otp, 'change-email')
-  changeEmail: async (newEmail: string, otpToken: string) => {
-    try {
-      const response = await api.put('/api/v1/users/change-email', { newEmail, otpToken });
-      return response.data;
-    } catch (error: any) {
-      // Log only a safe message — never the raw axios error, which carries the
-      // Authorization header (JWT) and the request body in error.config.
-      console.error('Change email failed:', error?.response?.data?.message || error?.message);
-      throw error;
-    }
+  // Change email (KAR-457): the code goes to the NEW address, and the email only
+  // changes once that code is verified. A new code replaces the old one and works
+  // only for the address it was sent to.
+  sendEmailChangeOtp: async (newEmail: string): Promise<{ email?: string; retryAfter?: number; expiresIn?: number }> => {
+    const response = await api.post('/api/v1/users/change-email/send-otp', { newEmail });
+    return response.data?.data ?? response.data;
+  },
+  // Returns the updated user (email = newEmail, isEmailVerified: true).
+  verifyEmailChange: async (newEmail: string, otp: string): Promise<any> => {
+    const response = await api.post('/api/v1/users/change-email/verify', { newEmail, otp });
+    return response.data?.data ?? response.data;
   },
 
   // Change phone — requires otpToken from authService.verifyOtp(newPhone, otp, 'change-phone')

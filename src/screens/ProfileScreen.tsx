@@ -610,21 +610,83 @@ export function ProfileScreen({ navigation }: any) {
     setTimeout(() => profileOtpRefs.current[0]?.focus(), 50);
   };
 
+  // Resend timer for the email code (the backend allows a new one every 60s).
+  const [emailResendIn, setEmailResendIn] = useState(0);
+  useEffect(() => {
+    if (emailResendIn <= 0) return;
+    const t = setTimeout(() => setEmailResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [emailResendIn]);
+  const [emailResending, setEmailResending] = useState(false);
+
+  // Messages for the change-email codes (matched on `code`, never on text).
+  const emailOtpMessage = (error: any, fallback: string) => {
+    const body = error?.response?.data;
+    const extra = body?.data || {};
+    switch (body?.code) {
+      case 'EMAIL_SAME_AS_CURRENT': return 'This is already your email.';
+      case 'EMAIL_IN_USE': return 'This email is already used by another account.';
+      case 'OTP_COOLDOWN': return `Please wait ${extra.retryAfter ?? body?.retryAfter ?? 60} seconds before asking for a new code.`;
+      case 'OTP_LIMIT': return 'Too many codes requested. Please try again later.';
+      case 'OTP_INVALID': {
+        const left = extra.attemptsLeft ?? body?.attemptsLeft;
+        return typeof left === 'number'
+          ? `That code is incorrect. ${left} ${left === 1 ? 'try' : 'tries'} left.`
+          : 'That code is incorrect.';
+      }
+      case 'OTP_EXPIRED': return 'This code has expired. Tap Resend code to get a new one.';
+      case 'OTP_ATTEMPTS_EXCEEDED': return 'Too many wrong codes. Tap Resend code to get a new one.';
+      case 'OTP_SEND_FAILED': return "We couldn't send the code. Please try again.";
+    }
+    if (!error?.response) return 'No internet connection. Please try again.';
+    return serverMessage(error, fallback);
+  };
+  const cooldownOf = (error: any): number => {
+    const body = error?.response?.data;
+    return body?.code === 'OTP_COOLDOWN' ? Number(body?.data?.retryAfter ?? body?.retryAfter) || 60 : 0;
+  };
+
   const emailChanged = editForm.email && editForm.email !== userProfile?.email;
   const phoneChanged = editForm.phone && editForm.phone !== userProfile?.phone;
 
   const startEmailOtp = async () => {
     setEditError('');
-    setLoadingLabel('Sending OTP...');
+    setLoadingLabel('Sending code...');
     setFlowStep('loading');
     try {
-      await authService.sendOtp(userProfile?.phone, 'change-email');
+      const res = await profileService.sendEmailChangeOtp(editForm.email.trim());
+      setEmailResendIn(Number(res?.retryAfter) || 60);
       setOtpStage('email');
       setProfileOtp(['', '', '', '', '', '']);
       setFlowStep('otp');
     } catch (error: any) {
-      setEditError(serverMessage(error, 'Could not send the OTP. Please try again.'));
+      const wait = cooldownOf(error);
+      if (wait && otpStage === 'email') {
+        // A code for this address went out moments ago and is still good.
+        setEmailResendIn(wait);
+        setProfileOtp(['', '', '', '', '', '']);
+        setFlowStep('otp');
+        return;
+      }
+      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
       setFlowStep('form');
+    }
+  };
+
+  const resendEmailOtp = async () => {
+    if (emailResendIn > 0 || emailResending) return;
+    setEmailResending(true);
+    setEditError('');
+    try {
+      const res = await profileService.sendEmailChangeOtp(editForm.email.trim());
+      setEmailResendIn(Number(res?.retryAfter) || 60);
+      setProfileOtp(['', '', '', '', '', '']);
+    } catch (error: any) {
+      const wait = cooldownOf(error);
+      if (wait) setEmailResendIn(wait);
+      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
+    } finally {
+      setEmailResending(false);
     }
   };
 
@@ -666,15 +728,6 @@ export function ProfileScreen({ navigation }: any) {
       setEditError('Please enter a valid email address, like name@gmail.com.');
       return;
     }
-    // The email change is confirmed with an OTP to the mobile number already on the
-    // account, so an account without one can't change its email yet.
-    if (emailChanged && !isRealPhone(userProfile?.phone)) {
-      setEditError(phoneChanged
-        ? 'Save your new mobile number first, then change your email.'
-        : 'Add your mobile number first, then change your email.');
-      return;
-    }
-
     if (emailChanged) {
       await startEmailOtp();
     } else if (phoneChanged) {
@@ -725,9 +778,8 @@ export function ProfileScreen({ navigation }: any) {
     setFlowStep('loading');
     try {
       if (otpStage === 'email') {
-        const verifyRes = await authService.verifyOtp(userProfile?.phone, otp, 'change-email');
-        const otpToken = verifyRes?.data?.otpToken;
-        await profileService.changeEmail(editForm.email, otpToken);
+        const user = await profileService.verifyEmailChange(editForm.email.trim(), otp);
+        setUserProfile((prev: any) => ({ ...prev, email: user?.email || editForm.email.trim() }));
 
         if (phoneChanged) {
           // Email done — now run the phone OTP round (sent to the new phone).
@@ -748,7 +800,9 @@ export function ProfileScreen({ navigation }: any) {
       setFlowStep('success');
       setTimeout(() => closeModal(), 2000);
     } catch (error: any) {
-      showOtpError(serverMessage(error, 'Incorrect or expired OTP. Please try again.'));
+      showOtpError(otpStage === 'email'
+        ? emailOtpMessage(error, 'Incorrect or expired code. Please try again.')
+        : serverMessage(error, 'Incorrect or expired OTP. Please try again.'));
     }
   };
 
@@ -1242,10 +1296,10 @@ export function ProfileScreen({ navigation }: any) {
                 </View>
                 <Text style={{ fontSize: 20, fontWeight: '900', color: colors.text, marginBottom: 6, textAlign: 'center' }}>Secure verification</Text>
                 <Text style={{ fontSize: 13, color: colors.textMuted, fontWeight: '500', marginBottom: 4, textAlign: 'center' }}>
-                  {otpStage === 'phone' ? 'OTP sent to your new mobile number' : 'OTP sent to your registered mobile number'}
+                  {otpStage === 'phone' ? 'OTP sent to your new mobile number' : 'Code sent to your new email'}
                 </Text>
                 <Text style={{ fontSize: 14, color: otpGreen, fontWeight: '800', marginBottom: 24, textAlign: 'center' }}>
-                  +91 {otpStage === 'phone' ? editForm.phone : userProfile?.phone}
+                  {otpStage === 'phone' ? `+91 ${editForm.phone}` : editForm.email.trim()}
                 </Text>
 
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: editError ? 10 : 24, justifyContent: 'center' }}>
@@ -1278,6 +1332,14 @@ export function ProfileScreen({ navigation }: any) {
                 >
                   <Text style={{ color: 'white', fontWeight: '900', fontSize: 15 }}>Verify & save</Text>
                 </TouchableOpacity>
+
+                {otpStage === 'email' && (
+                  <TouchableOpacity onPress={resendEmailOtp} disabled={emailResendIn > 0 || emailResending} style={{ paddingVertical: 8, marginBottom: 8 }}>
+                    <Text style={{ color: emailResendIn > 0 || emailResending ? colors.textFaint : otpGreen, fontWeight: '700', fontSize: 13 }}>
+                      {emailResending ? 'Sending...' : emailResendIn > 0 ? `Resend code in ${emailResendIn}s` : 'Resend code'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
 
                 <TouchableOpacity onPress={() => { setEditError(''); setFlowStep('form'); }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                   <ChevronLeft size={15} color={colors.textMuted} />
