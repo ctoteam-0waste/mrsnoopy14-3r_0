@@ -14,6 +14,7 @@ import { authService } from '../services/auth';
 import { forceLogout, setEndingSession } from '../utils/forceLogout';
 import { showAlert } from '../utils/alert';
 import { showSupport } from '../utils/support';
+import { formatNumber } from '../utils/numberFormat';
 import { useTheme, makeStyles } from '../theme';
 
 type Step = 'choose' | 'duration' | 'survey' | 'eligibility' | 'otp' | 'done';
@@ -690,7 +691,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
     return shown.map((b, i) => {
       let text = b.message;
       if (b.code === 'WITHDRAWABLE_BALANCE') {
-        text = `You have ${(b.meta?.balance ?? 0).toLocaleString()} ${ledgerName(b.meta?.ledger)} coins. Withdraw them first so you keep them.`;
+        text = `You have ${formatNumber(b.meta?.balance ?? 0)} ${ledgerName(b.meta?.ledger)} coins. Withdraw them first so you keep them.`;
       } else if (b.code === 'WITHDRAWAL_IN_PROGRESS') {
         text = "A withdrawal is still being processed. You can delete your account once it's complete.";
       } else if (b.code === 'BOOKING_IN_PROGRESS') {
@@ -720,12 +721,12 @@ export function ManageAccountScreen({ navigation, route }: any) {
     const parts: string[] = [];
     const mins: string[] = [];
     if (forfeitReward > 0) {
-      parts.push(`${forfeitReward.toLocaleString()} reward coins`);
-      mins.push(`${(eligibility?.minimums?.reward ?? 0).toLocaleString()} reward coins`);
+      parts.push(`${formatNumber(forfeitReward)} reward coins`);
+      mins.push(`${formatNumber(eligibility?.minimums?.reward ?? 0)} reward coins`);
     }
     if (forfeitPickup > 0) {
-      parts.push(`${forfeitPickup.toLocaleString()} pickup coins`);
-      mins.push(`${(eligibility?.minimums?.pickup ?? 0).toLocaleString()} pickup coins`);
+      parts.push(`${formatNumber(forfeitPickup)} pickup coins`);
+      mins.push(`${formatNumber(eligibility?.minimums?.pickup ?? 0)} pickup coins`);
     }
     return `I understand my remaining ${parts.join(' and ')} are below the minimum withdrawal of ${mins.join(' and ')} and will be given up.`;
   };
