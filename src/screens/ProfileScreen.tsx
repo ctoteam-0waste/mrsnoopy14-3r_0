@@ -3,14 +3,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
-import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal } from 'lucide-react-native';
+import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem, Tag } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { openNotificationSettings } from '../utils/notifications';
 import { UserAvatar } from '../components/shared/UserAvatar';
 import { Avatar } from '../components/shared/Avatar';
 import { ThemeToggle } from '../components/shared/ThemeToggle';
 import { AvatarPickerModal } from '../components/shared/AvatarPickerModal';
-import { getStoredAvatarId, setStoredAvatarId } from '../utils/avatar';
+import { resolveAvatar, setStoredAvatarId } from '../utils/avatar';
 import { addressService, SavedAddress, AddressLabel, AddressInput } from '../services/address';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
@@ -26,6 +26,8 @@ import { isDiwaliSeason } from '../utils/festive';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
+import { showSupport } from '../utils/support';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, CUSTOM_PRONOUNS_MAX, pronounOptionLabel, employmentLabel, savedChoice, cleanCustomPronouns, validCustomPronouns, pronounsLabel } from '../utils/demographics';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -46,7 +48,7 @@ function InputField({ placeholder, value, onChange, keyboardType = 'default', ma
   );
 }
 
-function SelectionPills({ options, selected, onSelect }: { options: string[], selected: string, onSelect: (v: string) => void }) {
+function SelectionPills({ options, selected, onSelect, labelOf = (v) => v }: { options: string[], selected: string, onSelect: (v: string) => void, labelOf?: (v: string) => string }) {
   const styles = useStyles();
   return (
     <View style={styles.pillsContainer}>
@@ -57,9 +59,25 @@ function SelectionPills({ options, selected, onSelect }: { options: string[], se
           onPress={() => onSelect(opt)}
           activeOpacity={0.7}
         >
-          <Text style={[styles.pillText, selected === opt && styles.pillTextActive]}>{opt}</Text>
+          <Text style={[styles.pillText, selected === opt && styles.pillTextActive]}>{labelOf(opt)}</Text>
         </TouchableOpacity>
       ))}
+    </View>
+  );
+}
+
+
+// Full name limits in Edit details.
+const NAME_MIN = 2;
+const NAME_MAX = 50;
+
+// Personal details heading: icon + label, matching the State and City headings.
+function FieldHeading({ icon, text }: { icon: React.ReactNode; text: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.headingRow}>
+      {icon}
+      <Text style={styles.headingText}>{text}</Text>
     </View>
   );
 }
@@ -114,9 +132,11 @@ export function ProfileScreen({ navigation }: any) {
             : '',
           demographics: {
             age: data.demographics?.age || data.age || 25,
-            gender: data.demographics?.gender || data.gender || 'Not Specified',
-            maritalStatus: data.demographics?.maritalStatus || data.maritalStatus || 'Not Specified',
-            employment: data.demographics?.employment || data.employment || 'Not Specified',
+            gender: savedChoice(data.demographics?.gender || data.gender),
+            maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus),
+            employment: savedChoice(data.demographics?.employment || data.employment),
+            pronouns: data.pronouns || data.demographics?.pronouns || '',
+            customPronouns: data.customPronouns || data.demographics?.customPronouns || '',
             city: data.demographics?.city || data.city || '',
             state: data.demographics?.state || data.state || ''
           }
@@ -126,13 +146,7 @@ export function ProfileScreen({ navigation }: any) {
            phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '',
            email: data.email || '',
         });
-        // Prefer the backend avatarId; fall back to the locally-stored pick so it
-        // shows even if the backend hasn't persisted it yet.
-        const resolvedAvatar = data.avatarId || (await getStoredAvatarId());
-        if (resolvedAvatar) {
-          setAvatarId(resolvedAvatar);
-          if (data.avatarId) setStoredAvatarId(data.avatarId);
-        }
+        setAvatarId(await resolveAvatar(data, profileService.updateAvatar));
       } catch (error) {
         console.error('Failed to load profile', error);
       } finally {
@@ -142,10 +156,9 @@ export function ProfileScreen({ navigation }: any) {
     fetchProfile();
   }, []));
 
-  // Save the chosen avatar: reflect it instantly, cache locally, and push to the
-  // backend (fire-and-forget — the local cache keeps it even if that field isn't
-  // wired server-side yet).
-  const chooseAvatar = (id: string) => {
+  // Save the chosen avatar (null = default): reflect it instantly, cache locally,
+  // and push to the backend.
+  const chooseAvatar = (id: string | null) => {
     setAvatarId(id);
     setStoredAvatarId(id);
     profileService.updateAvatar(id).catch(() => {});
@@ -163,6 +176,8 @@ export function ProfileScreen({ navigation }: any) {
     gender: 'Male',
     maritalStatus: 'Single',
     employment: 'Employed',
+    pronouns: '',
+    customPronouns: '',
     state: '',
     city: ''
   });
@@ -445,15 +460,18 @@ export function ProfileScreen({ navigation }: any) {
   const [demoError, setDemoError] = useState('');
   const [demoSaving, setDemoSaving] = useState(false);
   const demoAge = parseInt(demoEditForm.age);
+  const customPronounsBad = demoEditForm.pronouns === 'Custom' && !validCustomPronouns(demoEditForm.customPronouns);
   const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 18 && demoAge <= 100
-    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim();
+    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim() && !customPronounsBad;
 
   const openDemoModal = () => {
     setDemoEditForm({
       age: userProfile?.demographics?.age?.toString() || '25',
-      gender: userProfile?.demographics?.gender || 'Not Specified',
-      maritalStatus: userProfile?.demographics?.maritalStatus || 'Not Specified',
-      employment: userProfile?.demographics?.employment || 'Not Specified',
+      gender: savedChoice(userProfile?.demographics?.gender),
+      maritalStatus: savedChoice(userProfile?.demographics?.maritalStatus),
+      employment: savedChoice(userProfile?.demographics?.employment),
+      pronouns: userProfile?.demographics?.pronouns || '',
+      customPronouns: userProfile?.demographics?.customPronouns || '',
       state: userProfile?.demographics?.state || userProfile?.state || '',
       city: userProfile?.demographics?.city || userProfile?.city || ''
     });
@@ -592,21 +610,90 @@ export function ProfileScreen({ navigation }: any) {
     setTimeout(() => profileOtpRefs.current[0]?.focus(), 50);
   };
 
+  // Resend timer for the email code (the backend allows a new one every 60s).
+  const [emailResendIn, setEmailResendIn] = useState(0);
+  useEffect(() => {
+    if (emailResendIn <= 0) return;
+    const t = setTimeout(() => setEmailResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [emailResendIn]);
+  const [emailResending, setEmailResending] = useState(false);
+
+  // Messages for the change-email codes (matched on `code`, never on text).
+  const emailOtpMessage = (error: any, fallback: string) => {
+    const body = error?.response?.data;
+    const extra = body?.data || {};
+    switch (body?.code) {
+      case 'EMAIL_SAME_AS_CURRENT': return 'This is already your email.';
+      case 'EMAIL_IN_USE': return 'This email is already used by another account.';
+      case 'OTP_COOLDOWN': return `Please wait ${extra.retryAfter ?? body?.retryAfter ?? 60} seconds before asking for a new code.`;
+      case 'OTP_LIMIT': return 'Too many codes requested. Please try again later.';
+      case 'OTP_INVALID': {
+        const left = extra.attemptsLeft ?? body?.attemptsLeft;
+        return typeof left === 'number'
+          ? `That code is incorrect. ${left} ${left === 1 ? 'try' : 'tries'} left.`
+          : 'That code is incorrect.';
+      }
+      case 'OTP_EXPIRED': return 'This code has expired. Tap Resend code to get a new one.';
+      case 'OTP_ATTEMPTS_EXCEEDED': return 'Too many wrong codes. Tap Resend code to get a new one.';
+      case 'OTP_SEND_FAILED': return "We couldn't send the code. Please try again.";
+    }
+    if (!error?.response) return 'No internet connection. Please try again.';
+    return serverMessage(error, fallback);
+  };
+  const cooldownOf = (error: any): number => {
+    const body = error?.response?.data;
+    return body?.code === 'OTP_COOLDOWN' ? Number(body?.data?.retryAfter ?? body?.retryAfter) || 60 : 0;
+  };
+
+  // City and state already on the profile, sent with a name change (KAR-573).
+  const savedPlace = () => {
+    const city = String(userProfile?.demographics?.city || userProfile?.city || '').trim();
+    const state = String(userProfile?.demographics?.state || userProfile?.state || '').trim();
+    return city && state ? { city, state } : {};
+  };
+
   const emailChanged = editForm.email && editForm.email !== userProfile?.email;
   const phoneChanged = editForm.phone && editForm.phone !== userProfile?.phone;
 
   const startEmailOtp = async () => {
     setEditError('');
-    setLoadingLabel('Sending OTP...');
+    setLoadingLabel('Sending code...');
     setFlowStep('loading');
     try {
-      await authService.sendOtp(userProfile?.phone, 'change-email');
+      const res = await profileService.sendEmailChangeOtp(editForm.email.trim());
+      setEmailResendIn(Number(res?.retryAfter) || 60);
       setOtpStage('email');
       setProfileOtp(['', '', '', '', '', '']);
       setFlowStep('otp');
     } catch (error: any) {
-      setEditError(serverMessage(error, 'Could not send the OTP. Please try again.'));
+      const wait = cooldownOf(error);
+      if (wait && otpStage === 'email') {
+        // A code for this address went out moments ago and is still good.
+        setEmailResendIn(wait);
+        setProfileOtp(['', '', '', '', '', '']);
+        setFlowStep('otp');
+        return;
+      }
+      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
       setFlowStep('form');
+    }
+  };
+
+  const resendEmailOtp = async () => {
+    if (emailResendIn > 0 || emailResending) return;
+    setEmailResending(true);
+    setEditError('');
+    try {
+      const res = await profileService.sendEmailChangeOtp(editForm.email.trim());
+      setEmailResendIn(Number(res?.retryAfter) || 60);
+      setProfileOtp(['', '', '', '', '', '']);
+    } catch (error: any) {
+      const wait = cooldownOf(error);
+      if (wait) setEmailResendIn(wait);
+      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
+    } finally {
+      setEmailResending(false);
     }
   };
 
@@ -628,6 +715,16 @@ export function ProfileScreen({ navigation }: any) {
   const handleSaveProfile = async () => {
     if (!editForm.name || !editForm.email || !editForm.phone) return;
 
+    const name = editForm.name.trim();
+    if (name.length < NAME_MIN) {
+      setEditError(`Please enter your full name (at least ${NAME_MIN} characters).`);
+      return;
+    }
+    if (name.length > NAME_MAX) {
+      setEditError(`Your name can be up to ${NAME_MAX} characters.`);
+      return;
+    }
+
     // Validate a changed phone up front so we never fire an OTP to a malformed
     // number — must be a 10-digit Indian mobile.
     if (phoneChanged && !/^[6-9]\d{9}$/.test(editForm.phone.trim())) {
@@ -638,15 +735,6 @@ export function ProfileScreen({ navigation }: any) {
       setEditError('Please enter a valid email address, like name@gmail.com.');
       return;
     }
-    // The email change is confirmed with an OTP to the mobile number already on the
-    // account, so an account without one can't change its email yet.
-    if (emailChanged && !isRealPhone(userProfile?.phone)) {
-      setEditError(phoneChanged
-        ? 'Save your new mobile number first, then change your email.'
-        : 'Add your mobile number first, then change your email.');
-      return;
-    }
-
     if (emailChanged) {
       await startEmailOtp();
     } else if (phoneChanged) {
@@ -675,13 +763,16 @@ export function ProfileScreen({ navigation }: any) {
     setFlowStep('loading');
     try {
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name });
+        await profileService.updateName({ name: editForm.name.trim(), ...savedPlace() });
       }
       await refreshProfile();
       setFlowStep('success');
       setTimeout(() => closeModal(), 2000);
     } catch (error: any) {
-      setEditError(serverMessage(error, 'Could not update your profile. Please try again.'));
+      const msg = serverMessage(error, 'Could not update your profile. Please try again.');
+      setEditError(/city|state/i.test(msg) && !savedPlace().city
+        ? 'Please add your city and state in Personal details first, then change your name.'
+        : msg);
       setFlowStep('form');
     }
   };
@@ -697,9 +788,8 @@ export function ProfileScreen({ navigation }: any) {
     setFlowStep('loading');
     try {
       if (otpStage === 'email') {
-        const verifyRes = await authService.verifyOtp(userProfile?.phone, otp, 'change-email');
-        const otpToken = verifyRes?.data?.otpToken;
-        await profileService.changeEmail(editForm.email, otpToken);
+        const user = await profileService.verifyEmailChange(editForm.email.trim(), otp);
+        setUserProfile((prev: any) => ({ ...prev, email: user?.email || editForm.email.trim() }));
 
         if (phoneChanged) {
           // Email done — now run the phone OTP round (sent to the new phone).
@@ -713,14 +803,16 @@ export function ProfileScreen({ navigation }: any) {
       }
 
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name });
+        await profileService.updateName({ name: editForm.name.trim(), ...savedPlace() });
       }
       setOtpStage(null);
       await refreshProfile();
       setFlowStep('success');
       setTimeout(() => closeModal(), 2000);
     } catch (error: any) {
-      showOtpError(serverMessage(error, 'Incorrect or expired OTP. Please try again.'));
+      showOtpError(otpStage === 'email'
+        ? emailOtpMessage(error, 'Incorrect or expired code. Please try again.')
+        : serverMessage(error, 'Incorrect or expired OTP. Please try again.'));
     }
   };
 
@@ -768,7 +860,7 @@ export function ProfileScreen({ navigation }: any) {
                <Text style={{ color: colors.textFaint, fontSize: 13, textAlign: 'center' }}>Check your internet connection and try again.</Text>
                <TouchableOpacity
                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: data.demographics?.gender || data.gender || 'Not Specified', maritalStatus: data.demographics?.maritalStatus || 'Not Specified', employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
+                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || 25, gender: savedChoice(data.demographics?.gender || data.gender), maritalStatus: savedChoice(data.demographics?.maritalStatus || data.maritalStatus), employment: savedChoice(data.demographics?.employment || data.employment), pronouns: data.pronouns || '', customPronouns: data.customPronouns || '' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
                >
                  <Text style={{ color: 'white', fontWeight: '800' }}>Retry</Text>
                </TouchableOpacity>
@@ -906,10 +998,7 @@ export function ProfileScreen({ navigation }: any) {
                   icon={<HeartHandshake size={18} color={colors.textMuted} />}
                   bg={colors.surfaceAlt}
                   title="Help & support"
-                  onPress={() => showAlert(
-                    'Help & support',
-                    'Reach out to us anytime:\n\nEmail: info@0waste.co.in\nPhone: +91 70931 98828 / +91 99071 91928\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
-                  )}
+                  onPress={showSupport}
                 />
                 <View style={styles.divider} />
                 <OptionRow icon={<FileText size={18} color={colors.textMuted} />} bg={colors.surfaceAlt} title="Terms & conditions" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
@@ -937,6 +1026,7 @@ export function ProfileScreen({ navigation }: any) {
       <AvatarPickerModal
         visible={avatarPickerVisible}
         currentId={avatarId}
+        defaultGender={userProfile?.demographics?.gender}
         onSelect={chooseAvatar}
         onClose={() => setAvatarPickerVisible(false)}
       />
@@ -979,7 +1069,15 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={[styles.demoListIconBg, { backgroundColor: '#f0f9ff' }]}><UserSquare2 size={20} color="#0284c7" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Identity</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.gender || '--'}</Text>
+                      <Text style={styles.demoListValue}>{savedChoice(userProfile?.demographics?.gender) === 'Not Specified' ? '--' : userProfile?.demographics?.gender}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.demoListRow}>
+                    <View style={[styles.demoListIconBg, { backgroundColor: '#f5f3ff' }]}><Tag size={20} color="#7c3aed" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.demoListLabel}>Pronouns</Text>
+                      <Text style={styles.demoListValue}>{pronounsLabel(userProfile?.demographics?.pronouns, userProfile?.demographics?.customPronouns) || '--'}</Text>
                     </View>
                   </View>
 
@@ -987,7 +1085,7 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={[styles.demoListIconBg, { backgroundColor: '#fff1f2' }]}><Heart size={20} color="#e11d48" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Marital Status</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.maritalStatus || '--'}</Text>
+                      <Text style={styles.demoListValue}>{savedChoice(userProfile?.demographics?.maritalStatus) === 'Not Specified' ? '--' : userProfile?.demographics?.maritalStatus}</Text>
                     </View>
                   </View>
 
@@ -995,7 +1093,7 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={[styles.demoListIconBg, { backgroundColor: '#fffbeb' }]}><Briefcase size={20} color="#d97706" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Employment</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.employment || '--'}</Text>
+                      <Text style={styles.demoListValue}>{savedChoice(userProfile?.demographics?.employment) === 'Not Specified' ? '--' : employmentLabel(userProfile?.demographics?.employment)}</Text>
                     </View>
                   </View>
 
@@ -1014,23 +1112,49 @@ export function ProfileScreen({ navigation }: any) {
               ) : (
                 <View style={{ gap: 20 }}>
                   <View>
-                    <Text style={styles.fieldLabel}>Your Age</Text>
+                    <FieldHeading icon={<Cake size={18} color={colors.text} />} text="Your age (years)" />
                     <InputField placeholder="e.g. 24" value={demoEditForm.age} onChange={(t: any) => setDemoEditForm({...demoEditForm, age: t.replace(/[^0-9]/g, '')})} keyboardType="number-pad" maxLength={3} />
                     {demoEditForm.age && (parseInt(demoEditForm.age) < 18 || parseInt(demoEditForm.age) > 100) && (
                       <Text style={styles.fieldError}>Age must be between 18 and 100</Text>
                     )}
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Identity (Gender)</Text>
-                    <SelectionPills options={['Male', 'Female', 'Other']} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
+                    <FieldHeading icon={<User size={18} color={colors.text} />} text="Identity (gender)" />
+                    <SelectionPills options={GENDER_OPTIONS} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Marital Status</Text>
-                    <SelectionPills options={['Single', 'Married']} selected={demoEditForm.maritalStatus} onSelect={(t) => setDemoEditForm({...demoEditForm, maritalStatus: t})} />
+                    <FieldHeading icon={<Tag size={18} color={colors.text} />} text="Pronouns (optional)" />
+                    <Text style={[styles.fieldHint, { marginTop: -4, marginBottom: 10 }]}>How you'd like others to refer to you.</Text>
+                    {/* Tapping the selected option again clears it. */}
+                    <SelectionPills
+                      options={PRONOUN_OPTIONS}
+                      labelOf={pronounOptionLabel}
+                      selected={demoEditForm.pronouns}
+                      onSelect={(t) => setDemoEditForm({ ...demoEditForm, pronouns: t === demoEditForm.pronouns ? '' : t })}
+                    />
+                    {demoEditForm.pronouns === 'Custom' && (
+                      <View style={{ marginTop: 10 }}>
+                        <InputField
+                          placeholder="Type your pronouns"
+                          value={demoEditForm.customPronouns}
+                          onChange={(t: string) => setDemoEditForm({ ...demoEditForm, customPronouns: t })}
+                          maxLength={CUSTOM_PRONOUNS_MAX}
+                        />
+                        <Text style={customPronounsBad && demoEditForm.customPronouns.length > 0 ? styles.fieldError : styles.fieldHint}>
+                          {customPronounsBad && demoEditForm.customPronouns.length > 0
+                            ? 'Use letters, spaces and / - \' . only (up to 30).'
+                            : `Write your own, e.g. Xe/Xem (gender-neutral, like 'they'). Up to ${CUSTOM_PRONOUNS_MAX} characters.`}
+                        </Text>
+                      </View>
+                    )}
                   </View>
                   <View>
-                    <Text style={styles.fieldLabel}>Employment</Text>
-                    <SelectionPills options={['Student', 'Employed', 'Business', 'Unemployed']} selected={demoEditForm.employment} onSelect={(t) => setDemoEditForm({...demoEditForm, employment: t})} />
+                    <FieldHeading icon={<Gem size={18} color={colors.text} />} text="Marital status" />
+                    <SelectionPills options={MARITAL_OPTIONS} selected={demoEditForm.maritalStatus} onSelect={(t) => setDemoEditForm({...demoEditForm, maritalStatus: t})} />
+                  </View>
+                  <View>
+                    <FieldHeading icon={<Briefcase size={18} color={colors.text} />} text="Employment" />
+                    <SelectionPills options={EMPLOYMENT_OPTIONS} labelOf={employmentLabel} selected={demoEditForm.employment} onSelect={(t) => setDemoEditForm({...demoEditForm, employment: t})} />
                   </View>
                   <StateCityFields
                     state={demoEditForm.state}
@@ -1051,10 +1175,20 @@ export function ProfileScreen({ navigation }: any) {
                       setDemoError('');
                       setDemoSaving(true);
                       try {
-                        const payload: any = { ...demoEditForm, age: parsedAge, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
+                        const { pronouns, customPronouns, ...rest } = demoEditForm;
+                        const payload: any = { ...rest, age: parsedAge, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
                         for (const k of ['gender', 'maritalStatus', 'employment']) if (payload[k] === 'Not Specified') delete payload[k];
+                        // Pronouns: send a choice (with the text for Custom), null to remove
+                        // ones saved before, and nothing when they were never set.
+                        const custom = pronouns === 'Custom' ? cleanCustomPronouns(customPronouns) : '';
+                        if (pronouns) {
+                          payload.pronouns = pronouns;
+                          if (pronouns === 'Custom') payload.customPronouns = custom;
+                        } else if (userProfile?.demographics?.pronouns) {
+                          payload.pronouns = null;
+                        }
                         await profileService.updateDemographics(payload);
-                        setUserProfile({...userProfile, demographics: { ...demoEditForm, age: parsedAge }});
+                        setUserProfile({...userProfile, demographics: { ...demoEditForm, customPronouns: custom, age: parsedAge }});
                         setIsDemoEditing(false);
                       } catch (e: any) {
                         setDemoError(!e?.response
@@ -1108,8 +1242,12 @@ export function ProfileScreen({ navigation }: any) {
                       value={editForm.name} 
                       onChangeText={(t) => setEditForm({...editForm, name: t})}
                       placeholderTextColor={colors.textFaint}
+                      maxLength={NAME_MAX}
                     />
                   </View>
+                  {(editForm.name || '').length >= NAME_MAX && (
+                    <Text style={styles.fieldHint}>Names can be up to {NAME_MAX} characters.</Text>
+                  )}
                 </View>
 
                 <View style={styles.inputGroup}>
@@ -1168,10 +1306,10 @@ export function ProfileScreen({ navigation }: any) {
                 </View>
                 <Text style={{ fontSize: 20, fontWeight: '900', color: colors.text, marginBottom: 6, textAlign: 'center' }}>Secure verification</Text>
                 <Text style={{ fontSize: 13, color: colors.textMuted, fontWeight: '500', marginBottom: 4, textAlign: 'center' }}>
-                  {otpStage === 'phone' ? 'OTP sent to your new mobile number' : 'OTP sent to your registered mobile number'}
+                  {otpStage === 'phone' ? 'OTP sent to your new mobile number' : 'Code sent to your new email'}
                 </Text>
                 <Text style={{ fontSize: 14, color: otpGreen, fontWeight: '800', marginBottom: 24, textAlign: 'center' }}>
-                  +91 {otpStage === 'phone' ? editForm.phone : userProfile?.phone}
+                  {otpStage === 'phone' ? `+91 ${editForm.phone}` : editForm.email.trim()}
                 </Text>
 
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: editError ? 10 : 24, justifyContent: 'center' }}>
@@ -1204,6 +1342,14 @@ export function ProfileScreen({ navigation }: any) {
                 >
                   <Text style={{ color: 'white', fontWeight: '900', fontSize: 15 }}>Verify & save</Text>
                 </TouchableOpacity>
+
+                {otpStage === 'email' && (
+                  <TouchableOpacity onPress={resendEmailOtp} disabled={emailResendIn > 0 || emailResending} style={{ paddingVertical: 8, marginBottom: 8 }}>
+                    <Text style={{ color: emailResendIn > 0 || emailResending ? colors.textFaint : otpGreen, fontWeight: '700', fontSize: 13 }}>
+                      {emailResending ? 'Sending...' : emailResendIn > 0 ? `Resend code in ${emailResendIn}s` : 'Resend code'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
 
                 <TouchableOpacity onPress={() => { setEditError(''); setFlowStep('form'); }} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                   <ChevronLeft size={15} color={colors.textMuted} />
@@ -1526,10 +1672,13 @@ const useStyles = makeStyles((c) => ({
   editBtnOutline: { marginTop: 8, paddingVertical: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#16a34a', alignItems: 'center' },
   editBtnOutlineText: { color: '#16a34a', fontSize: 15, fontWeight: '800' },
   fieldLabel: { fontSize: 13, fontWeight: '800', color: c.textMuted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  headingText: { fontSize: 15, fontWeight: '700', color: c.text },
   demoInputContainer: { justifyContent: 'center' },
   demoInput: { height: 50, borderRadius: 12, backgroundColor: c.inputBg, borderWidth: 1, borderColor: c.border, paddingHorizontal: 16, fontSize: 15, color: c.text, fontWeight: '700', letterSpacing: 0 },
   inputError: { borderColor: '#ef4444', borderWidth: 1.5 },
   fieldError: { fontSize: 12, color: '#ef4444', fontWeight: '600', marginTop: 4, marginLeft: 2 },
+  fieldHint: { fontSize: 12, color: c.textMuted, fontWeight: '600', marginTop: 6, marginLeft: 2 },
   suggestionsBox: { position: 'absolute', top: 78, left: 0, right: 0, maxHeight: 180, backgroundColor: c.surface, borderRadius: 12, borderWidth: 1, borderColor: c.border, shadowColor: c.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 8, zIndex: 100 },
   suggestionItem: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   suggestionText: { fontSize: 14, fontWeight: '600', color: c.text },

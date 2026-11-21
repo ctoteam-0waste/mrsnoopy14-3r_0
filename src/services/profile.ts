@@ -3,7 +3,7 @@ import { extractList } from '../utils/apiList';
 
 export const profileService = {
   // Update demographics during signup or from profile edit
-  updateDemographics: async (data: { age?: number, gender?: string, maritalStatus?: string, employment?: string, city?: string, state?: string }) => {
+  updateDemographics: async (data: { age?: number, gender?: string, maritalStatus?: string, employment?: string, pronouns?: string | null, customPronouns?: string, city?: string, state?: string }) => {
     try {
       const response = await api.patch('/api/v1/users/profile', data);
       return response.data;
@@ -13,8 +13,10 @@ export const profileService = {
     }
   },
 
-  // Update name (email/phone are no longer accepted by this endpoint — use changeEmail/changePhone below)
-  updateName: async (data: { name: string }) => {
+  // Update name (email/phone are no longer accepted by this endpoint). The backend
+  // wants city and state on every profile save except avatar-only ones, so the
+  // saved values go along unchanged (KAR-573).
+  updateName: async (data: { name: string; city?: string; state?: string }) => {
     try {
       const response = await api.patch('/api/v1/users/profile', data);
       return response.data;
@@ -24,9 +26,9 @@ export const profileService = {
     }
   },
 
-  // Persist the chosen preset-avatar id on the profile. Stored locally too, so the
-  // pick shows instantly and survives even if the backend hasn't wired the field yet.
-  updateAvatar: async (avatarId: string) => {
+  // Persist the chosen preset-avatar id on the profile; null removes it. An
+  // avatar-only save doesn't need city and state.
+  updateAvatar: async (avatarId: string | null) => {
     try {
       const response = await api.patch('/api/v1/users/profile', { avatarId });
       return response.data;
@@ -69,17 +71,17 @@ export const profileService = {
     }
   },
 
-  // Change email — requires otpToken from authService.verifyOtp(currentPhone, otp, 'change-email')
-  changeEmail: async (newEmail: string, otpToken: string) => {
-    try {
-      const response = await api.put('/api/v1/users/change-email', { newEmail, otpToken });
-      return response.data;
-    } catch (error: any) {
-      // Log only a safe message — never the raw axios error, which carries the
-      // Authorization header (JWT) and the request body in error.config.
-      console.error('Change email failed:', error?.response?.data?.message || error?.message);
-      throw error;
-    }
+  // Change email (KAR-457): the code goes to the NEW address, and the email only
+  // changes once that code is verified. A new code replaces the old one and works
+  // only for the address it was sent to.
+  sendEmailChangeOtp: async (newEmail: string): Promise<{ email?: string; retryAfter?: number; expiresIn?: number }> => {
+    const response = await api.post('/api/v1/users/change-email/send-otp', { newEmail });
+    return response.data?.data ?? response.data;
+  },
+  // Returns the updated user (email = newEmail, isEmailVerified: true).
+  verifyEmailChange: async (newEmail: string, otp: string): Promise<any> => {
+    const response = await api.post('/api/v1/users/change-email/verify', { newEmail, otp });
+    return response.data?.data ?? response.data;
   },
 
   // Change phone — requires otpToken from authService.verifyOtp(newPhone, otp, 'change-phone')

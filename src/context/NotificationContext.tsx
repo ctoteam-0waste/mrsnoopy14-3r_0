@@ -79,6 +79,12 @@ const EVENT_LABELS: Record<string, string> = {
 
 // Some older server records were saved with no title, body or message, so all the
 // bell could show was "Notification". They're left out of the list and the badge.
+// Notifications older than this drop out of the bell and its badge. The length is a
+// product decision; change it here only.
+export const NOTIFICATION_TTL_DAYS = 30;
+const TTL_MS = NOTIFICATION_TTL_DAYS * 24 * 60 * 60 * 1000;
+const isExpiredAt = (ts: number) => Number.isFinite(ts) && Date.now() - ts > TTL_MS;
+
 const isBlankServerItem = (n: any) =>
   !String(n?.title || '').trim() && !String(n?.body || '').trim() && !String(n?.data?.message || '').trim() && !EVENT_LABELS[n?.event];
 
@@ -132,7 +138,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       }
       try {
         const raw = await AsyncStorage.getItem(keyFor(next));
-        if (!cancelled) setNotifications(raw ? JSON.parse(raw) : []);
+        if (!cancelled) setNotifications(raw ? (JSON.parse(raw) as AppNotification[]).filter((n) => !isExpiredAt(n.timestamp)) : []);
       } catch {
         if (!cancelled) setNotifications([]);
       }
@@ -152,9 +158,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       const body = res.data?.items ? res.data : (res.data?.data ?? res.data);
       const items: any[] = Array.isArray(body?.items) ? body.items : [];
       serverMode.current = true;
-      const blankUnread = items.filter((n) => isBlankServerItem(n) && !n.read).length;
-      setNotifications(items.filter((n) => !isBlankServerItem(n)).map(fromServer));
-      setServerUnread(typeof body?.unreadCount === 'number' ? Math.max(0, body.unreadCount - blankUnread) : null);
+      const hidden = (n: any) => isBlankServerItem(n) || isExpiredAt(Date.parse(n?.createdAt));
+      const hiddenUnread = items.filter((n) => hidden(n) && !n.read).length;
+      setNotifications(items.filter((n) => !hidden(n)).map(fromServer));
+      setServerUnread(typeof body?.unreadCount === 'number' ? Math.max(0, body.unreadCount - hiddenUnread) : null);
       return true;
     } catch (e: any) {
       if (e?.response?.status === 404) serverMode.current = false;

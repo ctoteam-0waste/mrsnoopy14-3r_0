@@ -7,6 +7,7 @@ import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { redeemService } from '../services/redeem';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { formatNumber } from '../utils/numberFormat';
 
 export function RedeemHistoryScreen({ navigation }: any) {
   const styles = useStyles();
@@ -86,8 +87,8 @@ export function RedeemHistoryScreen({ navigation }: any) {
                 <View style={styles.cardHeader}>
                   <View style={styles.amountRow}>
                     <KarmaCoin size={18} />
-                    <Text style={styles.coinsText}>-{req.coinsRedeemed}</Text>
-                    <Text style={styles.rupeesText}>≈ ₹{req.amountInRupees}</Text>
+                    <Text style={styles.coinsText}>-{formatNumber(req.coinsRedeemed)}</Text>
+                    <Text style={styles.rupeesText}>≈ ₹{formatNumber(req.amountInRupees, 2)}</Text>
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
                     {sc.icon}

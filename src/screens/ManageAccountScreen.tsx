@@ -3,16 +3,18 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Pressable, StatusBar, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft, CirclePause, Trash2, Lightbulb, Info, Check, CalendarClock } from 'lucide-react-native';
+import { ChevronLeft, CirclePause, Trash2, Lightbulb, Info, Check, CalendarClock, HelpCircle } from 'lucide-react-native';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { PhoneVerificationModal } from '../components/shared/PhoneVerificationModal';
 import {
-  accountService, errorCode, errorData, errorMessage, errorStatus, formatDay,
-  AccountAction, DurationKey, ExitSurvey, SurveyAnswer, DeletionEligibility, OtpRequest, ConfirmResult, Ledger,
+  accountService, errorCode, errorData, errorMessage, errorStatus, formatDay, retryAfterSeconds,
+  AccountAction, DurationKey, ExitSurvey, SurveyAnswer, DeletionEligibility, OtpRequest, ConfirmResult, Ledger, StartRequestBody,
 } from '../services/account';
 import { authService } from '../services/auth';
 import { forceLogout, setEndingSession } from '../utils/forceLogout';
 import { showAlert } from '../utils/alert';
+import { showSupport } from '../utils/support';
+import { formatNumber } from '../utils/numberFormat';
 import { useTheme, makeStyles } from '../theme';
 
 type Step = 'choose' | 'duration' | 'survey' | 'eligibility' | 'otp' | 'done';
@@ -28,6 +30,7 @@ const DURATIONS: { key: DurationKey; label: string; days?: number; months?: numb
 
 const SOMETHING_ELSE = 'something_else';
 const SURVEY_TEXT_MAX = 500;
+const SURVEY_TEXT_MIN = 10;
 
 // Shown on the OTP step before confirming; the server returns the exact date.
 // Months are calendar months, clamped to the last day (31 Jan + 1 month = 28 Feb).
@@ -45,19 +48,36 @@ function estimateEnd(key: DurationKey) {
   return d;
 }
 
+// Counts down to a fixed end time, so it stays right after the app has been
+// in the background (timers pause there).
 function useCountdown() {
-  const [left, setLeft] = useState(0);
+  const [until, setUntil] = useState(0);
+  const [, tick] = useState(0);
+  const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
   useEffect(() => {
     if (left <= 0) return;
-    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    const t = setTimeout(() => tick((n) => n + 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
-  return [left, setLeft] as const;
+  });
+  const start = (seconds: number) => setUntil(seconds > 0 ? Date.now() + seconds * 1000 : 0);
+  return [left, start] as const;
 }
 
-const showHelp = () => showAlert(
-  'Help & support',
-  'Reach out to us anytime:\n\nEmail: info@0waste.co.in\nAddress: Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051'
+// "1 hour", "1 hour 5 minutes", "12 minutes", "40 seconds"
+const waitText = (seconds: number) => {
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (seconds < 60) return plural(seconds, 'second');
+  const mins = Math.ceil(seconds / 60);
+  if (mins < 60) return plural(mins, 'minute');
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${plural(h, 'hour')} ${plural(m, 'minute')}` : plural(h, 'hour');
+};
+
+const showReactivateHelp = () => showAlert(
+  'What happens when your break ends?',
+  'Yes, automatically: your account turns back on by itself when the time you picked is over.\n\n'
+  + 'No, I will sign in: your account stays off even after that time. Sign in whenever you are ready and it turns back on.'
 );
 
 function Radio({ selected, danger }: { selected: boolean; danger?: boolean }) {
@@ -127,6 +147,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
   const [phoneModal, setPhoneModal] = useState(false);
 
   const [otpReq, setOtpReq] = useState<OtpRequest | null>(null);
+  const otpKey = useRef('');
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -221,7 +242,8 @@ export function ManageAccountScreen({ navigation, route }: any) {
   const survey = surveys[kind];
   const picked = survey?.answers.find((a) => a.key === answer);
   const needsText = answer === SOMETHING_ELSE || picked?.quickFix?.type === 'text_input';
-  const surveyDone = !!answer && (!needsText || surveyText.trim().length > 0);
+  const surveyTextShort = needsText && surveyText.trim().length < SURVEY_TEXT_MIN;
+  const surveyDone = !!answer && !surveyTextShort;
 
   // ── Eligibility (delete only) ─────────────────────────────────────────────
   const loadEligibility = useCallback(async () => {
@@ -249,16 +271,26 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
   // ── Start request (sends the OTP) ─────────────────────────────────────────
   const startRequest = async () => {
-    if (starting || startCooldown > 0 || !answer) return;
+    if (starting || !answer) return;
+    const body: StartRequestBody = {
+      type: kind,
+      ...(kind === 'deactivate' ? { durationKey, autoReactivate } : {}),
+      surveyAnswer: answer,
+      ...(needsText ? { surveyText: surveyText.trim() } : {}),
+      ...(kind === 'delete' && needsForfeit && acceptForfeit ? { acceptForfeit: true } : {}),
+    };
+    const key = JSON.stringify(body);
+    // Back from the OTP screen with nothing changed: the code already sent is
+    // still good, so go back to it instead of asking for (and being refused) a new one.
+    if (otpReq && otpKey.current === key && new Date(otpReq.expiresAt).getTime() > Date.now()) {
+      setStep('otp');
+      return;
+    }
+    if (startCooldown > 0) return;
     setStarting(true);
     try {
-      const req = await accountService.startRequest({
-        type: kind,
-        ...(kind === 'deactivate' ? { durationKey, autoReactivate } : {}),
-        surveyAnswer: answer,
-        ...(needsText ? { surveyText: surveyText.trim() } : {}),
-        ...(kind === 'delete' && needsForfeit && acceptForfeit ? { acceptForfeit: true } : {}),
-      });
+      const req = await accountService.startRequest(body);
+      otpKey.current = key;
       setOtpReq(req);
       setOtp('');
       setOtpError('');
@@ -293,8 +325,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         return;
       }
       if (status === 429) {
-        setStartCooldown(60);
-        showAlert('Too many attempts', errorMessage(e));
+        setStartCooldown(retryAfterSeconds(e));
         return;
       }
       showAlert('Could not continue', errorMessage(e));
@@ -363,7 +394,9 @@ export function ManageAccountScreen({ navigation, route }: any) {
       return;
     }
     if (status === 429) {
-      showAlert('Too many attempts', errorMessage(e));
+      // One timer only: the server's wait drives the resend countdown below.
+      setResendIn(retryAfterSeconds(e));
+      setOtpError('Too many attempts. Please wait for the timer below, then try again.');
       return;
     }
     setOtpError(errorMessage(e));
@@ -481,7 +514,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         return (
           <QuickFixCard
             text="Having trouble with coins or payouts? We can help."
-            actions={[{ label: 'Contact support', onPress: take(showHelp) }]}
+            actions={[{ label: 'Contact support', onPress: take(showSupport) }]}
           />
         );
       default:
@@ -536,7 +569,17 @@ export function ManageAccountScreen({ navigation, route }: any) {
         })}
       </View>
 
-      <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Turn my account back on after this time?</Text>
+      <View style={styles.labelRow}>
+        <Text style={[styles.sectionLabel, styles.labelRowText]}>Turn my account back on after this time?</Text>
+        <TouchableOpacity
+          onPress={showReactivateHelp}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel="What do these options mean?"
+        >
+          <HelpCircle size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
       <View style={styles.card}>
         {[
           { value: true, label: 'Yes, automatically' },
@@ -606,7 +649,14 @@ export function ManageAccountScreen({ navigation, route }: any) {
               multiline
               textAlignVertical="top"
             />
-            <Text style={styles.counter}>{surveyText.length}/{SURVEY_TEXT_MAX}</Text>
+            <View style={styles.counterRow}>
+              <Text style={[styles.textHint, surveyTextShort && surveyText.length > 0 && styles.textHintError]}>
+                {surveyTextShort && surveyText.length > 0
+                  ? `Please enter at least ${SURVEY_TEXT_MIN} characters to describe your reason.`
+                  : `At least ${SURVEY_TEXT_MIN} characters`}
+              </Text>
+              <Text style={styles.counter}>{surveyText.length}/{SURVEY_TEXT_MAX}</Text>
+            </View>
           </View>
         )}
 
@@ -614,15 +664,22 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
         <View style={styles.actions}>
           <PrimaryButton
-            label={startCooldown > 0 ? `Try again in ${startCooldown}s` : 'Continue'}
+            label="Continue"
             onPress={kind === 'deactivate' ? startRequest : () => setStep('eligibility')}
             disabled={!surveyDone || startCooldown > 0}
             loading={starting}
           />
+          {renderCooldown()}
         </View>
       </>
     );
   };
+
+  const renderCooldown = () => startCooldown > 0 ? (
+    <Text style={styles.cooldownText}>
+      *You've reached the maximum number of attempts. Please try again in {waitText(startCooldown)}.
+    </Text>
+  ) : null;
 
   const ledgerName = (l?: Ledger) => (l === 'reward' ? 'reward' : 'pickup');
 
@@ -634,7 +691,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
     return shown.map((b, i) => {
       let text = b.message;
       if (b.code === 'WITHDRAWABLE_BALANCE') {
-        text = `You have ${(b.meta?.balance ?? 0).toLocaleString()} ${ledgerName(b.meta?.ledger)} coins. Withdraw them first so you keep them.`;
+        text = `You have ${formatNumber(b.meta?.balance ?? 0)} ${ledgerName(b.meta?.ledger)} coins. Withdraw them first so you keep them.`;
       } else if (b.code === 'WITHDRAWAL_IN_PROGRESS') {
         text = "A withdrawal is still being processed. You can delete your account once it's complete.";
       } else if (b.code === 'BOOKING_IN_PROGRESS') {
@@ -664,12 +721,12 @@ export function ManageAccountScreen({ navigation, route }: any) {
     const parts: string[] = [];
     const mins: string[] = [];
     if (forfeitReward > 0) {
-      parts.push(`${forfeitReward.toLocaleString()} reward coins`);
-      mins.push(`${(eligibility?.minimums?.reward ?? 0).toLocaleString()} reward coins`);
+      parts.push(`${formatNumber(forfeitReward)} reward coins`);
+      mins.push(`${formatNumber(eligibility?.minimums?.reward ?? 0)} reward coins`);
     }
     if (forfeitPickup > 0) {
-      parts.push(`${forfeitPickup.toLocaleString()} pickup coins`);
-      mins.push(`${(eligibility?.minimums?.pickup ?? 0).toLocaleString()} pickup coins`);
+      parts.push(`${formatNumber(forfeitPickup)} pickup coins`);
+      mins.push(`${formatNumber(eligibility?.minimums?.pickup ?? 0)} pickup coins`);
     }
     return `I understand my remaining ${parts.join(' and ')} are below the minimum withdrawal of ${mins.join(' and ')} and will be given up.`;
   };
@@ -722,12 +779,13 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
         <View style={styles.actions}>
           <PrimaryButton
-            label={startCooldown > 0 ? `Try again in ${startCooldown}s` : 'Continue'}
+            label="Continue"
             onPress={startRequest}
             disabled={!canDelete || eligLoading || startCooldown > 0}
             loading={starting}
             danger
           />
+          {renderCooldown()}
           <TouchableOpacity style={styles.secondaryBtn} onPress={leave} activeOpacity={0.8}>
             <Text style={styles.secondaryBtnText}>Cancel</Text>
           </TouchableOpacity>
@@ -878,6 +936,8 @@ const useStyles = makeStyles((c) => ({
 
   lead: { fontSize: 20, fontWeight: '800', color: c.text, marginBottom: 14 },
   sectionLabel: { fontSize: 14, fontWeight: '700', color: c.textMuted, marginBottom: 10 },
+  labelRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 24, marginBottom: 10 },
+  labelRowText: { flex: 1, marginBottom: 0 },
   mutedText: { fontSize: 14, color: c.textMuted, lineHeight: 20, textAlign: 'left' },
   note: { fontSize: 12.5, color: c.textFaint, marginTop: 14, lineHeight: 18 },
   bold: { fontWeight: '800', color: c.text },
@@ -905,7 +965,10 @@ const useStyles = makeStyles((c) => ({
 
   textAreaWrap: { marginTop: 14 },
   textArea: { minHeight: 96, backgroundColor: c.inputBg, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 14, fontSize: 15, color: c.text },
-  counter: { alignSelf: 'flex-end', fontSize: 12, color: c.textFaint, marginTop: 6 },
+  counter: { fontSize: 12, color: c.textFaint },
+  counterRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginTop: 6 },
+  textHint: { flex: 1, fontSize: 12, color: c.textFaint, lineHeight: 17 },
+  textHintError: { color: c.danger, fontWeight: '600' },
 
   fixCard: { marginTop: 16, backgroundColor: c.primarySoft, borderRadius: 16, padding: 16 },
   fixHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
@@ -935,6 +998,7 @@ const useStyles = makeStyles((c) => ({
   otpDigit: { fontSize: 22, fontWeight: '800', color: c.text },
   otpInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: 'transparent', fontSize: 1 },
   errorText: { color: c.danger, fontSize: 13.5, fontWeight: '600', marginTop: 6 },
+  cooldownText: { color: c.danger, fontSize: 13, fontWeight: '600', lineHeight: 19, textAlign: 'center' },
   resendBtn: { alignSelf: 'flex-start', paddingVertical: 10 },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
   footerText: { flex: 1, fontSize: 14, color: c.textMuted, fontWeight: '600', lineHeight: 20 },

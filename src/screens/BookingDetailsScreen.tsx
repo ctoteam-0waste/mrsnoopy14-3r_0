@@ -14,6 +14,7 @@ import { useTheme, makeStyles } from '../theme';
 import { bookingCoins } from '../utils/bookingCoins';
 import { cachedBooking, rememberBooking } from '../utils/bookingCache';
 import { agentPhone, callPhone } from '../utils/phoneCall';
+import { systemCancelNote } from '../utils/bookingStatus';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -59,8 +60,11 @@ export function BookingDetailsScreen({ navigation, route }: any) {
   const rawId = bookingId || FALLBACK.id;
   const shortId = rawId.length > 10 ? `#${rawId.substring(0, 8).toUpperCase()}` : rawId;
 
-  const mainCat = src?.categories?.[0]?.subCategory || src?.categories?.[0]?.category || (demo ? FALLBACK.wasteType : '—');
-  const wasteType = src?.categories?.length > 1 ? `${mainCat} +${src.categories.length - 1}` : mainCat;
+  // Every item with its own quantity ("Newspaper × 2"), not just the first one.
+  const items: { name: string; qty: number }[] = (Array.isArray(src?.categories) ? src.categories : [])
+    .map((c: any) => ({ name: String(c?.subCategory || c?.category || '').trim(), qty: Math.max(1, Number(c?.quantity) || 1) }))
+    .filter((i: { name: string }) => i.name);
+  const wasteType = items.length ? items[0].name : (demo ? FALLBACK.wasteType : '—');
 
   const addressText = typeof src?.address === 'object'
     ? (src.address?.fullAddress || (demo ? FALLBACK.address : '—'))
@@ -81,6 +85,8 @@ export function BookingDetailsScreen({ navigation, route }: any) {
       ? { latitude: src.address.location.coordinates[1], longitude: src.address.location.coordinates[0] }
       : FALLBACK.userLocation,
   };
+
+  const cancelNote = systemCancelNote(src);
 
   const region = {
     latitude: (booking.agentLocation.latitude + booking.userLocation.latitude) / 2,
@@ -129,6 +135,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
               <Text style={styles.statusText}>{booking.status}</Text>
             </View>
           </View>
+          {!!cancelNote && <Text style={styles.cancelNote}>{cancelNote}</Text>}
 
           {/* Address */}
           <View style={styles.detailRow}>
@@ -146,8 +153,12 @@ export function BookingDetailsScreen({ navigation, route }: any) {
           {/* Details Grid */}
           <View style={styles.detailsGrid}>
             <View style={styles.gridItem}>
-              <Text style={styles.gridLabel}>Item type</Text>
-              <Text style={styles.gridValue}>{booking.wasteType}</Text>
+              <Text style={styles.gridLabel}>{items.length > 1 ? 'Items' : 'Item type'}</Text>
+              {items.length ? items.map((i, idx) => (
+                <Text key={`${i.name}-${idx}`} style={[styles.gridValue, idx > 0 && styles.itemLine]}>
+                  {i.name} × {i.qty}
+                </Text>
+              )) : <Text style={styles.gridValue}>{booking.wasteType}</Text>}
             </View>
             <View style={styles.gridItem}>
               <Text style={styles.gridLabel}>Est. coins</Text>
@@ -282,6 +293,7 @@ const useStyles = makeStyles((c) => ({
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fef9c3', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#ca8a04' },
   statusText: { fontSize: 10, fontWeight: '800', color: '#ca8a04' },
+  cancelNote: { fontSize: 13, fontWeight: '600', color: '#dc2626', backgroundColor: '#fef2f2', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginTop: -6, marginBottom: 14, overflow: 'hidden' },
 
   detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
   detailIconBg: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
@@ -293,6 +305,7 @@ const useStyles = makeStyles((c) => ({
 
   detailsGrid: { flexDirection: 'row', gap: 8 },
   gridItem: { flex: 1 },
+  itemLine: { marginTop: 4 },
   gridLabel: { fontSize: 11, color: c.textFaint, fontWeight: '600', marginBottom: 4 },
   gridValue: { fontSize: 15, color: c.text, fontWeight: '800' },
   coinsRow: { flexDirection: 'row', alignItems: 'center' },

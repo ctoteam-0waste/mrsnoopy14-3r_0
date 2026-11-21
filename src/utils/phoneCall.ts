@@ -25,9 +25,14 @@ export async function callPhone(raw: string | number | null | undefined, who: st
     showAlert('Number not available', `We don't have a phone number for ${who} right now. Please try again later.`);
     return;
   }
+  // Show the number as it was given ("+91 70931 98828"), not the dialing form.
+  const shown = String(raw).trim() || number;
+  const cantCall = () =>
+    showAlert('Could not start a call', `This device can't make phone calls. Please call ${shown} from your phone.`);
   try {
-    await Linking.openURL(`tel:${number}`);
+    // A device without a phone rejects; the iOS simulator resolves false instead.
+    if ((await Linking.openURL(`tel:${number}`)) === false) cantCall();
   } catch {
-    showAlert('Could not start a call', `This device can't make phone calls. Please call ${number} from your phone.`);
+    cantCall();
   }
 }

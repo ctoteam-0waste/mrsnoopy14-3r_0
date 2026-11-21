@@ -23,6 +23,7 @@ import { PhoneVerifyForm } from '../components/shared/PhoneVerifyForm';
 import { applyOtpInput, OTP_AUTOFILL } from '../utils/otpBoxes';
 import { isValidEmail } from '../utils/email';
 import { isDiwaliSeason } from '../utils/festive';
+import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel } from '../utils/demographics';
 import { DiwaliHeaderDecor, DiwaliBackdrop } from '../components/festive/Diwali';
 import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionModal';
 
@@ -249,7 +250,7 @@ function PrimaryButton({ onPress, disabled, loading, children, style }: any) {
   );
 }
 
-function SelectionPills({ options, selected, onSelect }: { options: string[], selected: string, onSelect: (v: string) => void }) {
+function SelectionPills({ options, selected, onSelect, labelOf = (v) => v }: { options: string[], selected: string, onSelect: (v: string) => void, labelOf?: (v: string) => string }) {
   const styles = useStyles();
   return (
     <View style={styles.pillsContainer}>
@@ -263,7 +264,7 @@ function SelectionPills({ options, selected, onSelect }: { options: string[], se
             activeOpacity={0.7}
           >
             {isActive && <CheckCircle2 size={14} color="white" style={{ marginRight: 6 }} />}
-            <Text style={[styles.pillText, isActive && styles.pillTextActive]}>{opt}</Text>
+            <Text style={[styles.pillText, isActive && styles.pillTextActive]}>{labelOf(opt)}</Text>
           </TouchableOpacity>
         );
       })}
@@ -324,8 +325,17 @@ export function LoginScreen({ navigation, route }: any) {
   };
 
   // Signing in to a deactivated account turns it back on.
-  const welcomeBackIfReactivated = (res: any) => {
-    if ((res?.data ?? res)?.reactivated) showAlert('Welcome back!', 'Your account is active again.');
+  // The name comes from the sign-in response, or the profile if it isn't there.
+  const welcomeBackIfReactivated = async (res: any) => {
+    const d = res?.data ?? res;
+    if (!d?.reactivated) return;
+    let name = (d?.user ?? res?.user)?.name;
+    if (!name) {
+      try { name = (await profileService.getProfile())?.name; } catch { /* generic greeting */ }
+    }
+    const first = String(name || '').trim().split(/\s+/)[0];
+    const shown = first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
+    showAlert(shown ? `Welcome back, ${shown}!` : 'Welcome back!', 'Your account is active again.');
   };
 
   // Backend runs on a free-tier host that cold-starts after inactivity — if the
@@ -384,6 +394,7 @@ export function LoginScreen({ navigation, route }: any) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const prefilled = useRef({ email: '', phone: '' });
   const [isLoading, setIsLoading] = useState(false);
   // Per-provider loading so a spinner only shows on the button that was tapped
   // (Google's flow used the shared isLoading, which lit up the Facebook button).
@@ -804,9 +815,20 @@ export function LoginScreen({ navigation, route }: any) {
         setLinkedPhone(/^[6-9]\d{9}$/.test(String(lp)) ? String(lp) : '');
         setStep('login');
       } else {
-        // Pre-fill the right field on the sign-up form based on what they typed
-        if (isPhoneInput) setPhone(raw);
-        else setEmail(raw);
+        // Pre-fill the right field on the sign-up form based on what they typed. A
+        // value pre-filled on an earlier visit is cleared, so switching from email
+        // to mobile (or back) never leaves the old one behind; anything the user
+        // typed on the sign-up form themselves is kept.
+        const prev = prefilled.current;
+        if (isPhoneInput) {
+          setPhone(raw);
+          setEmail((cur) => (cur && cur === prev.email ? '' : cur));
+          prefilled.current = { email: '', phone: raw };
+        } else {
+          setEmail(raw);
+          setPhone((cur) => (cur && cur === prev.phone ? '' : cur));
+          prefilled.current = { email: raw, phone: '' };
+        }
         setStep('signup');
       }
     };
@@ -1790,7 +1812,7 @@ export function LoginScreen({ navigation, route }: any) {
                 <Text style={styles.fieldLabel}>Identity (gender)</Text>
               </View>
               <SelectionPills
-                options={['Male', 'Female', 'Other']}
+                options={GENDER_OPTIONS}
                 selected={gender}
                 onSelect={setGender}
               />
@@ -1804,7 +1826,7 @@ export function LoginScreen({ navigation, route }: any) {
                 <Text style={styles.fieldLabel}>Marital status</Text>
               </View>
               <SelectionPills 
-                options={['Single', 'Married']} 
+                options={MARITAL_OPTIONS}
                 selected={maritalStatus} 
                 onSelect={setMaritalStatus} 
               />
@@ -1818,7 +1840,8 @@ export function LoginScreen({ navigation, route }: any) {
                 <Text style={styles.fieldLabel}>Employment</Text>
               </View>
               <SelectionPills
-                options={['Student', 'Employed', 'Business', 'Unemployed']}
+                options={EMPLOYMENT_OPTIONS}
+                labelOf={employmentLabel}
                 selected={employment}
                 onSelect={setEmployment}
               />

@@ -19,9 +19,11 @@ import * as Location from 'expo-location';
 import { SCREEN_WIDTH as width } from '../utils/layout';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
-import { rememberBooking } from '../utils/bookingCache';
+import { rememberBooking, cachedBooking } from '../utils/bookingCache';
 
 const CARD_MARGIN = 8;
+// Longest special instruction a booking can carry.
+const INSTRUCTIONS_MAX = 250;
 const COLS = Platform.OS === 'web' && width > 768 ? 4 : 2;
 const CARD_WIDTH = (Math.min(width, 900) - 40 - (CARD_MARGIN * 2 * COLS)) / COLS;
 
@@ -207,6 +209,25 @@ const rateFor = (item: CatalogueItem, condition?: Condition) =>
 
 // Start hour (24h) of each time slot below — used to decide whether today still
 // has a bookable slot left.
+// Edit mode: rebuild the cart from a booking's categories. Lines the catalogue no
+// longer offers can't be shown, so they are kept as they are and sent back unchanged.
+function cartFromBooking(categories: any[]) {
+  const cart: Record<string, number> = {};
+  const condition: Record<string, Condition> = {};
+  const kept: any[] = [];
+  (Array.isArray(categories) ? categories : []).forEach((c) => {
+    const cat = CATEGORIES.find((k) => k.backendName === c?.category);
+    const item = cat && ALL_ITEMS.find((i) => i.catId === cat.id && i.subCategory === c?.subCategory);
+    const qty = Number(c?.quantity) || 0;
+    if (!item || qty <= 0) { if (c) kept.push(c); return; }
+    const cond: Condition = c?.condition === 'Not Working' ? 'Not Working' : 'Working';
+    const key = makeCartKey(item, cond);
+    cart[key] = (cart[key] || 0) + qty;
+    if (item.hasCondition) condition[item.id] = cond;
+  });
+  return { cart, condition, kept };
+}
+
 const SLOT_START_HOURS = [9, 12, 15, 18];
 
 const generateDates = () => {
@@ -251,24 +272,41 @@ function ItemImage({ image, Icon, color }: { image?: any; Icon: any; color: stri
   return <Icon size={46} color={color} strokeWidth={1.5} opacity={0.8} />;
 }
 
-export function SchedulePickupScreen({ navigation }: any) {
+export function SchedulePickupScreen({ navigation, route }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets(); // bottom inset so the cart bar / Confirm button clear the Android gesture pill
+  // Edit mode (KAR-533): opened with an existing booking. Only the items and the
+  // special instructions can change; date, slot and address are shown read-only.
+  // The booking waits in bookingCache; only its id is a route param, so the web URL
+  // stays /SchedulePickup?editBookingId=<id>.
+  const editBookingId = route?.params?.editBookingId ? String(route.params.editBookingId) : undefined;
+  const editBooking = useMemo(() => cachedBooking(editBookingId) || null, [editBookingId]);
+  const editing = !!editBooking;
+  // Opened for editing but the booking isn't in memory (e.g. a web refresh): go back
+  // rather than turn into a blank new booking.
+  useEffect(() => {
+    if (editBookingId && !editBooking) navigation.goBack();
+  }, [editBookingId, editBooking, navigation]);
+  const editStart = useMemo(() => (editing ? cartFromBooking(editBooking.categories) : null), [editing, editBooking]);
   // Step Management
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   // Cart State { cartKey: quantity } — cartKey encodes condition for dropdown items
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, number>>(() => editStart?.cart || {});
   // Selected Working / Not Working per condition item
-  const [itemCondition, setItemCondition] = useState<Record<string, Condition>>({});
+  const [itemCondition, setItemCondition] = useState<Record<string, Condition>>(() => editStart?.condition || {});
 
   // UI States
-  const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].id);
+  const [activeCategory, setActiveCategory] = useState(() => {
+    const firstKey = Object.keys(editStart?.cart || {})[0];
+    const first = firstKey && ALL_ITEMS.find((i) => i.id === parseCartKey(firstKey).id);
+    return first ? first.catId : CATEGORIES[0].id;
+  });
   const [selectedDate, setSelectedDate] = useState(DATES[0].fullDate);
   const [selectedTime, setSelectedTime] = useState('');
-  const [instructions, setInstructions] = useState('');
+  const [instructions, setInstructions] = useState<string>(() => (editing ? String(editBooking.specialInstruction || '') : ''));
   const [isLoading, setIsLoading] = useState(false);
   // isLoading disables the button only after a re-render; a fast double click on web
   // lands before that, so a ref blocks a second request synchronously.
@@ -292,6 +330,7 @@ export function SchedulePickupScreen({ navigation }: any) {
 
   // Priority 1: Get real GPS coordinates from device
   useEffect(() => {
+    if (editing) return; // the address can't change while editing
     (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
@@ -412,6 +451,63 @@ export function SchedulePickupScreen({ navigation }: any) {
   );
   const activeCatData = CATEGORIES.find(c => c.id === activeCategory);
 
+  // Same shape as a new booking: category/subCategory exactly as in the catalogue,
+  // condition only for Working/Not Working items (never null).
+  const buildCategories = () => {
+    const out: any[] = [];
+    Object.keys(cart).forEach((key) => {
+      const { id, condition } = parseCartKey(key);
+      const item = ALL_ITEMS.find(i => i.id === id);
+      if (!item) return;
+      const categoryObj = CATEGORIES.find(c => c.id === item.catId);
+      if (!categoryObj) return;
+      const entry: any = { category: categoryObj.backendName, subCategory: item.subCategory, quantity: cart[key] };
+      if (item.hasCondition && condition) entry.condition = condition;
+      out.push(entry);
+    });
+    return out;
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editing || submittingRef.current) return;
+    if (Object.keys(cart).length === 0 && !editStart?.kept.length) {
+      showAlert('Empty cart', 'Please keep at least one item, or cancel the pickup instead.');
+      return;
+    }
+    const bookingId = String(editBooking._id || editBooking.id || '');
+    submittingRef.current = true;
+    setIsLoading(true);
+    try {
+      const updated = await bookingService.updateBooking(bookingId, {
+        categories: [...buildCategories(), ...(editStart?.kept || [])],
+        // An empty string clears the instructions on the backend.
+        specialInstruction: instructions.trim(),
+      });
+      rememberBooking(updated && typeof updated === 'object' ? updated : editBooking);
+      showAlert('Pickup updated', 'Your changes have been saved.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+    } catch (error: any) {
+      const status = error?.response?.status;
+      const data = error?.response?.data;
+      const code = data?.code;
+      if (code === 'BOOKING_NOT_EDITABLE') {
+        showAlert('Pickup can no longer be changed', 'Your agent is already on the way, so these items can\'t be changed now.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      } else if (code === 'EDIT_WINDOW_CLOSED') {
+        showAlert('Too close to pickup time', 'Changes close 1 hour before your pickup slot starts.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      } else if (code === 'BELOW_MIN_ORDER') {
+        showAlert('Add a few more items', data?.message || `The minimum order is ${MIN_ORDER_VALUE.toLocaleString('en-IN')} KC worth of items.`);
+      } else if (status === 403) {
+        showAlert('Could not save changes', 'This pickup can\'t be changed from your account.');
+      } else if (!error?.response) {
+        showAlert('Could not save changes', 'Please check your internet connection and try again.');
+      } else {
+        showAlert('Could not save changes', data?.message || 'Please try again.');
+      }
+    } finally {
+      submittingRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
   const handleConfirmPickup = async () => {
     console.log('[Confirm Pickup] Pressed! Cart:', cart);
 
@@ -447,19 +543,7 @@ export function SchedulePickupScreen({ navigation }: any) {
     submittingRef.current = true;
     setIsLoading(true);
     const attemptStartedAt = Date.now();
-    // Structure the categories array — send category/subCategory exactly as in the
-    // catalogue, and condition only for Working/Not Working items (never null).
-    const payloadCategories: any[] = [];
-    Object.keys(cart).forEach((key) => {
-      const { id, condition } = parseCartKey(key);
-      const item = ALL_ITEMS.find(i => i.id === id);
-      if (!item) return;
-      const categoryObj = CATEGORIES.find(c => c.id === item.catId);
-      if (!categoryObj) return;
-      const entry: any = { category: categoryObj.backendName, subCategory: item.subCategory, quantity: cart[key] };
-      if (item.hasCondition && condition) entry.condition = condition;
-      payloadCategories.push(entry);
-    });
+    const payloadCategories = buildCategories();
 
     const payload: any = {
       categories: payloadCategories,
@@ -706,6 +790,24 @@ export function SchedulePickupScreen({ navigation }: any) {
   const renderDetailsStep = () => (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 90 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      {editing ? (
+        <View style={styles.editInfoBox}>
+          <Text style={styles.editInfoTitle}>Pickup details</Text>
+          <Text style={styles.editInfoLine}>
+            {[
+              editBooking.pickupDate ? new Date(editBooking.pickupDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null,
+              editBooking.timeSlot,
+            ].filter(Boolean).join(', ')}
+          </Text>
+          {!!editBooking.address?.fullAddress && (
+            <Text style={styles.editInfoLine} numberOfLines={2}>
+              {[editBooking.address.houseNo, editBooking.address.apartment, editBooking.address.fullAddress].filter(Boolean).join(', ')}
+            </Text>
+          )}
+          <Text style={styles.editInfoNote}>Date, time and address can't be changed here. To change them, cancel this pickup and schedule a new one.</Text>
+        </View>
+      ) : (
+      <>
       {/* Date */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionNum}><Text style={styles.sectionNumText}>2</Text></View>
@@ -812,6 +914,8 @@ export function SchedulePickupScreen({ navigation }: any) {
         }}
         onCancel={() => setIsAddingAddress(false)}
       />
+      </>
+      )}
 
       {/* Estimates Box based on Cart */}
       <View style={styles.estimatesBox}>
@@ -834,15 +938,26 @@ export function SchedulePickupScreen({ navigation }: any) {
         value={instructions}
         onChangeText={setInstructions}
         multiline
+        maxLength={INSTRUCTIONS_MAX}
       />
+      <View style={styles.counterRow}>
+        <Text style={[styles.counterHint, instructions.length >= INSTRUCTIONS_MAX && { color: '#dc2626' }]}>
+          {instructions.length >= INSTRUCTIONS_MAX ? `You've reached the ${INSTRUCTIONS_MAX}-character limit.` : ''}
+        </Text>
+        <Text style={[styles.counterText, instructions.length >= INSTRUCTIONS_MAX && { color: '#dc2626' }]}>
+          {instructions.length}/{INSTRUCTIONS_MAX}
+        </Text>
+      </View>
 
       <TouchableOpacity 
         style={[styles.submitBtn, isLoading && { opacity: 0.7 }]}
-        onPress={handleConfirmPickup}
+        onPress={editing ? handleSaveEdit : handleConfirmPickup}
         disabled={isLoading}
       >
         {isLoading ? <CheckCircle2 size={20} color="transparent" /> : <CheckCircle2 size={20} color="white" />}
-        <Text style={styles.submitBtnText}>{isLoading ? 'Scheduling...' : 'Confirm pickup'}</Text>
+        <Text style={styles.submitBtnText}>
+          {editing ? (isLoading ? 'Saving...' : 'Save changes') : (isLoading ? 'Scheduling...' : 'Confirm pickup')}
+        </Text>
       </TouchableOpacity>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -867,7 +982,7 @@ export function SchedulePickupScreen({ navigation }: any) {
               <ChevronLeft size={22} color="white" />
             </TouchableOpacity>
             <View>
-              <Text style={styles.headerTitle}>Schedule pickup</Text>
+              <Text style={styles.headerTitle}>{editing ? 'Edit pickup' : 'Schedule pickup'}</Text>
               <Text style={styles.headerSub}>Step {currentStep} of 2</Text>
             </View>
             <View style={{width: 36}}/>
@@ -949,6 +1064,10 @@ const useStyles = makeStyles((c) => ({
   cartInfo: { flex: 1 },
   cartItemText: { color: 'white', fontSize: 15, fontWeight: '800', marginBottom: 2 },
   cartRewardText: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
+  editInfoBox: { backgroundColor: c.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: c.border, marginBottom: 16, gap: 6 },
+  editInfoTitle: { fontSize: 15, fontWeight: '800', color: c.text },
+  editInfoLine: { fontSize: 14, fontWeight: '600', color: c.textMuted },
+  editInfoNote: { fontSize: 12.5, color: c.textFaint, lineHeight: 18, marginTop: 4 },
   minOrderHint: { color: '#fca5a5', fontSize: 11, fontWeight: '700', marginTop: 4 },
   checkoutBtn: { backgroundColor: '#16a34a', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 16 },
   checkoutBtnDisabled: { backgroundColor: '#3f6f52' },
@@ -998,7 +1117,10 @@ const useStyles = makeStyles((c) => ({
   estimateNote: { fontSize: 11, color: '#d97706', opacity: 0.8, fontWeight: '600', lineHeight: 16 },
   estimateBigCoin: { opacity: 0.8 },
 
-  inputBox: { backgroundColor: c.inputBg, borderRadius: 16, padding: 16, height: 100, textAlignVertical: 'top', color: c.text, fontSize: 14, fontWeight: '500', marginTop: 12, marginBottom: 24, elevation: 1, borderWidth: 1, borderColor: c.border },
+  inputBox: { backgroundColor: c.inputBg, borderRadius: 16, padding: 16, height: 100, textAlignVertical: 'top', color: c.text, fontSize: 14, fontWeight: '500', marginTop: 12, marginBottom: 6, elevation: 1, borderWidth: 1, borderColor: c.border },
+  counterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 20, paddingHorizontal: 4 },
+  counterHint: { flex: 1, fontSize: 12, fontWeight: '600', color: c.textMuted },
+  counterText: { fontSize: 12, fontWeight: '700', color: c.textFaint },
   submitBtn: { backgroundColor: '#15803d', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, borderRadius: 16, gap: 10, elevation: 4 },
   submitBtnText: { color: 'white', fontSize: 16, fontWeight: '900' },
 
