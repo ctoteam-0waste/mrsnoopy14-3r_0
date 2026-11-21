@@ -494,7 +494,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       } else if (code === 'EDIT_WINDOW_CLOSED') {
         showAlert('Too close to pickup time', 'Changes close 1 hour before your pickup slot starts.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
       } else if (code === 'BELOW_MIN_ORDER') {
-        showAlert('Add a few more items', data?.message || `The minimum order is ${MIN_ORDER_VALUE.toLocaleString('en-IN')} KC worth of items.`);
+        showAlert('Add a few more items', data?.message || `The minimum order is ${MIN_ORDER_VALUE.toLocaleString('en-IN')} KarmaCoins XP worth of items.`);
       } else if (status === 403) {
         showAlert('Could not save changes', 'This pickup can\'t be changed from your account.');
       } else if (!error?.response) {
