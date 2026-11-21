@@ -13,8 +13,10 @@ export const profileService = {
     }
   },
 
-  // Update name (email/phone are no longer accepted by this endpoint — use changeEmail/changePhone below)
-  updateName: async (data: { name: string }) => {
+  // Update name (email/phone are no longer accepted by this endpoint). The backend
+  // wants city and state on every profile save except avatar-only ones, so the
+  // saved values go along unchanged (KAR-573).
+  updateName: async (data: { name: string; city?: string; state?: string }) => {
     try {
       const response = await api.patch('/api/v1/users/profile', data);
       return response.data;

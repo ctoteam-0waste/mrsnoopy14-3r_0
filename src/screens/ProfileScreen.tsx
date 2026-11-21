@@ -646,6 +646,13 @@ export function ProfileScreen({ navigation }: any) {
     return body?.code === 'OTP_COOLDOWN' ? Number(body?.data?.retryAfter ?? body?.retryAfter) || 60 : 0;
   };
 
+  // City and state already on the profile, sent with a name change (KAR-573).
+  const savedPlace = () => {
+    const city = String(userProfile?.demographics?.city || userProfile?.city || '').trim();
+    const state = String(userProfile?.demographics?.state || userProfile?.state || '').trim();
+    return city && state ? { city, state } : {};
+  };
+
   const emailChanged = editForm.email && editForm.email !== userProfile?.email;
   const phoneChanged = editForm.phone && editForm.phone !== userProfile?.phone;
 
@@ -756,13 +763,16 @@ export function ProfileScreen({ navigation }: any) {
     setFlowStep('loading');
     try {
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name.trim() });
+        await profileService.updateName({ name: editForm.name.trim(), ...savedPlace() });
       }
       await refreshProfile();
       setFlowStep('success');
       setTimeout(() => closeModal(), 2000);
     } catch (error: any) {
-      setEditError(serverMessage(error, 'Could not update your profile. Please try again.'));
+      const msg = serverMessage(error, 'Could not update your profile. Please try again.');
+      setEditError(/city|state/i.test(msg) && !savedPlace().city
+        ? 'Please add your city and state in Personal details first, then change your name.'
+        : msg);
       setFlowStep('form');
     }
   };
@@ -793,7 +803,7 @@ export function ProfileScreen({ navigation }: any) {
       }
 
       if (editForm.name !== userProfile?.name) {
-        await profileService.updateName({ name: editForm.name.trim() });
+        await profileService.updateName({ name: editForm.name.trim(), ...savedPlace() });
       }
       setOtpStage(null);
       await refreshProfile();
