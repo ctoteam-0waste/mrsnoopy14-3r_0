@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.karmacredits.app",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "usesAppleSignIn": true,
       "associatedDomains": ["applinks:karmaverse.earth"],
       "googleServicesFile": "./GoogleService-Info.plist",
