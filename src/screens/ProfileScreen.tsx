@@ -14,7 +14,7 @@ import { resolveAvatar, setStoredAvatarId } from '../utils/avatar';
 import { addressService, SavedAddress, AddressLabel, AddressInput } from '../services/address';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
-import { StateCityFields } from '../components/shared/StateCityFields';
+import { StateCityFields, placeNameError } from '../components/shared/StateCityFields';
 import { profileService } from '../services/profile';
 import { streakService } from '../services/streak';
 import { accountService } from '../services/account';
@@ -462,7 +462,8 @@ export function ProfileScreen({ navigation }: any) {
   const demoAge = parseInt(demoEditForm.age);
   const customPronounsBad = demoEditForm.pronouns === 'Custom' && !validCustomPronouns(demoEditForm.customPronouns);
   const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 13 && demoAge <= 100
-    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim() && !customPronounsBad;
+    && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim() && !customPronounsBad
+    && !placeNameError('State', demoEditForm.state || '') && !placeNameError('City', demoEditForm.city || '');
 
   const openDemoModal = () => {
     setDemoEditForm({
