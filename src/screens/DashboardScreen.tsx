@@ -33,6 +33,7 @@ import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { bookingStatusLabel } from '../utils/bookingStatus';
+import { rememberBooking } from '../utils/bookingCache';
 import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
 
@@ -343,7 +344,8 @@ export function DashboardScreen({ navigation, route }: any) {
               type: mainCategory,
               date: dateStr,
               status: uiStatus,
-              credits: bookingCoins(order)
+              credits: bookingCoins(order),
+              raw: order,
             };
           });
           setRecentOrders(formattedOrders);
@@ -728,7 +730,13 @@ export function DashboardScreen({ navigation, route }: any) {
             const sc = STATUS_COLOR[order.status] || STATUS_COLOR['Scheduled'];
             return (
               <TouchableOpacity key={order.id} style={styles.orderCard} activeOpacity={0.7}
-                onPress={() => navigation.navigate('Orders')}>
+                onPress={() => {
+                  if (order.status === 'Completed' || order.status === 'Cancelled') {
+                    navigation.navigate('BookingDetails', { booking: order.raw });
+                  } else {
+                    navigation.navigate('OrderTracking', { bookingId: rememberBooking(order.raw) });
+                  }
+                }}>
                 <View style={styles.orderIconBg}>
                   <Package size={18} color={colors.primary} />
                 </View>
