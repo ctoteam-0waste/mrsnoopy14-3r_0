@@ -106,8 +106,17 @@ export function RedeemScreen({ navigation, route }: any) {
       setPlacedRupees(Number.isFinite(serverRupees) ? serverRupees : null);
       setIsSuccess(true);
     } catch (error: any) {
-      const msg = error?.response?.data?.message;
-      showAlert('Could not submit request', msg || 'Please check your details and try again.');
+      const data = error?.response?.data;
+      const minimum = Number(data?.data?.minimum ?? data?.minimum);
+      if (data?.code === 'BELOW_MINIMUM_REDEEM' && minimum > 0) {
+        showAlert('Amount too low', `The minimum withdrawal is ${minimum.toLocaleString('en-IN')} coins.`);
+        return;
+      }
+      if (!error?.response) {
+        showAlert('Could not submit request', 'Please check your internet connection and try again.');
+        return;
+      }
+      showAlert('Could not submit request', data?.message || 'Please check your details and try again.');
     } finally {
       setIsSubmitting(false);
     }

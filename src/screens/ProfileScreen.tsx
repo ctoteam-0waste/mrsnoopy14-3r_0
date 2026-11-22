@@ -640,6 +640,10 @@ export function ProfileScreen({ navigation }: any) {
       case 'OTP_SEND_FAILED': return "We couldn't send the code. Please try again.";
     }
     if (!error?.response) return 'No internet connection. Please try again.';
+    const status = error.response.status;
+    if (status === 404) return "Changing your email isn't available right now. Please try again later.";
+    if (status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
+    if (status >= 500) return "We couldn't send the code because of a problem on our side. Please try again in a few minutes.";
     return serverMessage(error, fallback);
   };
   const cooldownOf = (error: any): number => {
@@ -676,7 +680,7 @@ export function ProfileScreen({ navigation }: any) {
         setFlowStep('otp');
         return;
       }
-      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
+      setEditError(emailOtpMessage(error, "We couldn't send a code to this email. Please check the address and try again."));
       setFlowStep('form');
     }
   };
@@ -692,7 +696,7 @@ export function ProfileScreen({ navigation }: any) {
     } catch (error: any) {
       const wait = cooldownOf(error);
       if (wait) setEmailResendIn(wait);
-      setEditError(emailOtpMessage(error, 'Could not send the code. Please try again.'));
+      setEditError(emailOtpMessage(error, "We couldn't send a code to this email. Please check the address and try again."));
     } finally {
       setEmailResending(false);
     }

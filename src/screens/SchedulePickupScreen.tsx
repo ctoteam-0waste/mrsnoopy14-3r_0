@@ -413,10 +413,14 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   };
 
   // Cart Logic
+  // An item with a minimum (Battery, 1 kg) starts at that minimum, and stepping
+  // below it removes the item instead of leaving a quantity the backend rejects.
   const updateQuantity = (itemId: string, delta: number) => {
+    const min = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id)?.minQty || 0;
     setCart(prev => {
       const current = prev[itemId] || 0;
-      const next = Math.max(0, current + delta);
+      let next = Math.max(0, current + delta);
+      if (min && next > 0 && next < min) next = delta > 0 ? min : 0;
       const newCart = { ...prev };
       if (next === 0) delete newCart[itemId];
       else newCart[itemId] = next;
@@ -468,10 +472,23 @@ export function SchedulePickupScreen({ navigation, route }: any) {
     return out;
   };
 
+  const belowMinimum = () => {
+    for (const [key, qty] of Object.entries(cart)) {
+      const item = ALL_ITEMS.find(i => i.id === parseCartKey(key).id);
+      if (item?.minQty && qty < item.minQty) return `${item.label || item.subCategory} needs at least ${item.minQty} ${item.unit}.`;
+    }
+    return '';
+  };
+
   const handleSaveEdit = async () => {
     if (!editing || submittingRef.current) return;
     if (Object.keys(cart).length === 0 && !editStart?.kept.length) {
       showAlert('Empty cart', 'Please keep at least one item, or cancel the pickup instead.');
+      return;
+    }
+    const minMsg = belowMinimum();
+    if (minMsg) {
+      showAlert('Add a little more', minMsg);
       return;
     }
     const bookingId = String(editBooking._id || editBooking.id || '');
@@ -513,6 +530,11 @@ export function SchedulePickupScreen({ navigation, route }: any) {
 
     if (Object.keys(cart).length === 0) {
       showAlert("Empty cart", "Please add items to your cart first.");
+      return;
+    }
+    const minMsg = belowMinimum();
+    if (minMsg) {
+      showAlert('Add a little more', minMsg);
       return;
     }
 
