@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
+import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import MapView, { Marker, Polyline, UrlTile, PROVIDER_DEFAULT } from 'react-native-maps';
+import { EvVehicleIcon } from './EvVehicleIcon';
 
 interface Coordinate {
   latitude: number;
@@ -34,7 +35,7 @@ export function LiveMap({ region, agentLocation, userLocation, style }: LiveMapP
       />
       <Marker coordinate={agentLocation} anchor={{ x: 0.5, y: 0.5 }}>
         <View style={styles.agentMarker}>
-          <Text style={{ fontSize: 20 }}>🚛</Text>
+          <EvVehicleIcon size={28} />
         </View>
       </Marker>
       <Marker coordinate={userLocation} anchor={{ x: 0.5, y: 1 }}>

@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { mappls } from 'mappls-web-maps';
 import { MAPPLS_WEB_KEY } from '../../config/mappls';
+import { EV_VEHICLE_SVG } from './evVehicleSvg';
 
 interface TrackingMapProps {
   userCoordinate: [number, number];           // [lng, lat] — pickup
@@ -11,16 +12,16 @@ interface TrackingMapProps {
 const mapplsObj = new mappls();
 
 // Blinkit-style pins: circular badge on a pointed stem, ground shadow below.
-// Pickup = solid green with house; agent = white badge with scooter.
-const pinHtml = (bg: string, border: string, emoji: string) =>
+// Pickup = solid green with house; agent = white badge with an EV cargo three-wheeler.
+const pinHtml = (bg: string, border: string, content: string) =>
   '<div style="display:flex;flex-direction:column;align-items:center;width:48px;">' +
-    `<div style="width:42px;height:42px;border-radius:50%;background:${bg};border:3px solid ${border};box-shadow:0 4px 10px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:20px;">${emoji}</div>` +
+    `<div style="width:42px;height:42px;border-radius:50%;background:${bg};border:3px solid ${border};box-shadow:0 4px 10px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:20px;">${content}</div>` +
     `<div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid ${border};margin-top:-3px;"></div>` +
     '<div style="width:14px;height:4px;border-radius:50%;background:rgba(0,0,0,0.25);margin-top:1px;"></div>' +
   '</div>';
 
 const USER_PIN_HTML = pinHtml('#16a34a', '#ffffff', '🏠');
-const AGENT_PIN_HTML = pinHtml('#ffffff', '#0284c7', '🛵');
+const AGENT_PIN_HTML = pinHtml('#ffffff', '#0284c7', EV_VEHICLE_SVG.replace('<svg ', '<svg width="30" height="30" '));
 
 // OpenStreetMap iframe — used only if the Mappls Web SDK fails to load,
 // so the tracking view is never worse than before.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MapplsGL from 'mappls-map-react-native';
+import { EvVehicleIcon } from './EvVehicleIcon';
 
 interface TrackingMapProps {
   userCoordinate: [number, number];
@@ -28,7 +29,7 @@ export function TrackingMap({ userCoordinate, agentLocation }: TrackingMapProps)
       {agentLocation && (
         <MapplsGL.PointAnnotation id="agent-pin" coordinate={[agentLocation.lng, agentLocation.lat]} title="Agent">
           <View style={styles.pinWrap}>
-            <View style={styles.agentPin}><Text style={{ fontSize: 19 }}>🛵</Text></View>
+            <View style={styles.agentPin}><EvVehicleIcon /></View>
             <View style={styles.agentPinStem} />
           </View>
         </MapplsGL.PointAnnotation>
