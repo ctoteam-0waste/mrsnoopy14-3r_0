@@ -530,7 +530,7 @@ export function DashboardScreen({ navigation, route }: any) {
             { Icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
             { Icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
             { Icon: Trophy, color: '#fde68a', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
-            { Icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Eco Actions', onPress: () => navigation.navigate('Orders', { tab: 'History' }) },
+            { Icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Eco Actions', onPress: () => navigation.navigate('Orders', { tab: 'History', at: Date.now() }) },
           ].map((st, i) => (
             <TouchableOpacity key={i} style={styles.statTile} activeOpacity={0.7} onPress={st.onPress}>
               <View style={styles.statTileTop}>
@@ -662,11 +662,11 @@ export function DashboardScreen({ navigation, route }: any) {
       {/* Smart Quick Actions — context-aware based on user state */}
       {(() => {
         const hasActiveOrder = recentOrders.some(o => o.status === 'In progress' || o.status === 'Scheduled');
-        type ActionConfig = { id: string; label: string; IconComp: any; color: string; bg: string; iconBg: string; navTarget: string; badge?: string };
+        type ActionConfig = { id: string; label: string; IconComp: any; color: string; bg: string; iconBg: string; navTarget: string; navParams?: Record<string, string>; badge?: string };
         const picked: ActionConfig[] = [];
 
         if (!quizPlayedToday) picked.push({ id: 'quiz', label: "Today's\nquiz", IconComp: Gamepad2, color: '#d97706', bg: '#fffbeb', iconBg: 'rgba(217,119,6,0.1)', navTarget: 'Quiz', badge: '🔥 New' });
-        if (hasActiveOrder) picked.push({ id: 'track', label: 'Track\npickup', IconComp: Truck, color: '#0891b2', bg: '#f0f9ff', iconBg: 'rgba(8,145,178,0.1)', navTarget: 'Orders', badge: '● Live' });
+        if (hasActiveOrder) picked.push({ id: 'track', label: 'Track\npickup', IconComp: Truck, color: '#0891b2', bg: '#f0f9ff', iconBg: 'rgba(8,145,178,0.1)', navTarget: 'Orders', navParams: { tab: 'Active' }, badge: '● Live' });
 
         // Redeem sits AFTER the pickup actions (never between Track and Schedule).
         const defaults: ActionConfig[] = [
@@ -693,7 +693,7 @@ export function DashboardScreen({ navigation, route }: any) {
             <Text style={styles.sectionTitle}>Quick actions</Text>
             <View style={styles.actionsGrid}>
               {actions.map((action) => (
-                <TouchableOpacity key={action.id} style={[styles.actionBtn, { backgroundColor: action.bg }]} onPress={() => navigation.navigate(action.navTarget)}>
+                <TouchableOpacity key={action.id} style={[styles.actionBtn, { backgroundColor: action.bg }]} onPress={() => navigation.navigate(action.navTarget, action.navParams ? { ...action.navParams, at: Date.now() } : undefined)}>
                   {action.badge && (
                     <View style={styles.actionBadge}>
                       <Text style={styles.actionBadgeText}>{action.badge}</Text>

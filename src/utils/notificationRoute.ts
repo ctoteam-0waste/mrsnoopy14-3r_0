@@ -89,7 +89,7 @@ export function routeNotification(data: any, actionIdentifier?: string): void {
   const target = data?.screen || data?.route;
   const openTracking = () => nav.navigate('OrderTracking', { bookingId: String(bookingId) });
   const openDetails = () => nav.navigate('BookingDetails', { booking });
-  const openOrders = () => nav.navigate('App', { screen: 'Orders', params: { tab: 'History' } });
+  const openOrders = () => nav.navigate('App', { screen: 'Orders', params: { tab: 'History', at: Date.now() } });
 
   // ── An action button was tapped — route by the button, not the default target. ──
   if (actionIdentifier && actionIdentifier !== DEFAULT_ACTION) {
