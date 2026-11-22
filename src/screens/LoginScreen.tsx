@@ -1909,7 +1909,12 @@ export function LoginScreen({ navigation, route }: any) {
         </LinearGradient>
 
         <View style={[styles.body, (step === 'demographics' || step === 'referral_bonus' || step === 'welcome_celebration') && { paddingHorizontal: 0, paddingBottom: 0 }]}>
-          {renderStep()}
+          {/* A key per step: each step gets fresh inputs. Reusing the previous step's
+              TextInput carried its secure/OTP settings over, so the OTP field was
+              masked and the new password field took no input on iOS (KAR-592). */}
+          <React.Fragment key={step === 'reset_password' ? `reset_${resetSubStep}` : step}>
+            {renderStep()}
+          </React.Fragment>
         </View>
       </SafeAreaView>
 
