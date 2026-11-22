@@ -6,6 +6,14 @@ import { useTheme, makeStyles } from '../../theme';
 
 const OTHER = 'Other';
 
+export const placeNameError = (label: 'City' | 'State', value: string) => {
+  const v = value.trim();
+  if (!v) return '';
+  if (/[^A-Za-z .'\-&()]/.test(v) || !/[A-Za-z]/.test(v)) return `${label} can only contain letters, spaces and . ' - & ( )`;
+  if (v.length < 2 || v.length > 50) return `${label} must be 2 to 50 characters`;
+  return '';
+};
+
 // "delhi" / "NEW delhi" -> "Delhi" / "New Delhi"
 const titleCase = (s: string) =>
   s.trim().toLowerCase().replace(/\b([a-z])/g, (_, c) => c.toUpperCase());
@@ -101,6 +109,8 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
     if (city && list.length && !list.includes(city)) setCityOther(true);
   }, [state, city]);
 
+  const stateError = placeNameError('State', state);
+  const cityError = placeNameError('City', city);
   const stateOptions = [...INDIA_STATES, OTHER];
   const cityList = state && INDIA_STATES_CITIES[state] ? INDIA_STATES_CITIES[state] : [];
   const cityOptions = [...cityList, OTHER];
@@ -128,7 +138,7 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
         <View style={s.labelRow}><MapPin size={18} color={colors.text} /><Text style={s.label}>State</Text></View>
         {stateOther ? (
           <>
-            <TextInput style={[s.input, showErrors && !state.trim() && s.inputError]} placeholder="Enter your state" placeholderTextColor={colors.textFaint} value={state} onChangeText={onStateText} autoCapitalize="words" />
+            <TextInput style={[s.input, ((showErrors && !state.trim()) || !!stateError) && s.inputError]} placeholder="Enter your state" placeholderTextColor={colors.textFaint} value={state} onChangeText={onStateText} autoCapitalize="words" maxLength={50} />
             <TouchableOpacity onPress={backToStateList} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
               <Text style={s.switchLink}>Choose from the list</Text>
             </TouchableOpacity>
@@ -137,13 +147,14 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
           <Dropdown value={state} placeholder="Select state" options={stateOptions} onSelect={onStateSelect} />
         )}
         {showErrors && !state.trim() && <Text style={s.errorText}>Please {stateOther ? 'enter' : 'select'} your state</Text>}
+        {!!stateError && <Text style={s.errorText}>{stateError}</Text>}
       </View>
 
       <View style={s.section}>
         <View style={s.labelRow}><Building2 size={18} color={colors.text} /><Text style={s.label}>City</Text></View>
         {cityOther ? (
           <>
-            <TextInput style={[s.input, showErrors && !city.trim() && s.inputError]} placeholder="Enter your city" placeholderTextColor={colors.textFaint} value={city} onChangeText={onCityText} autoCapitalize="words" />
+            <TextInput style={[s.input, ((showErrors && !city.trim()) || !!cityError) && s.inputError]} placeholder="Enter your city" placeholderTextColor={colors.textFaint} value={city} onChangeText={onCityText} autoCapitalize="words" maxLength={50} />
             {cityList.length > 0 && (
               <TouchableOpacity onPress={backToCityList} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
                 <Text style={s.switchLink}>Choose from the list</Text>
@@ -160,6 +171,7 @@ export function StateCityFields({ state, city, setState, setCity, showErrors = f
           />
         )}
         {showErrors && !city.trim() && <Text style={s.errorText}>Please {cityOther ? 'enter' : 'select'} your city</Text>}
+        {!!cityError && <Text style={s.errorText}>{cityError}</Text>}
       </View>
     </>
   );

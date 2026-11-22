@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
-import { StateCityFields } from '../components/shared/StateCityFields';
+import { StateCityFields, placeNameError } from '../components/shared/StateCityFields';
 import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check } from 'lucide-react-native';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
@@ -1778,7 +1778,8 @@ export function LoginScreen({ navigation, route }: any) {
     if (step === 'demographics') {
       // age + state + city are required on this onboarding PATCH (backend requires
       // state/city here, not at account creation); gender/marital/employment stay optional.
-      const isComplete = !!age && !!stateName.trim() && !!city.trim();
+      const isComplete = !!age && !!stateName.trim() && !!city.trim()
+        && !placeNameError('State', stateName) && !placeNameError('City', city);
 
       return (
         <ScrollView style={{flex: 1, marginHorizontal: 0}} contentContainerStyle={[styles.scrollStepContent, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>

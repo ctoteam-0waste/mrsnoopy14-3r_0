@@ -313,7 +313,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
           return;
         case 'FORFEIT_CONSENT_REQUIRED':
           setAcceptForfeit(false);
-          showAlert('Please review your coins', 'Some of your coins are below the minimum withdrawal. Tick the box to continue.');
+          showAlert('Please review your coins', 'Your remaining coins will be given up when your account is deleted. Tick the box to continue.');
           loadEligibility();
           return;
         case 'DELETE_REQUEST_EXISTS':
@@ -719,17 +719,16 @@ export function ManageAccountScreen({ navigation, route }: any) {
 
   const forfeitText = () => {
     const parts: string[] = [];
-    const mins: string[] = [];
-    if (forfeitReward > 0) {
-      parts.push(`${formatNumber(forfeitReward)} reward coins`);
-      mins.push(`${formatNumber(eligibility?.minimums?.reward ?? 0)} reward coins`);
-    }
-    if (forfeitPickup > 0) {
-      parts.push(`${formatNumber(forfeitPickup)} pickup coins`);
-      mins.push(`${formatNumber(eligibility?.minimums?.pickup ?? 0)} pickup coins`);
-    }
-    return `I understand my remaining ${parts.join(' and ')} are below the minimum withdrawal of ${mins.join(' and ')} and will be given up.`;
+    if (forfeitReward > 0) parts.push(`${formatNumber(forfeitReward)} reward coins`);
+    if (forfeitPickup > 0) parts.push(`${formatNumber(forfeitPickup)} pickup coins`);
+    return `I understand my ${parts.join(' and ')} will be given up when my account is deleted.`;
   };
+
+  const withdrawable = (['reward', 'pickup'] as Ledger[]).filter((l) => {
+    const amount = l === 'reward' ? forfeitReward : forfeitPickup;
+    const min = eligibility?.minimums?.[l] ?? 0;
+    return amount > 0 && amount >= min;
+  });
 
   const renderEligibility = () => {
     if (!eligibility) {
@@ -774,6 +773,15 @@ export function ManageAccountScreen({ navigation, route }: any) {
             </View>
           </TouchableOpacity>
         )}
+        {needsForfeit && withdrawable.map((l) => (
+          <TouchableOpacity
+            key={l}
+            style={styles.linkBtn}
+            onPress={() => navigation.navigate('Redeem', { ledger: l, balance: l === 'reward' ? forfeitReward : forfeitPickup })}
+          >
+            <Text style={styles.linkText}>Withdraw {l} coins first</Text>
+          </TouchableOpacity>
+        ))}
 
         <Text style={styles.note}>Upcoming pickups will be cancelled.</Text>
 
