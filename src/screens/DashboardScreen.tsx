@@ -6,7 +6,7 @@ import { getToken } from '../utils/tokenStore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Sparkles } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
-import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
+import { bookingCoins, formatBookingCoins, isBoostedBooking } from '../utils/bookingCoins';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { NotificationPanel } from '../components/shared/NotificationPanel';
 import NotificationPermissionBanner from '../components/shared/NotificationPermissionBanner';
@@ -37,7 +37,7 @@ import { rememberBooking } from '../utils/bookingCache';
 import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
-import { BFTicker, BFHomeBanner, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
+import { BFTicker, BFHomeBanner, bfHeaderEdge, BFHeaderWatermark, BF2x } from '../components/festive/BlackFriday';
 
 // Articles shown in the Home carousel; the full list is in Knowledge hub.
 const HOME_ARTICLES = 6;
@@ -347,6 +347,7 @@ export function DashboardScreen({ navigation, route }: any) {
               date: dateStr,
               status: uiStatus,
               credits: bookingCoins(order),
+              boosted: isBoostedBooking(order),
               raw: order,
             };
           });
@@ -763,6 +764,7 @@ export function DashboardScreen({ navigation, route }: any) {
                     <View style={styles.orderCreditsBadge}>
                       <KarmaCoin size={14} />
                       <Text style={styles.orderCreditsText}>{formatBookingCoins(order.credits)}</Text>
+                      {order.boosted && <BF2x style={{ marginLeft: 4 }} />}
                     </View>
                   </View>
                 </View>

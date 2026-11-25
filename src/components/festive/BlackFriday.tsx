@@ -188,6 +188,11 @@ export function BFStrip({ text }: { text: string }) {
 
 export const bfHeaderEdge = { borderBottomWidth: 2, get borderColor() { return bfAccent(); }, overflow: 'hidden' as const };
 
+// For screens whose header sits on the page background: a full-width black band, and
+// translucent icon buttons that read on it.
+export const bfPlainHeader = { ...bfHeaderEdge, get borderColor() { return bfAccent(); }, backgroundColor: '#000000', maxWidth: '100%' as const };
+export const bfGhostBtn = { backgroundColor: 'rgba(255,255,255,0.14)', elevation: 0 };
+
 const s = StyleSheet.create({
   ticker: { backgroundColor: BF_GOLD, borderRadius: 3, overflow: 'hidden', paddingVertical: 6, marginTop: 14, transform: [{ rotate: '-1deg' }], borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(0,0,0,0.18)' },
   tickRow: { flexDirection: 'row', paddingLeft: 14 },
