@@ -36,6 +36,8 @@ import { bookingStatusLabel } from '../utils/bookingStatus';
 import { rememberBooking } from '../utils/bookingCache';
 import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
+import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
+import { BFTicker, BFHomeBanner, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 
 // Articles shown in the Home carousel; the full list is in Knowledge hub.
 const HOME_ARTICLES = 6;
@@ -473,10 +475,11 @@ export function DashboardScreen({ navigation, route }: any) {
         </TouchableOpacity>
       </Animated.View>
     )}
-
     <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
       {/* Green Header */}
-      <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={styles.header}>
+      <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
+
+        {isBlackFriday() && <BFHeaderWatermark />}
         {/* Top bar */}
         <View style={styles.topBar}>
           <View style={styles.userInfo}>
@@ -546,6 +549,7 @@ export function DashboardScreen({ navigation, route }: any) {
             </TouchableOpacity>
           ))}
         </View>
+        {isBlackFriday() && <BFTicker />}
       </LinearGradient>
 
       <QuizCalendarModal visible={showQuizCal} onClose={() => setShowQuizCal(false)} playedDates={quizHistory} streak={quizStreak} />
@@ -553,6 +557,12 @@ export function DashboardScreen({ navigation, route }: any) {
 
       {/* Notifications-off nudge — links to OS settings when the user turned push off */}
       <NotificationPermissionBanner />
+
+      {isBlackFriday() && (
+        <View style={[styles.section, { marginTop: 12 }]}>
+          <BFHomeBanner onPress={() => navigation.navigate('SchedulePickup')} />
+        </View>
+      )}
 
       {/* Welcome bonus banner — shown once, right after claiming on the scratch card */}
       {showWelcomeBonusBanner && (

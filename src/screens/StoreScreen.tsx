@@ -9,6 +9,8 @@ import { isDiwaliSeason } from '../utils/festive';
 import { DiwaliHeaderDecor, DiwaliCoinRangoli, DiwaliSparkles, DiwaliBackdrop } from '../components/festive/Diwali';
 import { makeStyles, useTheme } from '../theme';
 import { trackEvent } from '../utils/analytics';
+import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
+import { BFTicker, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 
 export function StoreScreen({ navigation }: any) {
   const styles = useStyles();
@@ -25,7 +27,9 @@ export function StoreScreen({ navigation }: any) {
       {diwali && <DiwaliBackdrop dark={isDark} />}
       <StatusBar barStyle="light-content" />
       <ScrollView style={[styles.container, diwali && { backgroundColor: 'transparent' }]} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={[styles.header, diwali && { overflow: 'hidden' }]}>
+        <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.header, diwali && { overflow: 'hidden' }, isBlackFriday() && bfHeaderEdge]}>
+
+          {isBlackFriday() && <BFHeaderWatermark />}
           {diwali && <DiwaliHeaderDecor wide={width >= 768} />}
           <View style={styles.headerTop}>
             <View>
@@ -36,6 +40,7 @@ export function StoreScreen({ navigation }: any) {
               <ShoppingBag size={24} color="#fff" />
             </View>
           </View>
+          {isBlackFriday() && <BFTicker />}
         </LinearGradient>
 
         <View style={styles.content}>

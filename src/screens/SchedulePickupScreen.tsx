@@ -20,6 +20,8 @@ import { SCREEN_WIDTH as width } from '../utils/layout';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking, cachedBooking } from '../utils/bookingCache';
+import { isBlackFriday, bfCopy } from '../utils/blackFriday';
+import { BFStrip, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 
 const CARD_MARGIN = 8;
 // Longest special instruction a booking can carry.
@@ -988,10 +990,12 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color="#064e3b" />
+      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
       
       {/* Dark Green Header Section */}
-      <LinearGradient colors={['#064e3b', '#15803d']} style={styles.header}>
+      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
+
+        {isBlackFriday() && <BFHeaderWatermark />}
         <SafeAreaView>
           <View style={styles.headerRow}>
             <TouchableOpacity 
@@ -1011,6 +1015,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           </View>
         </SafeAreaView>
       </LinearGradient>
+      {isBlackFriday() && <View style={{ marginTop: 12, marginHorizontal: 16, borderRadius: 12, overflow: 'hidden' }}><BFStrip text={bfCopy().scheduleNote} /></View>}
 
       {/* Main Content Router */}
       {currentStep === 1 ? renderCatalogStep() : renderDetailsStep()}

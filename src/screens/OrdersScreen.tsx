@@ -13,6 +13,8 @@ import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { rememberBooking } from '../utils/bookingCache';
 import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
+import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
+import { BFTicker, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 
 export function OrdersScreen({ navigation, route }: any) {
   const styles = useStyles();
@@ -119,7 +121,9 @@ export function OrdersScreen({ navigation, route }: any) {
       <StatusBar barStyle="light-content" />
       <ScrollView style={[styles.container, diwali && { backgroundColor: 'transparent' }]} contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : 100 }} showsVerticalScrollIndicator={false}>
 
-        <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={[styles.header, diwali && { overflow: 'hidden' }]}>
+        <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.header, diwali && { overflow: 'hidden' }, isBlackFriday() && bfHeaderEdge]}>
+
+          {isBlackFriday() && <BFHeaderWatermark />}
           {diwali && <DiwaliHeaderDecor wide={width >= 768} />}
           <View style={styles.headerTop}>
             <Text style={styles.headerSubtitle}>Track your impact</Text>
@@ -141,6 +145,7 @@ export function OrdersScreen({ navigation, route }: any) {
               <Text style={[styles.tabText, activeTab === 'History' && styles.tabTextActive]}>Past history</Text>
             </TouchableOpacity>
           </View>
+          {isBlackFriday() && <BFTicker />}
         </LinearGradient>
 
         <View style={styles.scrollContent}>

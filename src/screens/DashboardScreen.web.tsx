@@ -15,6 +15,8 @@ import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
 import { getStableUserSuffix } from '../utils/userId';
 import { loadQuizDays, QuizDays } from '../utils/quizHistory';
 import { isLaunchDay } from '../utils/launchDay';
+import { isBlackFriday, bfAccent } from '../utils/blackFriday';
+import { BFTicker, BFHomeBanner, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import { isDiwaliSeason } from '../utils/festive';
 import {
   DiwaliLights, DiwaliShimmerText, DiwaliCleanupCard, DiwaliKandils, DiwaliEmbers, DiwaliDiyas, DiwaliCoinRangoli,
@@ -95,6 +97,7 @@ export function DashboardScreen({ navigation, route }: any) {
   // the desktop row squeezes the redeem banner into a tall unreadable sliver.
   const isMobile = width < 900;
   const diwali = isDiwaliSeason();
+  const bf = isBlackFriday();
   const isTablet = width >= 768 && width < 1024;
   const pad = isMobile ? 16 : 32;
 
@@ -202,7 +205,8 @@ export function DashboardScreen({ navigation, route }: any) {
     <ScrollView style={[z.root, diwali && { backgroundColor: 'transparent' }]} showsVerticalScrollIndicator={false}>
 
       {/* ════════ HERO ════════ */}
-      <LinearGradient colors={['#052e16', '#064e3b', '#0f766e']} style={[z.hero, diwali && { paddingTop: 44, paddingBottom: 76 }]}>
+      <LinearGradient colors={bf ? ['#000000', '#0a0a0a', '#1c1c1c'] : ['#052e16', '#064e3b', '#0f766e']} style={[z.hero, bf && { borderBottomWidth: 2, borderColor: bfAccent(), overflow: 'hidden' }, diwali && { paddingTop: 44, paddingBottom: 76 }]}>
+        {bf && <BFHeaderWatermark />}
         <View style={z.heroDecor1} />
         <View style={z.heroDecor2} />
         {/* Below 768 there's no top navbar to hang the lights from (see AppTopBar). */}
@@ -279,7 +283,14 @@ export function DashboardScreen({ navigation, route }: any) {
             )}
           </View>
         </View>
+        {bf && <View style={[z.container, { paddingHorizontal: pad }]}><BFTicker /></View>}
       </LinearGradient>
+
+      {bf && (
+        <View style={[z.container, { paddingHorizontal: pad, marginTop: 24 }]}>
+          <BFHomeBanner onPress={() => navigation.navigate('SchedulePickup')} />
+        </View>
+      )}
 
       {/* Welcome bonus banner — shown once, right after claiming on the scratch card */}
       {showWelcomeBonusBanner && (

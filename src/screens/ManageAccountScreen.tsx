@@ -3,6 +3,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Pressable, StatusBar, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { isBlackFriday } from '../utils/blackFriday';
+import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import { ChevronLeft, CirclePause, Trash2, Lightbulb, Info, Check, CalendarClock, HelpCircle } from 'lucide-react-native';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { PhoneVerificationModal } from '../components/shared/PhoneVerificationModal';
@@ -894,8 +896,9 @@ export function ManageAccountScreen({ navigation, route }: any) {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color="#064e3b" />
-      <LinearGradient colors={['#064e3b', '#15803d']} style={styles.header}>
+      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
+      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
+        {isBlackFriday() && <BFHeaderWatermark />}
         <SafeAreaView edges={['top']}>
           <View style={styles.headerRow}>
             {step !== 'done' ? (

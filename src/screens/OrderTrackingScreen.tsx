@@ -18,6 +18,7 @@ import { agentPhone, callPhone } from '../utils/phoneCall';
 import { RatingModal } from '../components/shared/RatingModal';
 import { TrackingMap } from '../components/shared/TrackingMap';
 import { useTheme, makeStyles } from '../theme';
+import { isBlackFriday, bfAccent } from '../utils/blackFriday';
 
 const { height } = Dimensions.get('window');
 
@@ -381,7 +382,7 @@ export function OrderTrackingScreen({ route, navigation }: any) {
       <StatusBar barStyle="light-content" backgroundColor="#15803d" />
 
       {/* â"€â"€ Header â"€â"€ */}
-      <SafeAreaView edges={['top']} style={styles.header}>
+      <SafeAreaView edges={['top']} style={[styles.header, isBlackFriday() && { backgroundColor: '#000000', borderBottomWidth: 2, borderColor: bfAccent() }]}>
         <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App')} style={styles.backBtn}>
           <ArrowLeft size={20} color="white" />
         </TouchableOpacity>

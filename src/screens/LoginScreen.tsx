@@ -26,6 +26,8 @@ import { isDiwaliSeason } from '../utils/festive';
 import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel } from '../utils/demographics';
 import { DiwaliHeaderDecor, DiwaliBackdrop } from '../components/festive/Diwali';
 import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionModal';
+import { isBlackFriday } from '../utils/blackFriday';
+import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 
 // Why the user was signed out (forceLogout passes the backend code as `reason`).
 const SIGNED_OUT_REASONS: Record<string, [string, string]> = {
@@ -1879,10 +1881,12 @@ export function LoginScreen({ navigation, route }: any) {
     >
       {diwali && !(step === 'demographics' || step === 'referral_bonus' || step === 'welcome_celebration') && <DiwaliBackdrop dark={isDark} />}
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color="#064e3b" />
+      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
 
       <SafeAreaView style={{ flex: 1 }}>
-        <LinearGradient colors={['#064e3b', '#15803d']} style={[styles.header, diwali && winWidth < 768 && { paddingTop: 44 }]}>
+        <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, diwali && winWidth < 768 && { paddingTop: 44 }, isBlackFriday() && bfHeaderEdge]}>
+
+          {isBlackFriday() && <BFHeaderWatermark />}
           {diwali && <DiwaliHeaderDecor wide={winWidth >= 768} />}
           {/* Decorative shapes so the header reads as a designed panel, not a flat block */}
           <View style={[styles.headerCircle, { top: -50, right: -40, width: 160, height: 160, opacity: 0.08 }]} />
