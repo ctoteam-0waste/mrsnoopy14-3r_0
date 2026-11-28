@@ -54,7 +54,8 @@
             { "pathPrefix": "/Referral" },
             { "pathPrefix": "/Redeem" },
             { "pathPrefix": "/Donation" },
-            { "pathPrefix": "/Transfer" }
+            { "pathPrefix": "/Transfer" },
+            { "path": "/login" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { View, ActivityIndicator, StyleSheet, Platform, Linking } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, getStateFromPath } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { getToken } from '../utils/tokenStore';
 import { addNotificationResponseListener, getLastNotificationResponse, markNotificationOpened } from '../utils/notifications';
@@ -204,6 +204,10 @@ export function RootNavigator() {
             NotFound: '*',
           },
     },
+    // A signed-in user who taps a referral link (/login?ref=CODE) in the app gets
+    // Home, not the Login screen.
+    getStateFromPath: (path: string, options: any) =>
+      getStateFromPath(Platform.OS !== 'web' && isLoggedIn && /^\/?login(\?|$)/i.test(path) ? 'Dashboard' : path, options),
   }), [isLoggedIn]);
 
   if (isLoggedIn === null) {
