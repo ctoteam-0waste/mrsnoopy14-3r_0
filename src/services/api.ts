@@ -32,6 +32,8 @@ const isAuthEndpoint = (url?: string) => {
     '/auth/facebook-login',
     '/auth/apple-login',
     '/auth/reset-password',
+    // P-04: sign-up email code (send and verify), used before the account exists.
+    '/auth/email-code/',
     // Carries a restore token in the body instead of a session.
     '/account/restore',
   ].some((e) => url.includes(e));

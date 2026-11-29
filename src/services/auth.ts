@@ -71,7 +71,9 @@ export const authService = {
   },
 
   // Signup / Register — otpToken from verifyOtp required; referralCode optional (omit if blank)
-  register: async (data: { name: string, email: string, phone: string, password: string, otpToken: string, referralCode?: string }) => {
+  // emailToken (P-04): the "email verified" pass from verifyEmailCode; the account is
+  // then created with its email marked verified.
+  register: async (data: { name: string, email: string, phone: string, password: string, otpToken: string, emailToken?: string, referralCode?: string }) => {
     try {
       const payload: any = { ...data };
       if (!payload.referralCode) delete payload.referralCode;
@@ -153,6 +155,18 @@ export const authService = {
       console.error('Apple Login Error:', error?.response?.data || error);
       throw error;
     }
+  },
+
+  // P-04 sign-up email code. Send: answers { retryAfter, expiresIn } (seconds); a
+  // limit error carries data.retryAfter. Verify: answers { emailToken }, valid 10 min.
+  sendEmailCode: async (email: string) => {
+    const response = await api.post('/api/v1/auth/email-code/send', { email: email.trim(), purpose: 'verify-email' });
+    return response.data;
+  },
+
+  verifyEmailCode: async (email: string, otp: string) => {
+    const response = await api.post('/api/v1/auth/email-code/verify', { email: email.trim(), otp, purpose: 'verify-email' });
+    return response.data;
   },
 
   sendOtp: async (phone: string, purpose: string) => {

@@ -9,7 +9,8 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields } from '../components/shared/StateCityFields';
-import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check } from 'lucide-react-native';
+import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail } from 'lucide-react-native';
+import { OtpInput } from '../components/shared/OtpInput';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
 import { profileService } from '../services/profile';
@@ -168,7 +169,7 @@ function loadAppleJsScript(): Promise<void> {
   return appleJsScriptPromise;
 }
 
-type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
+type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'verify_signup_email' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
 
 // Covers the common emoji Unicode blocks — used to reject emojis in email fields.
 // Two copies: EMOJI_REGEX (no 'g') for .test(), EMOJI_REGEX_GLOBAL for .replace() —
@@ -342,6 +343,7 @@ export function LoginScreen({ navigation, route }: any) {
       login: 'entry',
       signup: 'entry',
       verify_signup_otp: 'signup',
+      verify_signup_email: 'signup',
       reset_password: 'login',
     };
     const sub = navigation.addListener('beforeRemove', (e: any) => {
@@ -392,6 +394,18 @@ export function LoginScreen({ navigation, route }: any) {
   const [otpToken, setOtpToken] = useState('');
   // Resend countdown timer (seconds), driven by server retryAfter
   const [resendTimer, setResendTimer] = useState(0);
+  // P-04 sign-up email step. The SMS pass is kept in memory only (valid 10 min)
+  // while the user types the email code; nothing is saved until both are right.
+  const [signupOtpToken, setSignupOtpToken] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeError, setEmailCodeError] = useState('');
+  // Neutral note (not an error), e.g. "a code was already sent to this address"
+  const [emailCodeNote, setEmailCodeNote] = useState('');
+  const [emailCodeSending, setEmailCodeSending] = useState(false);
+  // Seconds until another email code may be asked for (the 90 s wait, or a limit's wait)
+  const [emailResendTimer, setEmailResendTimer] = useState(0);
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [emailDraft, setEmailDraft] = useState('');
   // Phone used in forgot password flow
   const [forgotPhone, setForgotPhone] = useState('');
   // Welcome Celebration scratch card — has the user revealed their signup bonus yet
@@ -453,6 +467,13 @@ export function LoginScreen({ navigation, route }: any) {
     const t = setTimeout(() => setResendTimer(s => s - 1), 1000);
     return () => clearTimeout(t);
   }, [resendTimer]);
+
+  // Email code resend countdown (P-04 sign-up)
+  React.useEffect(() => {
+    if (emailResendTimer <= 0) return;
+    const t = setTimeout(() => setEmailResendTimer(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [emailResendTimer]);
 
   // Debounced referral code validation (500ms)
   React.useEffect(() => {
@@ -849,6 +870,50 @@ export function LoginScreen({ navigation, route }: any) {
     }
   };
 
+  // P-04: "1:30" style wait for the email code countdown; long limit waits read in minutes/hours.
+  const formatWait = (s: number) => {
+    if (s < 60) return `${s}s`;
+    if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const h = Math.floor(s / 3600);
+    const m = Math.ceil((s % 3600) / 60);
+    return m ? `${h} h ${m} min` : `${h} h`;
+  };
+
+  // P-04: send (or resend) the sign-up email code. Every limit error carries
+  // data.retryAfter, which drives the countdown; the server's message is shown as is.
+  const sendSignupEmailCode = async (address: string) => {
+    setEmailCodeSending(true);
+    setEmailCodeError('');
+    setEmailCodeNote('');
+    try {
+      const res = await authService.sendEmailCode(address);
+      const d = res?.data ?? res;
+      setEmailCode('');
+      setEmailResendTimer(Number(d?.retryAfter) || 90);
+      return true;
+    } catch (error: any) {
+      const body = error?.response?.data;
+      const wait = Number(body?.data?.retryAfter);
+      if (wait > 0) setEmailResendTimer(wait);
+      // The 90 s wait means a code was already sent to this address in the last
+      // 90 s and still works (codes last 10 min), so this is not an error.
+      if (body?.code === 'EMAIL_CODE_LIMIT' && body?.data?.limit === 'cooldown') {
+        setEmailCodeNote('We already sent a code to this address a moment ago. Please use that code.');
+        return true;
+      }
+      setEmailCodeError(
+        !error?.response
+          ? 'No internet connection. Please check your network and try again.'
+          : (body?.message || 'Could not send the code. Please try again.'),
+      );
+      return false;
+    } finally {
+      setEmailCodeSending(false);
+    }
+  };
+
+  // Step 1 of 2: the SMS code. A right code gives the "phone verified" pass, kept in
+  // memory, and moves on to the email code (P-04); the account is made after that.
   const handleVerifySignupOtp = async () => {
     const otp = signupOtp.join('');
     if (otp.length < 6) return;
@@ -857,18 +922,14 @@ export function LoginScreen({ navigation, route }: any) {
       const verifyRes = await authService.verifyOtp(phone.trim(), otp, 'registration');
       const token = verifyRes?.data?.otpToken;
       if (!token) throw new Error('OTP verification failed — no token received.');
-      await authService.register({
-        name, email, phone: phone.trim(), password, otpToken: token,
-        ...(referralStatus === 'valid' && referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
-      });
-      // The automatic login below is part of sign-up, so it deliberately sends no login event.
-      trackEvent('sign_up', { method: 'phone_otp' });
-      try {
-        await authService.login(email, password);
-        setStep('welcome_celebration');
-      } catch (_) {
-        showAlert('Account created!', 'Your account was created. Please log in.', [{ text: 'Login', onPress: () => setStep('login') }]);
-      }
+      setSignupOtpToken(token);
+      setEmailCode('');
+      setEmailCodeError('');
+      setEditingEmail(false);
+      setStep('verify_signup_email');
+      // A code already sent to this address in the last 90 s is not sent again;
+      // the backend's answer then just sets the countdown.
+      await sendSignupEmailCode(email.trim());
     } catch (error: any) {
       const msg = error?.response?.data?.message || error?.message;
       // 429 = too many attempts, send back to phone entry
@@ -881,6 +942,93 @@ export function LoginScreen({ navigation, route }: any) {
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Step 2 of 2 (P-04): the email code gives the "email verified" pass; then the
+  // account is created with both passes, and the user is logged in as before.
+  const handleVerifySignupEmail = async () => {
+    if (emailCode.length < 6 || isLoading) return;
+    setIsLoading(true);
+    setEmailCodeError('');
+    let emailToken = '';
+    try {
+      const res = await authService.verifyEmailCode(email.trim(), emailCode);
+      emailToken = (res?.data ?? res)?.emailToken;
+      if (!emailToken) throw new Error('Email verification failed — no pass received.');
+    } catch (error: any) {
+      const body = error?.response?.data;
+      if (body?.code === 'OTP_TOO_MANY_ATTEMPTS') {
+        // This code can no longer be used; a new one is needed.
+        setEmailCode('');
+        setEmailResendTimer(0);
+      }
+      setEmailCodeError(
+        !error?.response
+          ? 'No internet connection. Please check your network and try again.'
+          : (body?.message || 'Wrong or expired code. Please try again.'),
+      );
+      setIsLoading(false);
+      return;
+    }
+    try {
+      await authService.register({
+        name, email: email.trim(), phone: phone.trim(), password, otpToken: signupOtpToken, emailToken,
+        ...(referralStatus === 'valid' && referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
+      });
+    } catch (error: any) {
+      const body = error?.response?.data;
+      const code = String(body?.code || '');
+      if (code.startsWith('EMAIL_TOKEN') || code === 'EMAIL_VERIFICATION_REQUIRED') {
+        // The email pass was refused (expired, already used, or for another address):
+        // stay here and ask for a new code.
+        setEmailCode('');
+        setEmailResendTimer(0);
+        setEmailCodeError(body?.message || 'Please verify your email again: ask for a new code.');
+      } else {
+        // Anything else (e.g. the SMS pass ran out): start again from the form.
+        setSignupOtpToken('');
+        setSignupOtp(['', '', '', '', '', '']);
+        setStep('signup');
+        setSignupErrors({
+          general: !error?.response
+            ? 'No internet connection. Please check your network and try again.'
+            : (body?.message || 'Could not create your account. Please try again.'),
+        });
+      }
+      setIsLoading(false);
+      return;
+    }
+    setSignupOtpToken('');
+    // The automatic login below is part of sign-up, so it deliberately sends no login event.
+    trackEvent('sign_up', { method: 'phone_otp' });
+    try {
+      await authService.login(email.trim(), password);
+      setStep('welcome_celebration');
+    } catch (_) {
+      showAlert('Account created!', 'Your account was created. Please log in.', [{ text: 'Login', onPress: () => setStep('login') }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // P-04: a mistyped email can be corrected on the code screen; the code goes to the
+  // new address straight away (the 90 s wait is per address).
+  const handleChangeSignupEmail = async () => {
+    const next = emailDraft.trim();
+    if (EMOJI_REGEX.test(next) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setEmailCodeError('Please enter a valid email address.');
+      return;
+    }
+    if (next.toLowerCase() === email.trim().toLowerCase()) {
+      setEditingEmail(false);
+      setEmailCodeError('');
+      return;
+    }
+    const sent = await sendSignupEmailCode(next);
+    if (sent) {
+      setEmail(next);
+      setEditingEmail(false);
     }
   };
 
@@ -1542,7 +1690,7 @@ export function LoginScreen({ navigation, route }: any) {
               loading={isLoading}
               style={{ width: '100%' }}
             >
-              <Text style={styles.buttonText}>Verify & create account</Text>
+              <Text style={styles.buttonText}>Verify & continue</Text>
             </PrimaryButton>
 
             <TouchableOpacity
@@ -1566,6 +1714,83 @@ export function LoginScreen({ navigation, route }: any) {
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => setStep('signup')} style={{ marginTop: 8 }}>
+              <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>← Back to signup</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      );
+    }
+
+    if (step === 'verify_signup_email') {
+      return (
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.otpContainer}>
+            <SignupJourneyProgress stage={0} />
+            <View style={styles.otpIconBg}>
+              <Mail size={28} color={colors.primary} />
+            </View>
+            <Text role="heading" aria-level={1} style={styles.otpTitle}>Verify your email</Text>
+
+            {editingEmail ? (
+              <View style={{ width: '100%', maxWidth: 360, gap: 10 }}>
+                <Text style={styles.otpSubtitle}>Enter the right email address. We'll send a new code to it.</Text>
+                <InputField
+                  placeholder="Email address"
+                  value={emailDraft}
+                  onChange={(v: string) => { setEmailDraft(v.replace(EMOJI_REGEX_GLOBAL, '')); setEmailCodeError(''); }}
+                  keyboardType="email-address"
+                  icon={<Mail size={18} color={colors.textFaint} />}
+                  autoFocus
+                />
+                {emailCodeError ? <Text style={[styles.fieldError, { marginTop: 0 }]}>{emailCodeError}</Text> : null}
+                <PrimaryButton onPress={handleChangeSignupEmail} disabled={!emailDraft.trim() || emailCodeSending} loading={emailCodeSending} style={{ width: '100%' }}>
+                  <Text style={styles.buttonText}>Send code</Text>
+                </PrimaryButton>
+                <TouchableOpacity onPress={() => { setEditingEmail(false); setEmailCodeError(''); setEmailCodeNote(''); }} style={{ marginTop: 4 }}>
+                  <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.otpSubtitle}>We've sent a 6-digit code to</Text>
+                <Text style={[styles.otpEmail, { marginBottom: 4 }]}>{email.trim()}</Text>
+                <Text style={[styles.otpSubtitle, { fontSize: 12 }]}>It's valid for 10 minutes. Can't find it? Check your spam folder.</Text>
+
+                <View style={{ width: '100%', maxWidth: 360, alignSelf: 'center' }}>
+                  <OtpInput value={emailCode} onChange={(v) => { setEmailCode(v); setEmailCodeError(''); }} disabled={isLoading} />
+                </View>
+                {emailCodeError
+                  ? <Text style={[styles.fieldError, { width: '100%', maxWidth: 360, textAlign: 'center', marginTop: 12, marginBottom: 12 }]}>{emailCodeError}</Text>
+                  : emailCodeNote
+                    ? <Text style={[styles.otpSubtitle, { width: '100%', maxWidth: 360, fontSize: 13, marginTop: 12, marginBottom: 12 }]}>{emailCodeNote}</Text>
+                    : <View style={{ height: 20 }} />}
+
+                <PrimaryButton
+                  onPress={handleVerifySignupEmail}
+                  disabled={emailCode.length < 6 || isLoading}
+                  loading={isLoading}
+                  style={{ width: '100%' }}
+                >
+                  <Text style={styles.buttonText}>Verify & create account</Text>
+                </PrimaryButton>
+
+                <TouchableOpacity
+                  style={styles.otpResendBtn}
+                  disabled={emailResendTimer > 0 || emailCodeSending}
+                  onPress={() => { if (emailResendTimer <= 0) sendSignupEmailCode(email.trim()); }}
+                >
+                  <Text style={[styles.otpResendText, (emailResendTimer > 0 || emailCodeSending) && { color: colors.textFaint }]}>
+                    {emailCodeSending ? 'Sending…' : emailResendTimer > 0 ? `Resend code in ${formatWait(emailResendTimer)}` : "Didn't receive it? Resend code"}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={() => { setEmailDraft(email.trim()); setEmailCodeError(''); setEditingEmail(true); }} style={{ marginTop: 12 }}>
+                  <Text style={[styles.otpResendText, { textAlign: 'center' }]}>Wrong email? Change it</Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity onPress={() => { setSignupOtpToken(''); setStep('signup'); }} style={{ marginTop: 12 }}>
               <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>← Back to signup</Text>
             </TouchableOpacity>
           </View>
