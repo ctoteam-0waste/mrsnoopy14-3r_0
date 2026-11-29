@@ -60,6 +60,35 @@ export const profileService = {
     return response.data;
   },
 
+  // P-04 (7.4) change email safely, in four calls:
+  // 0 owner-code    a code to the CURRENT email (only accounts with no password and no phone)
+  // 1 verify-owner  prove it's the owner: { password } | { otpToken } (SMS pass,
+  //                 purpose change-email) | { otp } (step 0 code) | {} -> { ownerToken }
+  //                 An empty body answers which proof is needed (PASSWORD_REQUIRED,
+  //                 SMS_CODE_REQUIRED, EMAIL_CODE_REQUIRED) or, with no email yet, the pass.
+  // 2 send-code     a code to the NEW email (resend after 90 s with the same pass)
+  // 3 confirm       right code -> new email saved as verified; answers { user, token }
+  //                 (other devices are logged out; this device must keep the new token)
+  changeEmailOwnerCode: async () => {
+    const response = await api.post('/api/v1/users/change-email/owner-code');
+    return response.data;
+  },
+
+  changeEmailVerifyOwner: async (proof: { password?: string; otpToken?: string; otp?: string }) => {
+    const response = await api.post('/api/v1/users/change-email/verify-owner', proof);
+    return response.data;
+  },
+
+  changeEmailSendCode: async (newEmail: string, ownerToken: string) => {
+    const response = await api.post('/api/v1/users/change-email/send-code', { newEmail: newEmail.trim(), ownerToken });
+    return response.data;
+  },
+
+  changeEmailConfirm: async (newEmail: string, otp: string, ownerToken: string) => {
+    const response = await api.post('/api/v1/users/change-email/confirm', { newEmail: newEmail.trim(), otp, ownerToken });
+    return response.data;
+  },
+
   // Update Address
   updateAddress: async (data: { fullAddress: string; longitude?: number; latitude?: number }) => {
     try {
