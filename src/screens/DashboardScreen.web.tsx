@@ -5,6 +5,7 @@ import { Truck, Gamepad2, Coins, ChevronRight, Package, Users, Gift, BookOpen, S
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
+import { VerifyEmailBanner } from '../components/shared/VerifyEmailBanner';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LaunchDayPopup } from '../components/shared/LaunchDayPopup';
 import { profileService } from '../services/profile';
@@ -95,6 +96,8 @@ export function DashboardScreen({ navigation, route }: any) {
 
   const [userName, setUserName] = useState('');
   const [balance, setBalance] = useState(0);
+  // P-04 (7.3): the "Verify your email" banner needs the email and whether it is verified
+  const [emailInfo, setEmailInfo] = useState<{ email?: string; isEmailVerified?: boolean }>({});
   const [streak, setStreak] = useState(0);
   const [quizStreak, setQuizStreak] = useState(0);
   const [totalPickups, setTotalPickups] = useState(0);
@@ -127,6 +130,7 @@ export function DashboardScreen({ navigation, route }: any) {
       ]);
       if (prof.name) { const first = prof.name.trim().split(/\s+/)[0]; setUserName(first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()); }
       setBalance(prof.karmaCoins || prof.coins || 0);
+      setEmailInfo({ email: prof.email, isEmailVerified: prof.isEmailVerified });
       if (Array.isArray(orders)) {
         setPickupDays(orders.filter((o: any) => o.status !== 'CANCELLED' && o.createdAt).map((o: any) => getLocalDateStr(new Date(o.createdAt))));
         setTotalPickups(orders.filter((o: any) => o.status === 'COMPLETED').length);
@@ -292,6 +296,14 @@ export function DashboardScreen({ navigation, route }: any) {
           </TouchableOpacity>
         </View>
       )}
+
+      {/* P-04 (7.3): only when the profile says the email is not verified */}
+      <VerifyEmailBanner
+        email={emailInfo.email}
+        isEmailVerified={emailInfo.isEmailVerified}
+        onVerified={() => setEmailInfo((e) => ({ ...e, isEmailVerified: true }))}
+        containerStyle={[z.container, { marginTop: 20, paddingHorizontal: pad }]}
+      />
 
       {diwali && (
         <View style={[z.container, { marginTop: 24, paddingHorizontal: pad, gap: 20 }]}>

@@ -47,6 +47,19 @@ export const profileService = {
     }
   },
 
+  // P-04 (7.3) "Verify your email": a code to the email already on the account.
+  // Answers { retryAfter, expiresIn } (seconds); limit errors carry data.retryAfter.
+  sendVerifyEmailCode: async () => {
+    const response = await api.post('/api/v1/users/verify-email/send');
+    return response.data;
+  },
+
+  // Right code: the email is marked verified; answers the updated profile.
+  confirmVerifyEmail: async (otp: string) => {
+    const response = await api.post('/api/v1/users/verify-email/confirm', { otp });
+    return response.data;
+  },
+
   // Update Address
   updateAddress: async (data: { fullAddress: string; longitude?: number; latitude?: number }) => {
     try {
