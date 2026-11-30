@@ -58,6 +58,15 @@ describe('admin access', () => {
   });
 });
 
+describe('duration', () => {
+  test('an end date extended for catch-up still shows the number of task days', () => {
+    ev('Ends at', new Date(Date.now() + 9 * DAY));
+    s.clearCache();
+    const card = s.get({ action: 'events.list' }).data.events.find((e) => e.slug === SLUG);
+    assert.equal(card.durationDays, 7);
+  });
+});
+
 describe('setup', () => {
   test('creates every tab, the draft challenge with 7 tasks, folders and triggers', () => {
     const names = [...s.g.sheets.keys()].sort();
@@ -419,6 +428,7 @@ describe('leaderboard', () => {
     [a, b, c].forEach((u) => register(u));
     const pledge = 'I pledge to segregate waste, carry a bottle and avoid plastic.';
     submit(b, 1, { text: pledge }); // b first
+    const t = Date.now(); while (Date.now() - t < 2); // a different millisecond, as in real use
     submit(a, 1, { text: pledge });
     const pc = submit(c, 2, { imageBase64: JPEG }); // pending: does not count
     s.ctx.rebuildLeaderboards();

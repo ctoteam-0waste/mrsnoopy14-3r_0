@@ -429,11 +429,14 @@ export function TimeBar({ event }: { event: EventCard }) {
   const { colors } = useTheme();
   if (event.status !== 'live') return null;
   const p = eventProgress(event);
-  const day = Math.min(event.durationDays, Math.floor(p * event.durationDays) + 1);
+  // Calendar day since the start. An end date extended for catch-up (7 Days of Karma ran
+  // to 6 Dec) leaves days after the last task, shown as catch-up time.
+  const day = Math.max(1, Math.floor((Date.now() - new Date(event.startAt).getTime()) / 86400000) + 1);
+  const catchUp = day > event.durationDays;
   return (
     <View style={{ gap: 5 }}>
       <GrowBar fraction={Math.max(0.04, p)} color={colors.primary} track={colors.surfaceAlt} delay={250} />
-      <Text style={styles.timeText}>Day {day} of {event.durationDays}</Text>
+      <Text style={styles.timeText}>{catchUp ? `All ${event.durationDays} days open · last chance to catch up` : `Day ${day} of ${event.durationDays}`}</Text>
     </View>
   );
 }

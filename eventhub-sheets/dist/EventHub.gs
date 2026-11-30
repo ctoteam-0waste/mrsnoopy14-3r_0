@@ -1396,7 +1396,13 @@ function categories_() {
 
 // ------------------------------------------------------------------ public views
 
+/**
+ * Length shown as "7 days": the last task day when the event has daily tasks, so an end
+ * date extended for catch-up (7 Days of Karma ran to 6 Dec) does not read as "9 days".
+ */
 function durationDays_(ev) {
+  var lastDay = tasksOf_(ev.id).reduce(function (m, t) { return Math.max(m, t.day); }, 0);
+  if (lastDay) return lastDay;
   return Math.max(1, Math.round((new Date(ev.endAt).getTime() - new Date(ev.startAt).getTime()) / DAY_MS));
 }
 
