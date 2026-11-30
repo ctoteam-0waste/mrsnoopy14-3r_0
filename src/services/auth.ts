@@ -169,6 +169,31 @@ export const authService = {
     return response.data;
   },
 
+  // P-04 (7.5) forgot password, new app. `id` is what the user typed: { email } or { phone }.
+  // 1 options: { channels: [{ type: 'email' | 'sms', masked }], hasPassword, socialLogins }
+  forgotPasswordOptions: async (id: { email?: string; phone?: string }) => {
+    const response = await api.post('/api/v1/auth/forgot-password/options', id);
+    return response.data;
+  },
+
+  // 2 a code to the chosen verified channel: { channel, sentTo, retryAfter, expiresIn }
+  sendResetCode: async (id: { email?: string; phone?: string }, channel: 'email' | 'sms') => {
+    const response = await api.post('/api/v1/auth/send-otp', { ...id, purpose: 'forgot-password', channel });
+    return response.data;
+  },
+
+  // 3 the code -> { resetToken, expiresIn } (a one-time reset pass for this account)
+  verifyResetCode: async (id: { email?: string; phone?: string }, otp: string, channel: 'email' | 'sms') => {
+    const response = await api.post('/api/v1/auth/verify-otp', { ...id, otp, purpose: 'forgot-password', channel });
+    return response.data;
+  },
+
+  // 4 the new password with the reset pass (other devices are logged out)
+  resetPasswordWithPass: async (id: { email?: string; phone?: string }, newPassword: string, resetToken: string) => {
+    const response = await api.post('/api/v1/auth/reset-password', { ...id, newPassword, resetToken });
+    return response.data;
+  },
+
   sendOtp: async (phone: string, purpose: string) => {
     const response = await api.post('/api/v1/auth/send-otp', { phone, purpose });
     return response.data;

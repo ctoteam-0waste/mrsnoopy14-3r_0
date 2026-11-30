@@ -9,7 +9,7 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields } from '../components/shared/StateCityFields';
-import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail } from 'lucide-react-native';
+import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail, Smartphone } from 'lucide-react-native';
 import { OtpInput } from '../components/shared/OtpInput';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
@@ -375,7 +375,16 @@ export function LoginScreen({ navigation, route }: any) {
   const otpRefs = useRef<Array<any>>([]);
   const newPasswordRef = useRef<any>(null);
   const confirmPasswordRef = useRef<any>(null);
-  const [resetSubStep, setResetSubStep] = useState<'send_otp' | 'verify_otp' | 'new_password'>('send_otp');
+  const [resetSubStep, setResetSubStep] = useState<'send_otp' | 'choose_channel' | 'verify_otp' | 'new_password'>('send_otp');
+  // P-04 (7.5) forgot password: what the user typed, the account's masked verified
+  // channels, the chosen channel and where the code went, and messages for each screen.
+  const [resetId, setResetId] = useState<{ email?: string; phone?: string }>({});
+  const [resetOptions, setResetOptions] = useState<{ channels: { type: 'email' | 'sms'; masked: string }[]; hasPassword?: boolean; socialLogins?: string[] } | null>(null);
+  const [resetChannel, setResetChannel] = useState<'email' | 'sms'>('email');
+  const [resetSentTo, setResetSentTo] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetNote, setResetNote] = useState('');
+  const [resetOther, setResetOther] = useState<{ type: 'email' | 'sms'; masked: string } | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -1148,6 +1157,96 @@ export function LoginScreen({ navigation, route }: any) {
     }
   };
 
+  // ---------- P-04 (7.5) forgot password ----------
+  const resetMessage = (e: any, fallback: string) =>
+    !e?.response ? 'No internet connection. Please check your network and try again.' : (e?.response?.data?.message || fallback);
+  const channelLabel = (c: { type: 'email' | 'sms'; masked: string }) => (c.type === 'email' ? `Email to ${c.masked}` : `SMS to ${c.masked}`);
+  const providerName = (p?: string) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p === 'facebook' ? 'Facebook' : 'social');
+
+  // Step 1: what the user typed -> which verified channels the account has.
+  const handleResetLookup = async () => {
+    const raw = forgotPhone.trim();
+    const isEmail = raw.includes('@');
+    if (isEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) : !/^[6-9]\d{9}$/.test(raw)) {
+      setResetError(isEmail ? 'Please enter a valid email address.' : 'Please enter a valid 10-digit mobile number, or your email.');
+      return;
+    }
+    const id = isEmail ? { email: raw.toLowerCase() } : { phone: raw };
+    setIsLoading(true); setResetError(''); setResetNote(''); setResetOther(null);
+    try {
+      const res = await authService.forgotPasswordOptions(id);
+      const opts = res?.data ?? res;
+      setResetId(id);
+      setResetOptions({ channels: opts?.channels || [], hasPassword: opts?.hasPassword, socialLogins: opts?.socialLogins || [] });
+      setResetSubStep('choose_channel');
+      // One verified channel: no choice to make, the code goes there at once.
+      if ((opts?.channels || []).length === 1) await sendResetCodeTo(opts.channels[0].type, id);
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      setResetError(code === 'NO_ACCOUNT'
+        ? (isEmail ? 'No account found with this email. Please check it or sign up.' : 'No account found with this mobile number. Please check it or sign up.')
+        : resetMessage(e, 'Something went wrong. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 2: a code to the chosen channel. Limit answers name the other channel
+  // (USE_OTHER_CHANNEL) or give the exact wait (CHANNEL_LIMIT).
+  const sendResetCodeTo = async (channel: 'email' | 'sms', id = resetId) => {
+    setIsLoading(true); setResetError(''); setResetNote(''); setResetOther(null);
+    setResetChannel(channel);
+    try {
+      const res = await authService.sendResetCode(id, channel);
+      const d = res?.data ?? res;
+      setResetSentTo(d?.sentTo || '');
+      setResendTimer(Number(d?.retryAfter) || (channel === 'email' ? 90 : 60));
+      setOtpValue('');
+      setResetSubStep('verify_otp');
+    } catch (e: any) {
+      const body = e?.response?.data;
+      const wait = Number(body?.data?.retryAfter);
+      if (body?.code === 'EMAIL_CODE_LIMIT' && body?.data?.limit === 'cooldown') {
+        // A code went to this email less than 90 s ago and still works.
+        if (wait > 0) setResendTimer(wait);
+        setResetSentTo(resetOptions?.channels.find((c) => c.type === channel)?.masked || '');
+        setOtpValue('');
+        setResetSubStep('verify_otp');
+        setResetNote('We already sent a code a moment ago. Please use that code.');
+        return;
+      }
+      if (body?.code === 'USE_SOCIAL_SIGN_IN') {
+        setResetOptions({ channels: [], hasPassword: false, socialLogins: [body?.data?.provider].filter(Boolean) });
+      }
+      if (body?.code === 'USE_OTHER_CHANNEL' && body?.data?.otherChannel) setResetOther(body.data.otherChannel);
+      setResetSubStep('choose_channel');
+      setResetError(resetMessage(e, 'Could not send the code. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 3: the code -> a one-time reset pass.
+  const handleResetVerify = async () => {
+    if (otpValue.length < 6 || isLoading) return;
+    setIsLoading(true); setResetError(''); setResetNote('');
+    try {
+      const res = await authService.verifyResetCode(resetId, otpValue, resetChannel);
+      const token = (res?.data ?? res)?.resetToken;
+      if (!token) throw new Error('Verification failed.');
+      setOtpToken(token);
+      setNewPassword(''); setConfirmPassword('');
+      setResetSubStep('new_password');
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      if (code === 'OTP_TOO_MANY_ATTEMPTS') { setOtpValue(''); setResendTimer(0); }
+      setResetError(resetMessage(e, 'Wrong or expired code. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 4: the new password. The backend logs out every device afterwards.
   const handleResetPassword = async () => {
     if (!newPassword || newPassword.length < 6) {
       showAlert('Invalid password', 'Password must be at least 6 characters.');
@@ -1158,34 +1257,36 @@ export function LoginScreen({ navigation, route }: any) {
       return;
     }
     if (!otpToken) {
-      showAlert('Session expired', 'OTP session expired. Please start again.');
-      setResetSubStep('send_otp');
+      setResetSubStep('choose_channel');
+      setResetError('This took too long. Please ask for a new code.');
       return;
     }
     setIsLoading(true);
     try {
-      await authService.resetPassword(forgotPhone.trim(), newPassword, otpToken);
+      await authService.resetPasswordWithPass(resetId, newPassword, otpToken);
       setOtpToken('');
       setPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setForgotPhone('');
-      showAlert('Password reset!', 'Your password has been reset successfully. Please log in.');
+      setResetSubStep('send_otp');
+      showAlert('Password reset!', 'Your password has been changed. For your safety, other devices have been logged out. Please log in with your new password.');
       setStep('login');
-    } catch (error: any) {
-      const msg = error?.response?.data?.message || 'Failed to reset password.';
-      // expired/invalid token — restart flow
-      if (error?.response?.status === 400 && msg.toLowerCase().includes('expired')) {
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      if (code === 'RESET_TOKEN_EXPIRED' || code === 'RESET_TOKEN_INVALID' || code === 'RESET_TOKEN_USED') {
+        // The pass can't be used any more: ask for a new code.
         setOtpToken('');
-        setResetSubStep('send_otp');
-        showAlert('Session expired', 'OTP expired. Please request a new one.');
+        setResetSubStep('choose_channel');
+        setResetError(resetMessage(e, 'Please ask for a new code.'));
       } else {
-        showAlert('Reset failed', msg);
+        showAlert('Reset failed', resetMessage(e, 'Failed to reset password.'));
       }
     } finally {
       setIsLoading(false);
     }
   };
+  // ---------- end of forgot password ----------
 
   const renderStep = () => {
     if (step === 'entry') {
@@ -1359,7 +1460,7 @@ export function LoginScreen({ navigation, route }: any) {
             <TouchableOpacity onPress={() => { setStep('entry'); setIdentifier(''); }}>
                <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Change account</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = linkedPhone || (/^[6-9]\d{9}$/.test(id) ? id : (id.includes('@') ? id : '')); setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setStep('reset_password'); }}>
+            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = /^[6-9]\d{9}$/.test(id) || id.includes('@') ? id : linkedPhone; setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setResetError(''); setResetNote(''); setStep('reset_password'); }}>
                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Forgot password?</Text>
             </TouchableOpacity>
           </View>
@@ -1374,57 +1475,22 @@ export function LoginScreen({ navigation, route }: any) {
           <View style={styles.stepContent}>
             <View>
               <Text role="heading" aria-level={1} style={styles.title}>Forgot password 🔐</Text>
-              <Text style={styles.subtitle}>Enter your registered mobile number or email</Text>
+              <Text style={styles.subtitle}>Enter the email or mobile number of your account</Text>
             </View>
             <InputField
-              placeholder="Mobile number or email"
+              placeholder="Email or mobile number"
               value={forgotPhone}
-              onChange={(v: string) => setForgotPhone(v.replace(/\s/g, ''))}
+              onChange={(v: string) => { setForgotPhone(v.replace(/\s/g, '')); setResetError(''); }}
               keyboardType="email-address"
               maxLength={254}
               icon={<User size={18} color={colors.textFaint} />}
               autoComplete="username"
               guardAutofill
+              onSubmitEditing={handleResetLookup}
             />
-            <PrimaryButton onPress={async () => {
-              const raw = forgotPhone.trim();
-              const isEmail = raw.includes('@');
-              if (isEmail) {
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
-                  showAlert('Invalid email', 'Please enter a valid email address.');
-                  return;
-                }
-              } else if (!/^[6-9]\d{9}$/.test(raw)) {
-                showAlert('Invalid mobile number', 'Please enter a valid Indian mobile number (must start with 6, 7, 8 or 9), or use your email.');
-                return;
-              }
-              setIsLoading(true);
-              try {
-                const res = await authService.sendForgotOtp(isEmail ? { email: raw } : { phone: raw });
-                // The backend echoes/resolves the phone the OTP was sent to — this
-                // becomes the canonical phone for verify-otp and reset-password.
-                const resolvedPhone = res?.data?.phone || res?.phone || (isEmail ? '' : raw);
-                if (!resolvedPhone) throw new Error('Could not resolve the phone number for this account.');
-                setForgotPhone(resolvedPhone);
-                setResendTimer(res?.data?.retryAfter || res?.retryAfter || 60);
-                setOtpValue('');
-                setResetSubStep('verify_otp');
-              } catch (error: any) {
-                const status = error?.response?.status;
-                const d = error?.response?.data;
-                const msg = d?.message || d?.error || d?.msg || (typeof d === 'string' ? d : null);
-                if (status === 404) {
-                  showAlert('No account found', 'No account found with this email. Please check the address or sign up.');
-                } else if (status === 400 && /no phone number is linked/i.test(msg || '')) {
-                  showAlert('No phone number linked', 'This account has no phone number on file. Please add and verify a phone number from your profile first, or contact support.');
-                } else {
-                  showAlert('Could not send OTP', msg || 'Please try again.');
-                }
-              } finally {
-                setIsLoading(false);
-              }
-            }} disabled={!forgotPhone.trim()} loading={isLoading}>
-              <Text style={styles.buttonText}>Send OTP</Text>
+            {resetError ? <Text style={[styles.fieldError, { marginTop: -8 }]}>{resetError}</Text> : null}
+            <PrimaryButton onPress={handleResetLookup} disabled={!forgotPhone.trim() || isLoading} loading={isLoading}>
+              <Text style={styles.buttonText}>Continue</Text>
               <ArrowRight size={18} color="#fff" />
             </PrimaryButton>
             <TouchableOpacity style={{ alignItems: 'center', marginTop: 10 }} onPress={() => setStep('login')}>
@@ -1434,82 +1500,108 @@ export function LoginScreen({ navigation, route }: any) {
         );
       }
 
-      // â”€â”€ Sub-step 2: Verify OTP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      if (resetSubStep === 'verify_otp') {
+      // P-04 (7.5) Sub-step 2: choose where the code goes (masked verified channels)
+      if (resetSubStep === 'choose_channel') {
+        const channels = resetOptions?.channels || [];
+        const social = !resetOptions?.hasPassword ? (resetOptions?.socialLogins || [])[0] : undefined;
         return (
           <View style={styles.stepContent}>
-            <View>
-              <Text role="heading" aria-level={1} style={styles.title}>Enter OTP 📩</Text>
-              <Text style={styles.subtitle}>OTP sent to +91 {forgotPhone}</Text>
-            </View>
-            <InputField
-              placeholder="Enter 6-digit OTP"
-              value={otpValue}
-              onChange={(v: string) => {
-                const clean = v.replace(/[^0-9]/g, '');
-                setOtpValue(clean);
-              }}
-              keyboardType="number-pad"
-              maxLength={6}
-              icon={<CheckCircle2 size={18} color={colors.textFaint} />}
-              autoFocus
-            />
-            <PrimaryButton onPress={async () => {
-              if (otpValue.length < 6) return;
-              setIsLoading(true);
-              try {
-                const res = await authService.verifyOtp(forgotPhone.trim(), otpValue, 'forgot-password');
-                const token = res?.data?.otpToken;
-                if (!token) throw new Error('Verification failed.');
-                setOtpToken(token);
-                setResetSubStep('new_password');
-              } catch (error: any) {
-                const msg = error?.response?.data?.message || error?.message;
-                if (error?.response?.status === 429) {
-                  // Max attempts hit — force back to phone entry
-                  setOtpToken('');
-                  setOtpValue('');
-                  setResetSubStep('send_otp');
-                  showAlert('Too many attempts', msg || 'Please request a new OTP.');
-                } else {
-                  showAlert('Verification failed', msg || 'Invalid or expired OTP.');
-                }
-              } finally {
-                setIsLoading(false);
-              }
-            }} disabled={otpValue.length < 6} loading={isLoading}>
-              <Text style={styles.buttonText}>Verify OTP</Text>
-              <ArrowRight size={18} color="#fff" />
-            </PrimaryButton>
-            <TouchableOpacity
-              style={{ alignItems: 'center', marginTop: 10 }}
-              disabled={resendTimer > 0}
-              onPress={async () => {
-                if (resendTimer > 0) return;
-                setIsLoading(true);
-                try {
-                  const res = await authService.sendOtp(forgotPhone.trim(), 'forgot-password');
-                  setResendTimer(res?.data?.retryAfter || 60);
-                  setOtpValue('');
-                } catch (error: any) {
-                  showAlert('Could not resend', error?.response?.data?.message || 'Please try again.');
-                } finally {
-                  setIsLoading(false);
-                }
-              }}
-            >
-              <Text style={{ color: resendTimer > 0 ? colors.textFaint : colors.primary, fontWeight: 'bold' }}>
-                {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : 'Resend OTP'}
-              </Text>
+            {channels.length > 0 ? (
+              <>
+                <View>
+                  <Text role="heading" aria-level={1} style={styles.title}>Where should we send the code?</Text>
+                  <Text style={styles.subtitle}>Pick one. The code is valid for 10 minutes.</Text>
+                </View>
+                {channels.map((c) => (
+                  <TouchableOpacity
+                    key={c.type}
+                    style={[styles.channelOption, resetChannel === c.type && styles.channelOptionActive]}
+                    onPress={() => sendResetCodeTo(c.type)}
+                    disabled={isLoading}
+                    activeOpacity={0.85}
+                  >
+                    {c.type === 'email' ? <Mail size={20} color={colors.primary} /> : <Smartphone size={20} color={colors.primary} />}
+                    <Text style={styles.channelOptionText}>{channelLabel(c)}</Text>
+                    {isLoading && resetChannel === c.type ? <ActivityIndicator color={colors.primary} /> : <ArrowRight size={18} color={colors.textFaint} />}
+                  </TouchableOpacity>
+                ))}
+              </>
+            ) : social ? (
+              <View>
+                <Text role="heading" aria-level={1} style={styles.title}>This account uses {providerName(social)} sign-in</Text>
+                <Text style={styles.subtitle}>It has no password. Please sign in with {providerName(social)}. After that, you can set a password in your profile.</Text>
+              </View>
+            ) : (
+              <View>
+                <Text role="heading" aria-level={1} style={styles.title}>We can't send a code</Text>
+                <Text style={styles.subtitle}>This account has no verified email or mobile number. Please contact support.</Text>
+              </View>
+            )}
+
+            {resetError ? <Text style={[styles.fieldError, { marginTop: 0 }]}>{resetError}</Text> : null}
+            {resetOther ? (
+              <PrimaryButton onPress={() => sendResetCodeTo(resetOther.type)} disabled={isLoading} loading={isLoading}>
+                <Text style={styles.buttonText}>Use {resetOther.type === 'email' ? 'email' : 'SMS'} instead</Text>
+                <ArrowRight size={18} color="#fff" />
+              </PrimaryButton>
+            ) : null}
+            {social && channels.length === 0 ? (
+              <PrimaryButton onPress={() => { setIdentifier(''); setStep('entry'); }}>
+                <Text style={styles.buttonText}>Sign in with {providerName(social)}</Text>
+                <ArrowRight size={18} color="#fff" />
+              </PrimaryButton>
+            ) : null}
+
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 10 }} onPress={() => { setResetError(''); setResetSubStep('send_otp'); }}>
+              <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Use a different email or number</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={{ alignItems: 'center', marginTop: 8 }} onPress={() => { setResetSubStep('send_otp'); setOtpValue(''); }}>
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => setStep('login')}>
               <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Back to login</Text>
             </TouchableOpacity>
           </View>
         );
       }
 
-      // â”€â”€ Sub-step 3: New Password â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // Sub-step 3: the code
+      if (resetSubStep === 'verify_otp') {
+        const twoChannels = (resetOptions?.channels || []).length > 1;
+        return (
+          <View style={styles.stepContent}>
+            <View>
+              <Text role="heading" aria-level={1} style={styles.title}>Enter the code 📩</Text>
+              <Text style={styles.subtitle}>
+                We sent a 6-digit code {resetChannel === 'email' ? 'by email to ' : 'by SMS to '}{resetSentTo}.{resetChannel === 'email' ? " Can't find it? Check your spam folder." : ''}
+              </Text>
+            </View>
+            <OtpInput value={otpValue} onChange={(v) => { setOtpValue(v); setResetError(''); }} disabled={isLoading} />
+            {resetError ? <Text style={[styles.fieldError, { marginTop: 0, textAlign: 'center' }]}>{resetError}</Text>
+              : resetNote ? <Text style={[styles.subtitle, { textAlign: 'center', fontSize: 13 }]}>{resetNote}</Text> : null}
+            <PrimaryButton onPress={handleResetVerify} disabled={otpValue.length < 6 || isLoading} loading={isLoading}>
+              <Text style={styles.buttonText}>Continue</Text>
+              <ArrowRight size={18} color="#fff" />
+            </PrimaryButton>
+            <TouchableOpacity
+              style={{ alignItems: 'center', marginTop: 10 }}
+              disabled={resendTimer > 0 || isLoading}
+              onPress={() => { if (resendTimer <= 0) sendResetCodeTo(resetChannel); }}
+            >
+              <Text style={{ color: resendTimer > 0 ? colors.textFaint : colors.primary, fontWeight: 'bold' }}>
+                {resendTimer > 0 ? `Resend code in ${formatWait(resendTimer)}` : "Didn't receive it? Resend code"}
+              </Text>
+            </TouchableOpacity>
+            {twoChannels ? (
+              <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => { setResetError(''); setResetNote(''); setResetSubStep('choose_channel'); }}>
+                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Send the code another way</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 8 }} onPress={() => { setOtpValue(''); setStep('login'); }}>
+              <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Back to login</Text>
+            </TouchableOpacity>
+          </View>
+        );
+      }
+
+      // Sub-step 4: New Password
       if (resetSubStep === 'new_password') {
         return (
           <View style={styles.stepContent}>
@@ -2304,5 +2396,9 @@ const useStyles = makeStyles((c) => ({
   otpBox: { flex: 1, minWidth: 0, maxWidth: 48, height: 56, borderRadius: 14, borderWidth: 2, borderColor: c.border, backgroundColor: c.inputBg, textAlign: 'center', fontSize: 22, fontWeight: '900', color: c.text },
   otpBoxFilled: { borderColor: '#15803d', backgroundColor: c.primarySoft },
   otpResendBtn: { marginTop: 16 },
+  // P-04 (7.5) forgot password channel choice
+  channelOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBg },
+  channelOptionActive: { borderColor: c.primary },
+  channelOptionText: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
   otpResendText: { color: c.primary, fontWeight: '700', fontSize: 14 },
 }));

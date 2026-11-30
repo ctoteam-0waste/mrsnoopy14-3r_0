@@ -34,6 +34,8 @@ const isAuthEndpoint = (url?: string) => {
     '/auth/reset-password',
     // P-04: sign-up email code (send and verify), used before the account exists.
     '/auth/email-code/',
+    // P-04 (7.5): forgot password's "which channels" lookup
+    '/auth/forgot-password/',
     // Carries a restore token in the body instead of a session.
     '/account/restore',
   ].some((e) => url.includes(e));
