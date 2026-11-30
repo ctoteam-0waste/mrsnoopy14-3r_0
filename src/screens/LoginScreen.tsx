@@ -11,6 +11,7 @@ import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields } from '../components/shared/StateCityFields';
 import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail, Smartphone } from 'lucide-react-native';
 import { OtpInput } from '../components/shared/OtpInput';
+import { requestSetPasswordOffer, takeSetPasswordOffer, cancelSetPasswordOffer } from '../utils/passwordOffer';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
 import { profileService } from '../services/profile';
@@ -526,6 +527,8 @@ export function LoginScreen({ navigation, route }: any) {
       // If they arrived from a protected email/share link while logged out, send
       // them on to it now (e.g. the specific booking's tracking page).
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
@@ -546,6 +549,8 @@ export function LoginScreen({ navigation, route }: any) {
       reconnect();
       navigation.replace('App');
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
@@ -693,6 +698,8 @@ export function LoginScreen({ navigation, route }: any) {
       // If they arrived from a protected email/share link while logged out, send
       // them on to it now (e.g. the specific booking's tracking page).
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
@@ -1086,6 +1093,7 @@ export function LoginScreen({ navigation, route }: any) {
 
   const handleLoginSubmit = async () => {
     if (!password) return;
+    cancelSetPasswordOffer(); // P-04 (7.6): the offer is only for a social sign-in
     setIsLoading(true);
     try {
       const res = await authService.login(identifier, password);
@@ -1546,7 +1554,7 @@ export function LoginScreen({ navigation, route }: any) {
               </PrimaryButton>
             ) : null}
             {social && channels.length === 0 ? (
-              <PrimaryButton onPress={() => { setIdentifier(''); setStep('entry'); }}>
+              <PrimaryButton onPress={() => { requestSetPasswordOffer(); setIdentifier(''); setStep('entry'); }}>
                 <Text style={styles.buttonText}>Sign in with {providerName(social)}</Text>
                 <ArrowRight size={18} color="#fff" />
               </PrimaryButton>

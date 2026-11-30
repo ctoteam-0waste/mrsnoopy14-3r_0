@@ -89,6 +89,28 @@ export const profileService = {
     return response.data;
   },
 
+  // P-04 (7.6) change / set a password from the profile.
+  // options: { hasPassword, ways: ['password' | 'sms' | 'email' | 'recent-sign-in'],
+  //            phone, email (masked), provider?, recentSignInSecondsLeft? }
+  getPasswordOptions: async () => {
+    const response = await api.get('/api/v1/users/password/options');
+    return response.data;
+  },
+
+  // A code to the account's verified email: { retryAfter, expiresIn, sentTo }
+  sendPasswordEmailCode: async () => {
+    const response = await api.post('/api/v1/users/password/email-code');
+    return response.data;
+  },
+
+  // { newPassword } plus at most one proof: currentPassword | otp (email code) |
+  // otpToken (SMS pass) | none (recent social sign-in). Answers { token }: the other
+  // devices are logged out and this device must keep the new token.
+  changePassword: async (body: { newPassword: string; currentPassword?: string; otp?: string; otpToken?: string }) => {
+    const response = await api.post('/api/v1/users/password/change', body);
+    return response.data;
+  },
+
   // Update Address
   updateAddress: async (data: { fullAddress: string; longitude?: number; latitude?: number }) => {
     try {
