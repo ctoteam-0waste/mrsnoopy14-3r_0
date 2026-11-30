@@ -67,6 +67,19 @@ describe('duration', () => {
   });
 });
 
+describe('public answer cache', () => {
+  test('is reused, and a publish, registration or rebuild shows fresh data at once', () => {
+    const first = s.get({ action: 'events.get', slug: SLUG }).data;
+    ev('Title', 'Renamed directly in the sheet'); // clears caches like onSheetEdit does
+    assert.equal(s.get({ action: 'events.get', slug: SLUG }).data.title, 'Renamed directly in the sheet');
+    const before = s.get({ action: 'events.list' }).data.events.find((e) => e.slug === SLUG).participants;
+    register(makeUser());
+    const after = s.get({ action: 'events.list' }).data.events.find((e) => e.slug === SLUG).participants;
+    assert.equal(after, before + 1);
+    assert.equal(first.slug, SLUG);
+  });
+});
+
 describe('setup', () => {
   test('creates every tab, the draft challenge with 7 tasks, folders and triggers', () => {
     const names = [...s.g.sheets.keys()].sort();

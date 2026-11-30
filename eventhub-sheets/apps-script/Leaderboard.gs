@@ -80,6 +80,7 @@ function rebuildLeaderboards() {
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, width).clearContent();
   if (values.length) sh.getRange(2, 1, values.length, width).setValues(values.map(function (v) { return v.map(safeText_); }));
   cache.remove('lb:dirty');
+  bumpPublicCache_();
   return Object.keys(all).length;
 }
 

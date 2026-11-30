@@ -83,12 +83,32 @@ function handle_(p, method) {
       user.token = p.token; // kept for this request only (pickup check); never stored
     }
     if (route.write) rateLimit_(user.id);
-    return { ok: true, status: 200, data: route.fn(p, user) };
+    var key = method === 'GET' && !route.auth ? publicCacheKey_(p) : '';
+    if (key) {
+      var hit = cacheGetJson_(key);
+      if (hit) return hit;
+    }
+    var out = { ok: true, status: 200, data: route.fn(p, user) };
+    if (key) cachePutJson_(key, out, CONFIG.PUBLIC_RESPONSE_SECONDS);
+    return out;
   } catch (err) {
     if (err && err.httpStatus) return { ok: false, status: err.httpStatus, message: err.message };
     console.error((err && err.stack) || err);
     return { ok: false, status: 500, message: 'Something went wrong. Please try again.' };
   }
+}
+
+/** Public reads that are the same for everyone, cached briefly to skip the sheet. */
+var PUBLIC_CACHED_ = ['events.list', 'events.get', 'leaderboard.get'];
+var PUBLIC_PARAMS_ = ['slug', 'q', 'category', 'status', 'from', 'to', 'scope', 'day', 'page', 'pageSize'];
+
+function publicCacheKey_(p) {
+  if (PUBLIC_CACHED_.indexOf(p.action) === -1) return '';
+  var gen = CacheService.getScriptCache().get('gen') || '0';
+  var key = 'r:' + gen + ':' + p.action + PUBLIC_PARAMS_.map(function (k) {
+    return p[k] === undefined || p[k] === '' ? '' : '&' + k + '=' + String(p[k]);
+  }).join('');
+  return key.length <= 240 ? key : '';
 }
 
 function respond_(obj) {

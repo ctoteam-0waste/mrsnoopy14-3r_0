@@ -15,7 +15,10 @@ var DAY_MS = 24 * 60 * 60 * 1000;
 var CONFIG = {
   WRITES_PER_MINUTE: 20,
   AUTH_CACHE_SECONDS: 600,
-  EVENTS_CACHE_SECONDS: 60,
+  // Every edit path clears these caches (admin actions, sheet edits via onSheetEdit,
+  // registrations), so they can live long. Public answers are cached for a minute.
+  EVENTS_CACHE_SECONDS: 600,
+  PUBLIC_RESPONSE_SECONDS: 60,
   LEADERBOARD_CACHE_SECONDS: 900,
   LEADERBOARD_CACHE_ROWS: 500,
   PAGE_SIZE_MAX: 50,

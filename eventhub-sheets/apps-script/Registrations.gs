@@ -91,6 +91,7 @@ function apiRegister_(p, user) {
     };
     appendRow_(TABS.REGISTRATIONS, row);
     CacheService.getScriptCache().remove('regcounts');
+    bumpPublicCache_();
     return { alreadyRegistered: false, registration: publicRegistration_(row) };
   });
 

@@ -39,8 +39,9 @@ export function EventsScreen({ navigation }: any) {
   const scrollRef = useRef<ScrollView>(null);
   const [listY, setListY] = useState(0);
 
-  const [events, setEvents] = useState<EventCard[] | null>(null);
-  const [categories, setCategories] = useState<string[]>([]);
+  // Last-seen data first (instant on a return visit), then fresh data from load().
+  const [events, setEvents] = useState<EventCard[] | null>(() => eventHub.cachedList()?.events ?? null);
+  const [categories, setCategories] = useState<string[]>(() => eventHub.cachedList()?.categories ?? []);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
@@ -49,13 +50,14 @@ export function EventsScreen({ navigation }: any) {
 
   const load = useCallback(async () => {
     setError(null);
-    setEvents(null);
+    const cached = eventHub.cachedList();
+    if (cached) { setEvents(cached.events); setCategories(cached.categories); } else setEvents(null);
     try {
       const data = await eventHub.list();
       setEvents(data.events);
       setCategories(data.categories);
     } catch (e: any) {
-      setError(e?.message || "Couldn't load events.");
+      if (!cached) setError(e?.message || "Couldn't load events.");
     }
   }, []);
 

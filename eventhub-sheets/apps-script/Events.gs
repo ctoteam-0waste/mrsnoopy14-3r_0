@@ -100,7 +100,14 @@ function tasksOf_(eventId, includeInactive) {
 }
 
 function clearCaches() {
-  CacheService.getScriptCache().removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts']);
+  var cache = CacheService.getScriptCache();
+  cache.removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts']);
+  bumpPublicCache_();
+}
+
+/** Starts a new generation: every cached public answer (see publicCacheKey_) is ignored. */
+function bumpPublicCache_() {
+  CacheService.getScriptCache().put('gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), 21600);
 }
 
 /** Published event by slug (admins may also open drafts). 404 otherwise. */

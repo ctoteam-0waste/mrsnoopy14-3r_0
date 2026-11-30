@@ -46,11 +46,71 @@ async function request(init: () => Promise<Response>) {
   return parse(res);
 }
 
-/** Public read (no login). */
-export function ehGet<T = any>(action: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+function ehUrl(action: string, params: Record<string, string | number | undefined>) {
   const q = new URLSearchParams({ action });
   Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== '') q.set(k, String(v)); });
-  return request(() => fetch(`${EVENTHUB_API}?${q.toString()}`, { method: 'GET' }));
+  return `${EVENTHUB_API}?${q.toString()}`;
+}
+
+// ── speed ────────────────────────────────────────────────────────────────────
+// Apps Script takes ~2 s to answer, and on the web the app itself takes a few seconds
+// to load. Two things hide that wait:
+// 1. The page starts the request for the screen it opens on before the app loads
+//    (scripts/eventhub-prefetch.js writes that into the HTML); ehGet picks it up.
+// 2. Public answers are kept in localStorage, so a returning visitor sees the last
+//    data at once while fresh data loads (screens read it with ehCached).
+
+const CACHE_PREFIX = 'eh:get:';
+const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+function webStore(): Storage | null {
+  try {
+    return Platform.OS === 'web' && typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function remember(url: string, data: unknown) {
+  try { webStore()?.setItem(CACHE_PREFIX + url, JSON.stringify({ at: Date.now(), data })); } catch { /* full or blocked */ }
+}
+
+/** The last answer this browser saw for a public read (up to 6 hours old), or null. */
+export function ehCached<T = any>(action: string, params: Record<string, string | number | undefined> = {}): T | null {
+  if (!eventHubConfigured()) return null;
+  try {
+    const raw = webStore()?.getItem(CACHE_PREFIX + ehUrl(action, params));
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return v && Date.now() - Number(v.at) < CACHE_MAX_AGE_MS ? (v.data as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function takePrefetch(url: string): Promise<any> | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const box = (window as any).__ehPrefetch;
+  const p = box && box[url];
+  if (!p) return null;
+  delete box[url];
+  return p;
+}
+
+/** Public read (no login). */
+export async function ehGet<T = any>(action: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+  ensureConfigured();
+  const url = ehUrl(action, params);
+  const early = takePrefetch(url);
+  if (early) {
+    const json = await early.catch(() => null);
+    if (json && json.ok === true) { remember(url, json.data); return json.data; }
+    if (json && json.ok === false) throw new EventHubError(json.message || 'Something went wrong. Please try again.', json.status || 500);
+    // The early request failed (network): ask again below.
+  }
+  const data = await request(() => fetch(url, { method: 'GET' }));
+  remember(url, data);
+  return data;
 }
 
 /**
@@ -137,7 +197,9 @@ export type LeaderboardPage = {
 
 export const eventHub = {
   list: () => ehGet<{ events: EventCard[]; categories: string[] }>('events.list'),
+  cachedList: () => ehCached<{ events: EventCard[]; categories: string[] }>('events.list'),
   get: (slug: string) => ehGet<EventDetail>('events.get', { slug }),
+  cachedGet: (slug: string) => ehCached<EventDetail>('events.get', { slug }),
   leaderboard: (slug: string, scope: 'event' | 'day' | 'overall', day?: number, page = 1) =>
     ehGet<LeaderboardPage>('leaderboard.get', { slug: scope === 'overall' ? 'overall' : slug, scope: scope === 'day' ? 'day' : 'event', day, page, pageSize: 20 }),
   verify: (id: string) => ehGet<{ certificateId: string; valid: boolean; revoked: boolean; name: string; eventTitle: string; eventSlug: string; completion: string; issuedAt: string }>('certificate.verify', { id }),

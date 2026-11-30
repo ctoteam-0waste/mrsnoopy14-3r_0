@@ -313,6 +313,7 @@ function apiAdminParticipantUpdate_(p, user) {
     updateCells_(TABS.REGISTRATIONS, reg._row, changes);
     audit_(actorOf_(user), 'participant.update', 'registration', before.registrationId, { status: before.status, certificateOverride: before.certificateOverride }, changes, String(p.note || '').slice(0, 200));
     CacheService.getScriptCache().remove('regcounts');
+    bumpPublicCache_();
     CacheService.getScriptCache().put('lb:dirty', '1', 3600);
     return adminRegistrationView_(registrationOf_(ev.id, before.userId));
   });

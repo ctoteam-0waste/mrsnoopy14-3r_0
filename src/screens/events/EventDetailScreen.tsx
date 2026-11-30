@@ -24,7 +24,8 @@ export function EventDetailScreen({ navigation, route }: any) {
   const { colors } = useTheme();
   const { isWide, isPhone } = useColumns();
 
-  const [ev, setEv] = useState<EventDetail | null>(null);
+  // Last-seen data first (instant on a return visit), then fresh data from load().
+  const [ev, setEv] = useState<EventDetail | null>(() => eventHub.cachedGet(slug));
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<MyEvent | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
@@ -34,15 +35,17 @@ export function EventDetailScreen({ navigation, route }: any) {
 
   const load = useCallback(async () => {
     setError(null);
-    setEv(null);
-    try {
-      const d = await eventHub.get(slug);
-      setEv(d);
-      const li = await hasLogin();
+    const cached = eventHub.cachedGet(slug);
+    setEv(cached);
+    // Login state and the user's own status do not depend on the event data: start them now.
+    hasLogin().then((li) => {
       setLoggedIn(li);
       if (li) eventHub.me(slug).then(setMe).catch(() => setMe(null));
+    });
+    try {
+      setEv(await eventHub.get(slug));
     } catch (e: any) {
-      setError(e?.message || "Couldn't load this event.");
+      if (!cached) setError(e?.message || "Couldn't load this event.");
     }
   }, [slug]);
 

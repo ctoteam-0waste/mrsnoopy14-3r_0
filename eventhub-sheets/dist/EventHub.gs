@@ -321,6 +321,7 @@ function apiAdminParticipantUpdate_(p, user) {
     updateCells_(TABS.REGISTRATIONS, reg._row, changes);
     audit_(actorOf_(user), 'participant.update', 'registration', before.registrationId, { status: before.status, certificateOverride: before.certificateOverride }, changes, String(p.note || '').slice(0, 200));
     CacheService.getScriptCache().remove('regcounts');
+    bumpPublicCache_();
     CacheService.getScriptCache().put('lb:dirty', '1', 3600);
     return adminRegistrationView_(registrationOf_(ev.id, before.userId));
   });
@@ -908,7 +909,10 @@ var DAY_MS = 24 * 60 * 60 * 1000;
 var CONFIG = {
   WRITES_PER_MINUTE: 20,
   AUTH_CACHE_SECONDS: 600,
-  EVENTS_CACHE_SECONDS: 60,
+  // Every edit path clears these caches (admin actions, sheet edits via onSheetEdit,
+  // registrations), so they can live long. Public answers are cached for a minute.
+  EVENTS_CACHE_SECONDS: 600,
+  PUBLIC_RESPONSE_SECONDS: 60,
   LEADERBOARD_CACHE_SECONDS: 900,
   LEADERBOARD_CACHE_ROWS: 500,
   PAGE_SIZE_MAX: 50,
@@ -1305,7 +1309,14 @@ function tasksOf_(eventId, includeInactive) {
 }
 
 function clearCaches() {
-  CacheService.getScriptCache().removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts']);
+  var cache = CacheService.getScriptCache();
+  cache.removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts']);
+  bumpPublicCache_();
+}
+
+/** Starts a new generation: every cached public answer (see publicCacheKey_) is ignored. */
+function bumpPublicCache_() {
+  CacheService.getScriptCache().put('gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), 21600);
 }
 
 /** Published event by slug (admins may also open drafts). 404 otherwise. */
@@ -1584,6 +1595,7 @@ function rebuildLeaderboards() {
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, width).clearContent();
   if (values.length) sh.getRange(2, 1, values.length, width).setValues(values.map(function (v) { return v.map(safeText_); }));
   cache.remove('lb:dirty');
+  bumpPublicCache_();
   return Object.keys(all).length;
 }
 
@@ -1813,12 +1825,32 @@ function handle_(p, method) {
       user.token = p.token; // kept for this request only (pickup check); never stored
     }
     if (route.write) rateLimit_(user.id);
-    return { ok: true, status: 200, data: route.fn(p, user) };
+    var key = method === 'GET' && !route.auth ? publicCacheKey_(p) : '';
+    if (key) {
+      var hit = cacheGetJson_(key);
+      if (hit) return hit;
+    }
+    var out = { ok: true, status: 200, data: route.fn(p, user) };
+    if (key) cachePutJson_(key, out, CONFIG.PUBLIC_RESPONSE_SECONDS);
+    return out;
   } catch (err) {
     if (err && err.httpStatus) return { ok: false, status: err.httpStatus, message: err.message };
     console.error((err && err.stack) || err);
     return { ok: false, status: 500, message: 'Something went wrong. Please try again.' };
   }
+}
+
+/** Public reads that are the same for everyone, cached briefly to skip the sheet. */
+var PUBLIC_CACHED_ = ['events.list', 'events.get', 'leaderboard.get'];
+var PUBLIC_PARAMS_ = ['slug', 'q', 'category', 'status', 'from', 'to', 'scope', 'day', 'page', 'pageSize'];
+
+function publicCacheKey_(p) {
+  if (PUBLIC_CACHED_.indexOf(p.action) === -1) return '';
+  var gen = CacheService.getScriptCache().get('gen') || '0';
+  var key = 'r:' + gen + ':' + p.action + PUBLIC_PARAMS_.map(function (k) {
+    return p[k] === undefined || p[k] === '' ? '' : '&' + k + '=' + String(p[k]);
+  }).join('');
+  return key.length <= 240 ? key : '';
 }
 
 function respond_(obj) {
@@ -3420,6 +3452,7 @@ function apiRegister_(p, user) {
     };
     appendRow_(TABS.REGISTRATIONS, row);
     CacheService.getScriptCache().remove('regcounts');
+    bumpPublicCache_();
     return { alreadyRegistered: false, registration: publicRegistration_(row) };
   });
 
