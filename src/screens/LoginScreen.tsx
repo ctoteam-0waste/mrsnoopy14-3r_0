@@ -170,7 +170,7 @@ function loadAppleJsScript(): Promise<void> {
   return appleJsScriptPromise;
 }
 
-type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'verify_signup_email' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
+type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'verify_signup_email' | 'account_choice' | 'account_choice_confirm' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
 
 // Covers the common emoji Unicode blocks — used to reject emojis in email fields.
 // Two copies: EMOJI_REGEX (no 'g') for .test(), EMOJI_REGEX_GLOBAL for .replace() —
@@ -345,6 +345,8 @@ export function LoginScreen({ navigation, route }: any) {
       signup: 'entry',
       verify_signup_otp: 'signup',
       verify_signup_email: 'signup',
+      account_choice: 'entry',
+      account_choice_confirm: 'account_choice',
       reset_password: 'login',
     };
     const sub = navigation.addListener('beforeRemove', (e: any) => {
@@ -376,6 +378,11 @@ export function LoginScreen({ navigation, route }: any) {
   const otpRefs = useRef<Array<any>>([]);
   const newPasswordRef = useRef<any>(null);
   const confirmPasswordRef = useRef<any>(null);
+  // P-04 2.5 "Is this account yours?": the backend's question after a Google / Apple /
+  // Facebook sign-in whose email belongs to another account it can't join safely.
+  // pendingLink = the user said Yes and is now logging in to that account.
+  const [accountChoice, setAccountChoice] = useState<{ provider: string; maskedEmail?: string; maskedPhone?: string | null; emailMovesToNewAccount?: boolean; choiceToken: string } | null>(null);
+  const [pendingLink, setPendingLink] = useState<{ provider: string; maskedEmail?: string; choiceToken: string } | null>(null);
   const [resetSubStep, setResetSubStep] = useState<'send_otp' | 'choose_channel' | 'verify_otp' | 'new_password'>('send_otp');
   // P-04 (7.5) forgot password: what the user typed, the account's masked verified
   // channels, the chosen channel and where the code went, and messages for each screen.
@@ -517,6 +524,38 @@ export function LoginScreen({ navigation, route }: any) {
     }
   }, [resetSubStep]);
 
+  // P-04 2.5: a social sign-in answered 409 ACCOUNT_CHOICE_NEEDED -> ask "Is this account yours?"
+  const handleAccountChoiceError = (error: any) => {
+    const body = error?.response?.data;
+    if (body?.code !== 'ACCOUNT_CHOICE_NEEDED' || !body?.data?.choiceToken) return false;
+    setPendingLink(null);
+    setAccountChoice(body.data);
+    setStep('account_choice');
+    return true;
+  };
+  const socialName = (p?: string) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p === 'facebook' ? 'Facebook' : 'social');
+
+  // "No, it's not mine" -> confirmed: a separate new account, then into the app.
+  const handleNewAccountInstead = async () => {
+    if (!accountChoice || isLoading) return;
+    setIsLoading(true);
+    try {
+      const referral = referralStatus === 'valid' && referralCode.trim() ? referralCode.trim().toUpperCase() : undefined;
+      await authService.socialNewAccount(accountChoice.choiceToken, referral);
+      trackEvent('sign_up', { method: accountChoice.provider });
+      setAccountChoice(null);
+      reconnect();
+      navigation.replace('App');
+      consumePendingDeepLink(navigation);
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      showAlert('Could not create the account', !e?.response ? 'No internet connection. Please check your network and try again.' : (e?.response?.data?.message || 'Please try again.'));
+      if (code === 'CHOICE_PASS_EXPIRED' || code === 'CHOICE_PASS_INVALID' || code === 'CHOICE_PASS_USED') { setAccountChoice(null); setStep('entry'); }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const finishGoogleLogin = async (idToken: string) => {
     setGoogleLoading(true);
     try {
@@ -532,6 +571,7 @@ export function LoginScreen({ navigation, route }: any) {
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       showAlert('Google sign-in failed', error?.response?.data?.message || 'Please try again.');
     } finally {
       setGoogleLoading(false);
@@ -554,6 +594,7 @@ export function LoginScreen({ navigation, route }: any) {
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       showAlert('Apple sign-in failed', error?.response?.data?.message || 'Please try again.');
     } finally {
       setAppleLoading(false);
@@ -703,6 +744,7 @@ export function LoginScreen({ navigation, route }: any) {
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       const isNetworkError = !error?.response;
       showAlert(
         isNetworkError ? 'No internet connection' : 'Facebook sign-in failed',
@@ -1098,6 +1140,18 @@ export function LoginScreen({ navigation, route }: any) {
     try {
       const res = await authService.login(identifier, password);
       trackEvent('login', { method: 'password' });
+      // P-04 2.5 "Yes, it's mine": this login is the proof; now join the social sign-in.
+      if (pendingLink) {
+        const name = socialName(pendingLink.provider);
+        try {
+          await authService.socialLink(pendingLink.choiceToken);
+          showAlert(`${name} linked`, `You can now sign in to this account with ${name} too.`);
+        } catch (e: any) {
+          showAlert(`Could not link ${name}`, e?.response?.data?.message || 'Please try signing in again.');
+        }
+        setPendingLink(null);
+        setAccountChoice(null);
+      }
       reconnect();
       navigation.replace('App');
       // If they arrived from a protected email/share link while logged out, send
@@ -1309,6 +1363,12 @@ export function LoginScreen({ navigation, route }: any) {
             <Text role="heading" aria-level={1} style={styles.title}>Welcome 👋</Text>
             <Text style={styles.subtitle}>Enter your email or mobile number to get started</Text>
           </View>
+          {pendingLink ? (
+            <View style={styles.linkNote}>
+              <Text style={styles.linkNoteText}>Log in to your existing account ({pendingLink.maskedEmail || 'the one with this email'}) with your mobile number or email and password. {socialName(pendingLink.provider)} will then be linked to it.</Text>
+              <TouchableOpacity onPress={() => setPendingLink(null)}><Text style={styles.linkNoteCancel}>Cancel</Text></TouchableOpacity>
+            </View>
+          ) : null}
           <InputField
             key="entry-email"
             placeholder="Email or mobile number"
@@ -1444,7 +1504,7 @@ export function LoginScreen({ navigation, route }: any) {
         <View style={styles.stepContent}>
           <View>
             <Text role="heading" aria-level={1} style={styles.title}>Welcome back 👋</Text>
-            <Text style={styles.subtitle}>Account found. Enter your password to continue.</Text>
+            <Text style={styles.subtitle}>{pendingLink ? `Enter your password. ${socialName(pendingLink.provider)} will then be linked to this account.` : 'Account found. Enter your password to continue.'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, borderWidth: 1, borderColor: colors.border }}>
               <CheckCircle2 size={16} color={colors.primary} />
               <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700', flex: 1 }}>{identifier}</Text>
@@ -1472,6 +1532,56 @@ export function LoginScreen({ navigation, route }: any) {
                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Forgot password?</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      );
+    }
+
+    // P-04 2.5: "Is this account yours?"
+    if (step === 'account_choice' && accountChoice) {
+      const name = socialName(accountChoice.provider);
+      return (
+        <View style={styles.stepContent}>
+          <View>
+            <Text role="heading" aria-level={1} style={styles.title}>Is this account yours?</Text>
+            <Text style={styles.subtitle}>
+              A KarmaVerse account already uses {accountChoice.maskedEmail || 'this email'}
+              {accountChoice.maskedPhone ? `, with the mobile number ${accountChoice.maskedPhone}` : ''}. Is it yours?
+            </Text>
+          </View>
+          <PrimaryButton onPress={() => { setPendingLink({ provider: accountChoice.provider, maskedEmail: accountChoice.maskedEmail, choiceToken: accountChoice.choiceToken }); setIdentifier(''); setPassword(''); setStep('entry'); }}>
+            <Text style={styles.buttonText}>Yes, it's mine</Text>
+            <ArrowRight size={18} color="#fff" />
+          </PrimaryButton>
+          <Text style={[styles.subtitle, { fontSize: 13 }]}>You'll log in to it with your mobile number or email and password, and {name} will then be linked to it.</Text>
+          <TouchableOpacity style={styles.choiceSecondaryBtn} onPress={() => setStep('account_choice_confirm')} activeOpacity={0.85}>
+            <Text style={styles.choiceSecondaryText}>No, it's not mine</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => { setAccountChoice(null); setStep('entry'); }}>
+            <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // P-04 2.5: second confirmation for "No" (team answer Q8)
+    if (step === 'account_choice_confirm' && accountChoice) {
+      const moves = !!accountChoice.emailMovesToNewAccount;
+      return (
+        <View style={styles.stepContent}>
+          <View>
+            <Text role="heading" aria-level={1} style={styles.title}>Create a new account?</Text>
+            <Text style={styles.subtitle}>
+              {moves
+                ? `The account with ${accountChoice.maskedPhone ? `phone ${accountChoice.maskedPhone}` : `the email ${accountChoice.maskedEmail || ''}`} will lose this email. If that account is yours, go back and choose Yes instead.`
+                : `Your new account will be made without this email, and the existing account keeps it. If that account is yours, go back and choose Yes instead.`}
+            </Text>
+          </View>
+          <PrimaryButton onPress={handleNewAccountInstead} disabled={isLoading} loading={isLoading}>
+            <Text style={styles.buttonText}>Yes, create a new account</Text>
+          </PrimaryButton>
+          <TouchableOpacity style={styles.choiceSecondaryBtn} onPress={() => setStep('account_choice')} disabled={isLoading} activeOpacity={0.85}>
+            <Text style={styles.choiceSecondaryText}>Go back</Text>
+          </TouchableOpacity>
         </View>
       );
     }
@@ -2404,6 +2514,12 @@ const useStyles = makeStyles((c) => ({
   otpBox: { flex: 1, minWidth: 0, maxWidth: 48, height: 56, borderRadius: 14, borderWidth: 2, borderColor: c.border, backgroundColor: c.inputBg, textAlign: 'center', fontSize: 22, fontWeight: '900', color: c.text },
   otpBoxFilled: { borderColor: '#15803d', backgroundColor: c.primarySoft },
   otpResendBtn: { marginTop: 16 },
+  // P-04 2.5 "Is this account yours?"
+  choiceSecondaryBtn: { height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
+  choiceSecondaryText: { color: c.text, fontSize: 15, fontWeight: '800' },
+  linkNote: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: c.border },
+  linkNoteText: { flex: 1, color: c.text, fontSize: 13, lineHeight: 18 },
+  linkNoteCancel: { color: c.textMuted, fontWeight: '800', fontSize: 13 },
   // P-04 (7.5) forgot password channel choice
   channelOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBg },
   channelOptionActive: { borderColor: c.primary },
