@@ -23,8 +23,8 @@ Copy each section into the matching field when you create the opportunity on uns
 **Tags / skills:** Sustainability, Environment, Climate Action, Social Impact, Campus, Awareness
 
 **Registration opens:** 27 Nov 2026
-**Registration closes:** 1 Dec 2026, 11:59 PM IST
-**Challenge runs:** 28 Nov 2026 to 4 Dec 2026
+**Registration closes:** 6 Dec 2026, 11:59 PM IST
+**Challenge runs:** 28 Nov 2026 to 6 Dec 2026 (a new task opens each day from 28 Nov to 4 Dec)
 
 ---
 
@@ -55,7 +55,7 @@ Complete each day, submit your proof on KarmaVerse, collect campaign points and 
 | 7 | 4 Dec | **KarmaVerse Challenge Finale**: your journey starts today | A photo or post link of your own positive action, tagging KarmaVerse | 3 |
 | | | | **Total** | **15** |
 
-Missed a day? It stays open until 4 Dec, 11:59 PM IST. Earlier submissions win ties.
+Missed a day? It stays open until 6 Dec, 11:59 PM IST. Earlier submissions win ties.
 
 ## Rewards and recognition
 
@@ -83,7 +83,7 @@ No. Everything works on karmaverse.earth in your phone's browser. The free accou
 Unstop lists the challenge. Your daily tasks, points, leaderboard rank and certificate are on KarmaVerse.
 
 **Can I join after 28 Nov?**
-Yes, until registration closes on 1 Dec. Missed days stay open until the end.
+Yes, until registration closes on 6 Dec. Missed days stay open until the end.
 
 **When do I get my certificate?**
 After the challenge ends and all submissions are reviewed. Download it from My Events on KarmaVerse.
