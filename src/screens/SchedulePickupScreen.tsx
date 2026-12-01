@@ -459,17 +459,28 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   const cartCalculations = useMemo(() => {
     let totalItems = 0;
     let totalCoins = 0;
-    
+    let pieces = 0;
+    let kg = 0;
+
     Object.entries(cart).forEach(([key, qty]) => {
       const { id, condition } = parseCartKey(key);
       const item = ALL_ITEMS.find(i => i.id === id);
       if (item) {
         totalItems += qty;
+        if (item.unit === 'kg') kg += qty; else pieces += qty;
         totalCoins += rateFor(item, condition) * qty;
       }
     });
 
-    return { totalItems, totalCoins };
+    // Pieces and kilograms are counted apart: 2 pieces plus 3.5 kg is not "5.5 items".
+    const parts = [
+      pieces > 0 ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'}` : '',
+      kg > 0 ? `${Number(kg.toFixed(2))} kg` : '',
+    ].filter(Boolean);
+    const itemsLabel = parts.join(' · ');
+    const itemsPhrase = parts.join(' and ');
+
+    return { totalItems, totalCoins, itemsLabel, itemsPhrase };
   }, [cart]);
 
   // Derived Grid Logic for Step 1
@@ -705,7 +716,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       <View style={styles.successContainer}>
         <CheckCircle2 size={100} color="#16a34a" />
         <Text style={styles.successTitle}>Pickup scheduled!</Text>
-        <Text style={styles.successSub}>Thank you for giving {cartCalculations.totalItems} {cartCalculations.totalItems === 1 ? 'item' : 'items'} a new life.</Text>
+        <Text style={styles.successSub}>Thank you for giving {cartCalculations.itemsPhrase} a new life.</Text>
       </View>
     );
   }
@@ -813,7 +824,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       {cartCalculations.totalItems > 0 && (
         <View style={[styles.floatingCart, { bottom: insets.bottom + 16 }]}>
           <View style={styles.cartInfo}>
-            <Text style={styles.cartItemText}>{cartCalculations.totalItems} {cartCalculations.totalItems === 1 ? 'item' : 'items'} added</Text>
+            <Text style={styles.cartItemText}>{cartCalculations.itemsLabel} added</Text>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
               <Text style={styles.cartRewardText}>Est. Reward: +{(cartCalculations.totalCoins * (isBlackFriday() ? 2 : 1)).toLocaleString('en-IN')}</Text>
               <KarmaCoin size={12} />
@@ -977,7 +988,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
             <Text style={styles.estimateValue}>+{(cartCalculations.totalCoins * (isBlackFriday() ? 2 : 1)).toLocaleString('en-IN')}</Text>
             {isBlackFriday() && <BF2x style={{ marginLeft: 6, alignSelf: 'center' }} />}
           </View>
-          <Text style={styles.estimateNote}>For {cartCalculations.totalItems} {cartCalculations.totalItems === 1 ? 'item' : 'items'}{isBlackFriday() ? `, including the ${isCyberMonday() ? 'Cyber Monday' : 'Black Friday'} 2X bonus` : ''}. Final value credited after verification.</Text>
+          <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{isBlackFriday() ? `, including the ${isCyberMonday() ? 'Cyber Monday' : 'Black Friday'} 2X bonus` : ''}. Final value credited after verification.</Text>
         </View>
         <View style={styles.estimateBigCoin}><KarmaCoin size={60} glow /></View>
       </View>
