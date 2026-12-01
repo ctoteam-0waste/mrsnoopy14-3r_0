@@ -53,7 +53,11 @@ export function UserSocketProvider({ children }: { children: React.ReactNode }) 
     const token = await getToken();
     if (!token) return;
 
-    if (socketRef.current?.connected) return;
+    // Already connected with this same token: nothing to do. With a NEW token (P-04:
+    // after an email or password change the backend logs out the other devices and
+    // gives this one a new token) the socket is rebuilt, so a later reconnect never
+    // uses the old token, which the backend now refuses.
+    if (socketRef.current?.connected && (socketRef.current as any).auth?.token === token) return;
 
     if (socketRef.current) {
       socketRef.current.disconnect();

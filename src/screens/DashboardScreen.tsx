@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Sparkles } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
+import { VerifyEmailBanner } from '../components/shared/VerifyEmailBanner';
 import { NotificationPanel } from '../components/shared/NotificationPanel';
 import NotificationPermissionBanner from '../components/shared/NotificationPermissionBanner';
 import NotificationPrimerModal from '../components/shared/NotificationPrimerModal';
@@ -154,6 +155,8 @@ export function DashboardScreen({ navigation, route }: any) {
   const [userGender, setUserGender] = useState<string | null>(null);
   const [avatarId, setAvatarId] = useState<string | null>(null);
   const [balance, setBalance] = useState(0);
+  // P-04 (7.3): the "Verify your email" banner needs the email and whether it is verified
+  const [emailInfo, setEmailInfo] = useState<{ email?: string; isEmailVerified?: boolean }>({});
   const [streak, setStreak] = useState(0);
   const [quizStreak, setQuizStreak] = useState(0);
   const [isOffline, setIsOffline] = useState(false);
@@ -315,6 +318,7 @@ export function DashboardScreen({ navigation, route }: any) {
           if (profileData.avatarId) setStoredAvatarId(profileData.avatarId);
         }
         setBalance(profileData.karmaCoins || profileData.coins || 0);
+        setEmailInfo({ email: profileData.email, isEmailVerified: profileData.isEmailVerified });
         // Day streak is tracked on-device from app visits (see computeVisitStreak), not the backend.
 
         if (ordersData && Array.isArray(ordersData)) {
@@ -585,6 +589,14 @@ export function DashboardScreen({ navigation, route }: any) {
           </TouchableOpacity>
         </View>
       )}
+
+      {/* P-04 (7.3): only when the profile says the email is not verified */}
+      <VerifyEmailBanner
+        email={emailInfo.email}
+        isEmailVerified={emailInfo.isEmailVerified}
+        onVerified={() => setEmailInfo((e) => ({ ...e, isEmailVerified: true }))}
+        containerStyle={styles.section}
+      />
 
       {/* Schedule pickup CTA (Featured-rewards partner cards removed to match web) */}
       <View

@@ -9,7 +9,9 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields } from '../components/shared/StateCityFields';
-import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check } from 'lucide-react-native';
+import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail, Smartphone } from 'lucide-react-native';
+import { OtpInput } from '../components/shared/OtpInput';
+import { requestSetPasswordOffer, takeSetPasswordOffer, cancelSetPasswordOffer } from '../utils/passwordOffer';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
 import { profileService } from '../services/profile';
@@ -168,7 +170,7 @@ function loadAppleJsScript(): Promise<void> {
   return appleJsScriptPromise;
 }
 
-type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
+type Step = 'entry' | 'checking' | 'login' | 'signup' | 'verify_signup_otp' | 'verify_signup_email' | 'account_choice' | 'account_choice_confirm' | 'welcome_celebration' | 'referral_bonus' | 'demographics' | 'reset_password';
 
 // Covers the common emoji Unicode blocks — used to reject emojis in email fields.
 // Two copies: EMOJI_REGEX (no 'g') for .test(), EMOJI_REGEX_GLOBAL for .replace() —
@@ -342,6 +344,9 @@ export function LoginScreen({ navigation, route }: any) {
       login: 'entry',
       signup: 'entry',
       verify_signup_otp: 'signup',
+      verify_signup_email: 'signup',
+      account_choice: 'entry',
+      account_choice_confirm: 'account_choice',
       reset_password: 'login',
     };
     const sub = navigation.addListener('beforeRemove', (e: any) => {
@@ -373,7 +378,21 @@ export function LoginScreen({ navigation, route }: any) {
   const otpRefs = useRef<Array<any>>([]);
   const newPasswordRef = useRef<any>(null);
   const confirmPasswordRef = useRef<any>(null);
-  const [resetSubStep, setResetSubStep] = useState<'send_otp' | 'verify_otp' | 'new_password'>('send_otp');
+  // P-04 2.5 "Is this account yours?": the backend's question after a Google / Apple /
+  // Facebook sign-in whose email belongs to another account it can't join safely.
+  // pendingLink = the user said Yes and is now logging in to that account.
+  const [accountChoice, setAccountChoice] = useState<{ provider: string; maskedEmail?: string; maskedPhone?: string | null; emailMovesToNewAccount?: boolean; choiceToken: string } | null>(null);
+  const [pendingLink, setPendingLink] = useState<{ provider: string; maskedEmail?: string; choiceToken: string } | null>(null);
+  const [resetSubStep, setResetSubStep] = useState<'send_otp' | 'choose_channel' | 'verify_otp' | 'new_password'>('send_otp');
+  // P-04 (7.5) forgot password: what the user typed, the account's masked verified
+  // channels, the chosen channel and where the code went, and messages for each screen.
+  const [resetId, setResetId] = useState<{ email?: string; phone?: string }>({});
+  const [resetOptions, setResetOptions] = useState<{ channels: { type: 'email' | 'sms'; masked: string }[]; hasPassword?: boolean; socialLogins?: string[] } | null>(null);
+  const [resetChannel, setResetChannel] = useState<'email' | 'sms'>('email');
+  const [resetSentTo, setResetSentTo] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetNote, setResetNote] = useState('');
+  const [resetOther, setResetOther] = useState<{ type: 'email' | 'sms'; masked: string } | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -392,6 +411,18 @@ export function LoginScreen({ navigation, route }: any) {
   const [otpToken, setOtpToken] = useState('');
   // Resend countdown timer (seconds), driven by server retryAfter
   const [resendTimer, setResendTimer] = useState(0);
+  // P-04 sign-up email step. The SMS pass is kept in memory only (valid 10 min)
+  // while the user types the email code; nothing is saved until both are right.
+  const [signupOtpToken, setSignupOtpToken] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeError, setEmailCodeError] = useState('');
+  // Neutral note (not an error), e.g. "a code was already sent to this address"
+  const [emailCodeNote, setEmailCodeNote] = useState('');
+  const [emailCodeSending, setEmailCodeSending] = useState(false);
+  // Seconds until another email code may be asked for (the 90 s wait, or a limit's wait)
+  const [emailResendTimer, setEmailResendTimer] = useState(0);
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [emailDraft, setEmailDraft] = useState('');
   // Phone used in forgot password flow
   const [forgotPhone, setForgotPhone] = useState('');
   // Welcome Celebration scratch card — has the user revealed their signup bonus yet
@@ -454,6 +485,13 @@ export function LoginScreen({ navigation, route }: any) {
     return () => clearTimeout(t);
   }, [resendTimer]);
 
+  // Email code resend countdown (P-04 sign-up)
+  React.useEffect(() => {
+    if (emailResendTimer <= 0) return;
+    const t = setTimeout(() => setEmailResendTimer(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [emailResendTimer]);
+
   // Debounced referral code validation (500ms)
   React.useEffect(() => {
     if (referralTimerRef.current) clearTimeout(referralTimerRef.current);
@@ -486,6 +524,38 @@ export function LoginScreen({ navigation, route }: any) {
     }
   }, [resetSubStep]);
 
+  // P-04 2.5: a social sign-in answered 409 ACCOUNT_CHOICE_NEEDED -> ask "Is this account yours?"
+  const handleAccountChoiceError = (error: any) => {
+    const body = error?.response?.data;
+    if (body?.code !== 'ACCOUNT_CHOICE_NEEDED' || !body?.data?.choiceToken) return false;
+    setPendingLink(null);
+    setAccountChoice(body.data);
+    setStep('account_choice');
+    return true;
+  };
+  const socialName = (p?: string) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p === 'facebook' ? 'Facebook' : 'social');
+
+  // "No, it's not mine" -> confirmed: a separate new account, then into the app.
+  const handleNewAccountInstead = async () => {
+    if (!accountChoice || isLoading) return;
+    setIsLoading(true);
+    try {
+      const referral = referralStatus === 'valid' && referralCode.trim() ? referralCode.trim().toUpperCase() : undefined;
+      await authService.socialNewAccount(accountChoice.choiceToken, referral);
+      trackEvent('sign_up', { method: accountChoice.provider });
+      setAccountChoice(null);
+      reconnect();
+      navigation.replace('App');
+      consumePendingDeepLink(navigation);
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      showAlert('Could not create the account', !e?.response ? 'No internet connection. Please check your network and try again.' : (e?.response?.data?.message || 'Please try again.'));
+      if (code === 'CHOICE_PASS_EXPIRED' || code === 'CHOICE_PASS_INVALID' || code === 'CHOICE_PASS_USED') { setAccountChoice(null); setStep('entry'); }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const finishGoogleLogin = async (idToken: string) => {
     setGoogleLoading(true);
     try {
@@ -496,9 +566,12 @@ export function LoginScreen({ navigation, route }: any) {
       // If they arrived from a protected email/share link while logged out, send
       // them on to it now (e.g. the specific booking's tracking page).
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       showAlert('Google sign-in failed', error?.response?.data?.message || 'Please try again.');
     } finally {
       setGoogleLoading(false);
@@ -516,9 +589,12 @@ export function LoginScreen({ navigation, route }: any) {
       reconnect();
       navigation.replace('App');
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       showAlert('Apple sign-in failed', error?.response?.data?.message || 'Please try again.');
     } finally {
       setAppleLoading(false);
@@ -663,9 +739,12 @@ export function LoginScreen({ navigation, route }: any) {
       // If they arrived from a protected email/share link while logged out, send
       // them on to it now (e.g. the specific booking's tracking page).
       consumePendingDeepLink(navigation);
+      // P-04 (7.6): came from Forgot password -> offer "Set a password" now
+      if (takeSetPasswordOffer()) navigation.navigate('Profile', { offerSetPassword: true });
       welcomeBackIfReactivated(res);
     } catch (error: any) {
       if (handleAccountStateError(error)) return;
+      if (handleAccountChoiceError(error)) return;
       const isNetworkError = !error?.response;
       showAlert(
         isNetworkError ? 'No internet connection' : 'Facebook sign-in failed',
@@ -849,6 +928,50 @@ export function LoginScreen({ navigation, route }: any) {
     }
   };
 
+  // P-04: "1:30" style wait for the email code countdown; long limit waits read in minutes/hours.
+  const formatWait = (s: number) => {
+    if (s < 60) return `${s}s`;
+    if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const h = Math.floor(s / 3600);
+    const m = Math.ceil((s % 3600) / 60);
+    return m ? `${h} h ${m} min` : `${h} h`;
+  };
+
+  // P-04: send (or resend) the sign-up email code. Every limit error carries
+  // data.retryAfter, which drives the countdown; the server's message is shown as is.
+  const sendSignupEmailCode = async (address: string) => {
+    setEmailCodeSending(true);
+    setEmailCodeError('');
+    setEmailCodeNote('');
+    try {
+      const res = await authService.sendEmailCode(address);
+      const d = res?.data ?? res;
+      setEmailCode('');
+      setEmailResendTimer(Number(d?.retryAfter) || 90);
+      return true;
+    } catch (error: any) {
+      const body = error?.response?.data;
+      const wait = Number(body?.data?.retryAfter);
+      if (wait > 0) setEmailResendTimer(wait);
+      // The 90 s wait means a code was already sent to this address in the last
+      // 90 s and still works (codes last 10 min), so this is not an error.
+      if (body?.code === 'EMAIL_CODE_LIMIT' && body?.data?.limit === 'cooldown') {
+        setEmailCodeNote('We already sent a code to this address a moment ago. Please use that code.');
+        return true;
+      }
+      setEmailCodeError(
+        !error?.response
+          ? 'No internet connection. Please check your network and try again.'
+          : (body?.message || 'Could not send the code. Please try again.'),
+      );
+      return false;
+    } finally {
+      setEmailCodeSending(false);
+    }
+  };
+
+  // Step 1 of 2: the SMS code. A right code gives the "phone verified" pass, kept in
+  // memory, and moves on to the email code (P-04); the account is made after that.
   const handleVerifySignupOtp = async () => {
     const otp = signupOtp.join('');
     if (otp.length < 6) return;
@@ -857,18 +980,14 @@ export function LoginScreen({ navigation, route }: any) {
       const verifyRes = await authService.verifyOtp(phone.trim(), otp, 'registration');
       const token = verifyRes?.data?.otpToken;
       if (!token) throw new Error('OTP verification failed — no token received.');
-      await authService.register({
-        name, email, phone: phone.trim(), password, otpToken: token,
-        ...(referralStatus === 'valid' && referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
-      });
-      // The automatic login below is part of sign-up, so it deliberately sends no login event.
-      trackEvent('sign_up', { method: 'phone_otp' });
-      try {
-        await authService.login(email, password);
-        setStep('welcome_celebration');
-      } catch (_) {
-        showAlert('Account created!', 'Your account was created. Please log in.', [{ text: 'Login', onPress: () => setStep('login') }]);
-      }
+      setSignupOtpToken(token);
+      setEmailCode('');
+      setEmailCodeError('');
+      setEditingEmail(false);
+      setStep('verify_signup_email');
+      // A code already sent to this address in the last 90 s is not sent again;
+      // the backend's answer then just sets the countdown.
+      await sendSignupEmailCode(email.trim());
     } catch (error: any) {
       const msg = error?.response?.data?.message || error?.message;
       // 429 = too many attempts, send back to phone entry
@@ -881,6 +1000,93 @@ export function LoginScreen({ navigation, route }: any) {
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Step 2 of 2 (P-04): the email code gives the "email verified" pass; then the
+  // account is created with both passes, and the user is logged in as before.
+  const handleVerifySignupEmail = async () => {
+    if (emailCode.length < 6 || isLoading) return;
+    setIsLoading(true);
+    setEmailCodeError('');
+    let emailToken = '';
+    try {
+      const res = await authService.verifyEmailCode(email.trim(), emailCode);
+      emailToken = (res?.data ?? res)?.emailToken;
+      if (!emailToken) throw new Error('Email verification failed — no pass received.');
+    } catch (error: any) {
+      const body = error?.response?.data;
+      if (body?.code === 'OTP_TOO_MANY_ATTEMPTS') {
+        // This code can no longer be used; a new one is needed.
+        setEmailCode('');
+        setEmailResendTimer(0);
+      }
+      setEmailCodeError(
+        !error?.response
+          ? 'No internet connection. Please check your network and try again.'
+          : (body?.message || 'Wrong or expired code. Please try again.'),
+      );
+      setIsLoading(false);
+      return;
+    }
+    try {
+      await authService.register({
+        name, email: email.trim(), phone: phone.trim(), password, otpToken: signupOtpToken, emailToken,
+        ...(referralStatus === 'valid' && referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {}),
+      });
+    } catch (error: any) {
+      const body = error?.response?.data;
+      const code = String(body?.code || '');
+      if (code.startsWith('EMAIL_TOKEN') || code === 'EMAIL_VERIFICATION_REQUIRED') {
+        // The email pass was refused (expired, already used, or for another address):
+        // stay here and ask for a new code.
+        setEmailCode('');
+        setEmailResendTimer(0);
+        setEmailCodeError(body?.message || 'Please verify your email again: ask for a new code.');
+      } else {
+        // Anything else (e.g. the SMS pass ran out): start again from the form.
+        setSignupOtpToken('');
+        setSignupOtp(['', '', '', '', '', '']);
+        setStep('signup');
+        setSignupErrors({
+          general: !error?.response
+            ? 'No internet connection. Please check your network and try again.'
+            : (body?.message || 'Could not create your account. Please try again.'),
+        });
+      }
+      setIsLoading(false);
+      return;
+    }
+    setSignupOtpToken('');
+    // The automatic login below is part of sign-up, so it deliberately sends no login event.
+    trackEvent('sign_up', { method: 'phone_otp' });
+    try {
+      await authService.login(email.trim(), password);
+      setStep('welcome_celebration');
+    } catch (_) {
+      showAlert('Account created!', 'Your account was created. Please log in.', [{ text: 'Login', onPress: () => setStep('login') }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // P-04: a mistyped email can be corrected on the code screen; the code goes to the
+  // new address straight away (the 90 s wait is per address).
+  const handleChangeSignupEmail = async () => {
+    const next = emailDraft.trim();
+    if (EMOJI_REGEX.test(next) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setEmailCodeError('Please enter a valid email address.');
+      return;
+    }
+    if (next.toLowerCase() === email.trim().toLowerCase()) {
+      setEditingEmail(false);
+      setEmailCodeError('');
+      return;
+    }
+    const sent = await sendSignupEmailCode(next);
+    if (sent) {
+      setEmail(next);
+      setEditingEmail(false);
     }
   };
 
@@ -929,10 +1135,23 @@ export function LoginScreen({ navigation, route }: any) {
 
   const handleLoginSubmit = async () => {
     if (!password) return;
+    cancelSetPasswordOffer(); // P-04 (7.6): the offer is only for a social sign-in
     setIsLoading(true);
     try {
       const res = await authService.login(identifier, password);
       trackEvent('login', { method: 'password' });
+      // P-04 2.5 "Yes, it's mine": this login is the proof; now join the social sign-in.
+      if (pendingLink) {
+        const name = socialName(pendingLink.provider);
+        try {
+          await authService.socialLink(pendingLink.choiceToken);
+          showAlert(`${name} linked`, `You can now sign in to this account with ${name} too.`);
+        } catch (e: any) {
+          showAlert(`Could not link ${name}`, e?.response?.data?.message || 'Please try signing in again.');
+        }
+        setPendingLink(null);
+        setAccountChoice(null);
+      }
       reconnect();
       navigation.replace('App');
       // If they arrived from a protected email/share link while logged out, send
@@ -1000,6 +1219,96 @@ export function LoginScreen({ navigation, route }: any) {
     }
   };
 
+  // ---------- P-04 (7.5) forgot password ----------
+  const resetMessage = (e: any, fallback: string) =>
+    !e?.response ? 'No internet connection. Please check your network and try again.' : (e?.response?.data?.message || fallback);
+  const channelLabel = (c: { type: 'email' | 'sms'; masked: string }) => (c.type === 'email' ? `Email to ${c.masked}` : `SMS to ${c.masked}`);
+  const providerName = (p?: string) => (p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p === 'facebook' ? 'Facebook' : 'social');
+
+  // Step 1: what the user typed -> which verified channels the account has.
+  const handleResetLookup = async () => {
+    const raw = forgotPhone.trim();
+    const isEmail = raw.includes('@');
+    if (isEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) : !/^[6-9]\d{9}$/.test(raw)) {
+      setResetError(isEmail ? 'Please enter a valid email address.' : 'Please enter a valid 10-digit mobile number, or your email.');
+      return;
+    }
+    const id = isEmail ? { email: raw.toLowerCase() } : { phone: raw };
+    setIsLoading(true); setResetError(''); setResetNote(''); setResetOther(null);
+    try {
+      const res = await authService.forgotPasswordOptions(id);
+      const opts = res?.data ?? res;
+      setResetId(id);
+      setResetOptions({ channels: opts?.channels || [], hasPassword: opts?.hasPassword, socialLogins: opts?.socialLogins || [] });
+      setResetSubStep('choose_channel');
+      // One verified channel: no choice to make, the code goes there at once.
+      if ((opts?.channels || []).length === 1) await sendResetCodeTo(opts.channels[0].type, id);
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      setResetError(code === 'NO_ACCOUNT'
+        ? (isEmail ? 'No account found with this email. Please check it or sign up.' : 'No account found with this mobile number. Please check it or sign up.')
+        : resetMessage(e, 'Something went wrong. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 2: a code to the chosen channel. Limit answers name the other channel
+  // (USE_OTHER_CHANNEL) or give the exact wait (CHANNEL_LIMIT).
+  const sendResetCodeTo = async (channel: 'email' | 'sms', id = resetId) => {
+    setIsLoading(true); setResetError(''); setResetNote(''); setResetOther(null);
+    setResetChannel(channel);
+    try {
+      const res = await authService.sendResetCode(id, channel);
+      const d = res?.data ?? res;
+      setResetSentTo(d?.sentTo || '');
+      setResendTimer(Number(d?.retryAfter) || (channel === 'email' ? 90 : 60));
+      setOtpValue('');
+      setResetSubStep('verify_otp');
+    } catch (e: any) {
+      const body = e?.response?.data;
+      const wait = Number(body?.data?.retryAfter);
+      if (body?.code === 'EMAIL_CODE_LIMIT' && body?.data?.limit === 'cooldown') {
+        // A code went to this email less than 90 s ago and still works.
+        if (wait > 0) setResendTimer(wait);
+        setResetSentTo(resetOptions?.channels.find((c) => c.type === channel)?.masked || '');
+        setOtpValue('');
+        setResetSubStep('verify_otp');
+        setResetNote('We already sent a code a moment ago. Please use that code.');
+        return;
+      }
+      if (body?.code === 'USE_SOCIAL_SIGN_IN') {
+        setResetOptions({ channels: [], hasPassword: false, socialLogins: [body?.data?.provider].filter(Boolean) });
+      }
+      if (body?.code === 'USE_OTHER_CHANNEL' && body?.data?.otherChannel) setResetOther(body.data.otherChannel);
+      setResetSubStep('choose_channel');
+      setResetError(resetMessage(e, 'Could not send the code. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 3: the code -> a one-time reset pass.
+  const handleResetVerify = async () => {
+    if (otpValue.length < 6 || isLoading) return;
+    setIsLoading(true); setResetError(''); setResetNote('');
+    try {
+      const res = await authService.verifyResetCode(resetId, otpValue, resetChannel);
+      const token = (res?.data ?? res)?.resetToken;
+      if (!token) throw new Error('Verification failed.');
+      setOtpToken(token);
+      setNewPassword(''); setConfirmPassword('');
+      setResetSubStep('new_password');
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      if (code === 'OTP_TOO_MANY_ATTEMPTS') { setOtpValue(''); setResendTimer(0); }
+      setResetError(resetMessage(e, 'Wrong or expired code. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 4: the new password. The backend logs out every device afterwards.
   const handleResetPassword = async () => {
     if (!newPassword || newPassword.length < 6) {
       showAlert('Invalid password', 'Password must be at least 6 characters.');
@@ -1010,34 +1319,36 @@ export function LoginScreen({ navigation, route }: any) {
       return;
     }
     if (!otpToken) {
-      showAlert('Session expired', 'OTP session expired. Please start again.');
-      setResetSubStep('send_otp');
+      setResetSubStep('choose_channel');
+      setResetError('This took too long. Please ask for a new code.');
       return;
     }
     setIsLoading(true);
     try {
-      await authService.resetPassword(forgotPhone.trim(), newPassword, otpToken);
+      await authService.resetPasswordWithPass(resetId, newPassword, otpToken);
       setOtpToken('');
       setPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setForgotPhone('');
-      showAlert('Password reset!', 'Your password has been reset successfully. Please log in.');
+      setResetSubStep('send_otp');
+      showAlert('Password reset!', 'Your password has been changed. For your safety, other devices have been logged out. Please log in with your new password.');
       setStep('login');
-    } catch (error: any) {
-      const msg = error?.response?.data?.message || 'Failed to reset password.';
-      // expired/invalid token — restart flow
-      if (error?.response?.status === 400 && msg.toLowerCase().includes('expired')) {
+    } catch (e: any) {
+      const code = e?.response?.data?.code;
+      if (code === 'RESET_TOKEN_EXPIRED' || code === 'RESET_TOKEN_INVALID' || code === 'RESET_TOKEN_USED') {
+        // The pass can't be used any more: ask for a new code.
         setOtpToken('');
-        setResetSubStep('send_otp');
-        showAlert('Session expired', 'OTP expired. Please request a new one.');
+        setResetSubStep('choose_channel');
+        setResetError(resetMessage(e, 'Please ask for a new code.'));
       } else {
-        showAlert('Reset failed', msg);
+        showAlert('Reset failed', resetMessage(e, 'Failed to reset password.'));
       }
     } finally {
       setIsLoading(false);
     }
   };
+  // ---------- end of forgot password ----------
 
   const renderStep = () => {
     if (step === 'entry') {
@@ -1052,6 +1363,12 @@ export function LoginScreen({ navigation, route }: any) {
             <Text role="heading" aria-level={1} style={styles.title}>Welcome 👋</Text>
             <Text style={styles.subtitle}>Enter your email or mobile number to get started</Text>
           </View>
+          {pendingLink ? (
+            <View style={styles.linkNote}>
+              <Text style={styles.linkNoteText}>Log in to your existing account ({pendingLink.maskedEmail || 'the one with this email'}) with your mobile number or email and password. {socialName(pendingLink.provider)} will then be linked to it.</Text>
+              <TouchableOpacity onPress={() => setPendingLink(null)}><Text style={styles.linkNoteCancel}>Cancel</Text></TouchableOpacity>
+            </View>
+          ) : null}
           <InputField
             key="entry-email"
             placeholder="Email or mobile number"
@@ -1187,7 +1504,7 @@ export function LoginScreen({ navigation, route }: any) {
         <View style={styles.stepContent}>
           <View>
             <Text role="heading" aria-level={1} style={styles.title}>Welcome back 👋</Text>
-            <Text style={styles.subtitle}>Account found. Enter your password to continue.</Text>
+            <Text style={styles.subtitle}>{pendingLink ? `Enter your password. ${socialName(pendingLink.provider)} will then be linked to this account.` : 'Account found. Enter your password to continue.'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, borderWidth: 1, borderColor: colors.border }}>
               <CheckCircle2 size={16} color={colors.primary} />
               <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700', flex: 1 }}>{identifier}</Text>
@@ -1211,10 +1528,60 @@ export function LoginScreen({ navigation, route }: any) {
             <TouchableOpacity onPress={() => { setStep('entry'); setIdentifier(''); }}>
                <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Change account</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = linkedPhone || (/^[6-9]\d{9}$/.test(id) ? id : (id.includes('@') ? id : '')); setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setStep('reset_password'); }}>
+            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = /^[6-9]\d{9}$/.test(id) || id.includes('@') ? id : linkedPhone; setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setResetError(''); setResetNote(''); setStep('reset_password'); }}>
                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Forgot password?</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      );
+    }
+
+    // P-04 2.5: "Is this account yours?"
+    if (step === 'account_choice' && accountChoice) {
+      const name = socialName(accountChoice.provider);
+      return (
+        <View style={styles.stepContent}>
+          <View>
+            <Text role="heading" aria-level={1} style={styles.title}>Is this account yours?</Text>
+            <Text style={styles.subtitle}>
+              A KarmaVerse account already uses {accountChoice.maskedEmail || 'this email'}
+              {accountChoice.maskedPhone ? `, with the mobile number ${accountChoice.maskedPhone}` : ''}. Is it yours?
+            </Text>
+          </View>
+          <PrimaryButton onPress={() => { setPendingLink({ provider: accountChoice.provider, maskedEmail: accountChoice.maskedEmail, choiceToken: accountChoice.choiceToken }); setIdentifier(''); setPassword(''); setStep('entry'); }}>
+            <Text style={styles.buttonText}>Yes, it's mine</Text>
+            <ArrowRight size={18} color="#fff" />
+          </PrimaryButton>
+          <Text style={[styles.subtitle, { fontSize: 13 }]}>You'll log in to it with your mobile number or email and password, and {name} will then be linked to it.</Text>
+          <TouchableOpacity style={styles.choiceSecondaryBtn} onPress={() => setStep('account_choice_confirm')} activeOpacity={0.85}>
+            <Text style={styles.choiceSecondaryText}>No, it's not mine</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => { setAccountChoice(null); setStep('entry'); }}>
+            <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // P-04 2.5: second confirmation for "No" (team answer Q8)
+    if (step === 'account_choice_confirm' && accountChoice) {
+      const moves = !!accountChoice.emailMovesToNewAccount;
+      return (
+        <View style={styles.stepContent}>
+          <View>
+            <Text role="heading" aria-level={1} style={styles.title}>Create a new account?</Text>
+            <Text style={styles.subtitle}>
+              {moves
+                ? `The account with ${accountChoice.maskedPhone ? `phone ${accountChoice.maskedPhone}` : `the email ${accountChoice.maskedEmail || ''}`} will lose this email. If that account is yours, go back and choose Yes instead.`
+                : `Your new account will be made without this email, and the existing account keeps it. If that account is yours, go back and choose Yes instead.`}
+            </Text>
+          </View>
+          <PrimaryButton onPress={handleNewAccountInstead} disabled={isLoading} loading={isLoading}>
+            <Text style={styles.buttonText}>Yes, create a new account</Text>
+          </PrimaryButton>
+          <TouchableOpacity style={styles.choiceSecondaryBtn} onPress={() => setStep('account_choice')} disabled={isLoading} activeOpacity={0.85}>
+            <Text style={styles.choiceSecondaryText}>Go back</Text>
+          </TouchableOpacity>
         </View>
       );
     }
@@ -1226,57 +1593,22 @@ export function LoginScreen({ navigation, route }: any) {
           <View style={styles.stepContent}>
             <View>
               <Text role="heading" aria-level={1} style={styles.title}>Forgot password 🔐</Text>
-              <Text style={styles.subtitle}>Enter your registered mobile number or email</Text>
+              <Text style={styles.subtitle}>Enter the email or mobile number of your account</Text>
             </View>
             <InputField
-              placeholder="Mobile number or email"
+              placeholder="Email or mobile number"
               value={forgotPhone}
-              onChange={(v: string) => setForgotPhone(v.replace(/\s/g, ''))}
+              onChange={(v: string) => { setForgotPhone(v.replace(/\s/g, '')); setResetError(''); }}
               keyboardType="email-address"
               maxLength={254}
               icon={<User size={18} color={colors.textFaint} />}
               autoComplete="username"
               guardAutofill
+              onSubmitEditing={handleResetLookup}
             />
-            <PrimaryButton onPress={async () => {
-              const raw = forgotPhone.trim();
-              const isEmail = raw.includes('@');
-              if (isEmail) {
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
-                  showAlert('Invalid email', 'Please enter a valid email address.');
-                  return;
-                }
-              } else if (!/^[6-9]\d{9}$/.test(raw)) {
-                showAlert('Invalid mobile number', 'Please enter a valid Indian mobile number (must start with 6, 7, 8 or 9), or use your email.');
-                return;
-              }
-              setIsLoading(true);
-              try {
-                const res = await authService.sendForgotOtp(isEmail ? { email: raw } : { phone: raw });
-                // The backend echoes/resolves the phone the OTP was sent to — this
-                // becomes the canonical phone for verify-otp and reset-password.
-                const resolvedPhone = res?.data?.phone || res?.phone || (isEmail ? '' : raw);
-                if (!resolvedPhone) throw new Error('Could not resolve the phone number for this account.');
-                setForgotPhone(resolvedPhone);
-                setResendTimer(res?.data?.retryAfter || res?.retryAfter || 60);
-                setOtpValue('');
-                setResetSubStep('verify_otp');
-              } catch (error: any) {
-                const status = error?.response?.status;
-                const d = error?.response?.data;
-                const msg = d?.message || d?.error || d?.msg || (typeof d === 'string' ? d : null);
-                if (status === 404) {
-                  showAlert('No account found', 'No account found with this email. Please check the address or sign up.');
-                } else if (status === 400 && /no phone number is linked/i.test(msg || '')) {
-                  showAlert('No phone number linked', 'This account has no phone number on file. Please add and verify a phone number from your profile first, or contact support.');
-                } else {
-                  showAlert('Could not send OTP', msg || 'Please try again.');
-                }
-              } finally {
-                setIsLoading(false);
-              }
-            }} disabled={!forgotPhone.trim()} loading={isLoading}>
-              <Text style={styles.buttonText}>Send OTP</Text>
+            {resetError ? <Text style={[styles.fieldError, { marginTop: -8 }]}>{resetError}</Text> : null}
+            <PrimaryButton onPress={handleResetLookup} disabled={!forgotPhone.trim() || isLoading} loading={isLoading}>
+              <Text style={styles.buttonText}>Continue</Text>
               <ArrowRight size={18} color="#fff" />
             </PrimaryButton>
             <TouchableOpacity style={{ alignItems: 'center', marginTop: 10 }} onPress={() => setStep('login')}>
@@ -1286,82 +1618,108 @@ export function LoginScreen({ navigation, route }: any) {
         );
       }
 
-      // â”€â”€ Sub-step 2: Verify OTP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-      if (resetSubStep === 'verify_otp') {
+      // P-04 (7.5) Sub-step 2: choose where the code goes (masked verified channels)
+      if (resetSubStep === 'choose_channel') {
+        const channels = resetOptions?.channels || [];
+        const social = !resetOptions?.hasPassword ? (resetOptions?.socialLogins || [])[0] : undefined;
         return (
           <View style={styles.stepContent}>
-            <View>
-              <Text role="heading" aria-level={1} style={styles.title}>Enter OTP 📩</Text>
-              <Text style={styles.subtitle}>OTP sent to +91 {forgotPhone}</Text>
-            </View>
-            <InputField
-              placeholder="Enter 6-digit OTP"
-              value={otpValue}
-              onChange={(v: string) => {
-                const clean = v.replace(/[^0-9]/g, '');
-                setOtpValue(clean);
-              }}
-              keyboardType="number-pad"
-              maxLength={6}
-              icon={<CheckCircle2 size={18} color={colors.textFaint} />}
-              autoFocus
-            />
-            <PrimaryButton onPress={async () => {
-              if (otpValue.length < 6) return;
-              setIsLoading(true);
-              try {
-                const res = await authService.verifyOtp(forgotPhone.trim(), otpValue, 'forgot-password');
-                const token = res?.data?.otpToken;
-                if (!token) throw new Error('Verification failed.');
-                setOtpToken(token);
-                setResetSubStep('new_password');
-              } catch (error: any) {
-                const msg = error?.response?.data?.message || error?.message;
-                if (error?.response?.status === 429) {
-                  // Max attempts hit — force back to phone entry
-                  setOtpToken('');
-                  setOtpValue('');
-                  setResetSubStep('send_otp');
-                  showAlert('Too many attempts', msg || 'Please request a new OTP.');
-                } else {
-                  showAlert('Verification failed', msg || 'Invalid or expired OTP.');
-                }
-              } finally {
-                setIsLoading(false);
-              }
-            }} disabled={otpValue.length < 6} loading={isLoading}>
-              <Text style={styles.buttonText}>Verify OTP</Text>
-              <ArrowRight size={18} color="#fff" />
-            </PrimaryButton>
-            <TouchableOpacity
-              style={{ alignItems: 'center', marginTop: 10 }}
-              disabled={resendTimer > 0}
-              onPress={async () => {
-                if (resendTimer > 0) return;
-                setIsLoading(true);
-                try {
-                  const res = await authService.sendOtp(forgotPhone.trim(), 'forgot-password');
-                  setResendTimer(res?.data?.retryAfter || 60);
-                  setOtpValue('');
-                } catch (error: any) {
-                  showAlert('Could not resend', error?.response?.data?.message || 'Please try again.');
-                } finally {
-                  setIsLoading(false);
-                }
-              }}
-            >
-              <Text style={{ color: resendTimer > 0 ? colors.textFaint : colors.primary, fontWeight: 'bold' }}>
-                {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : 'Resend OTP'}
-              </Text>
+            {channels.length > 0 ? (
+              <>
+                <View>
+                  <Text role="heading" aria-level={1} style={styles.title}>Where should we send the code?</Text>
+                  <Text style={styles.subtitle}>Pick one. The code is valid for 10 minutes.</Text>
+                </View>
+                {channels.map((c) => (
+                  <TouchableOpacity
+                    key={c.type}
+                    style={[styles.channelOption, resetChannel === c.type && styles.channelOptionActive]}
+                    onPress={() => sendResetCodeTo(c.type)}
+                    disabled={isLoading}
+                    activeOpacity={0.85}
+                  >
+                    {c.type === 'email' ? <Mail size={20} color={colors.primary} /> : <Smartphone size={20} color={colors.primary} />}
+                    <Text style={styles.channelOptionText}>{channelLabel(c)}</Text>
+                    {isLoading && resetChannel === c.type ? <ActivityIndicator color={colors.primary} /> : <ArrowRight size={18} color={colors.textFaint} />}
+                  </TouchableOpacity>
+                ))}
+              </>
+            ) : social ? (
+              <View>
+                <Text role="heading" aria-level={1} style={styles.title}>This account uses {providerName(social)} sign-in</Text>
+                <Text style={styles.subtitle}>It has no password. Please sign in with {providerName(social)}. After that, you can set a password in your profile.</Text>
+              </View>
+            ) : (
+              <View>
+                <Text role="heading" aria-level={1} style={styles.title}>We can't send a code</Text>
+                <Text style={styles.subtitle}>This account has no verified email or mobile number. Please contact support.</Text>
+              </View>
+            )}
+
+            {resetError ? <Text style={[styles.fieldError, { marginTop: 0 }]}>{resetError}</Text> : null}
+            {resetOther ? (
+              <PrimaryButton onPress={() => sendResetCodeTo(resetOther.type)} disabled={isLoading} loading={isLoading}>
+                <Text style={styles.buttonText}>Use {resetOther.type === 'email' ? 'email' : 'SMS'} instead</Text>
+                <ArrowRight size={18} color="#fff" />
+              </PrimaryButton>
+            ) : null}
+            {social && channels.length === 0 ? (
+              <PrimaryButton onPress={() => { requestSetPasswordOffer(); setIdentifier(''); setStep('entry'); }}>
+                <Text style={styles.buttonText}>Sign in with {providerName(social)}</Text>
+                <ArrowRight size={18} color="#fff" />
+              </PrimaryButton>
+            ) : null}
+
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 10 }} onPress={() => { setResetError(''); setResetSubStep('send_otp'); }}>
+              <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Use a different email or number</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={{ alignItems: 'center', marginTop: 8 }} onPress={() => { setResetSubStep('send_otp'); setOtpValue(''); }}>
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => setStep('login')}>
               <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Back to login</Text>
             </TouchableOpacity>
           </View>
         );
       }
 
-      // â”€â”€ Sub-step 3: New Password â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // Sub-step 3: the code
+      if (resetSubStep === 'verify_otp') {
+        const twoChannels = (resetOptions?.channels || []).length > 1;
+        return (
+          <View style={styles.stepContent}>
+            <View>
+              <Text role="heading" aria-level={1} style={styles.title}>Enter the code 📩</Text>
+              <Text style={styles.subtitle}>
+                We sent a 6-digit code {resetChannel === 'email' ? 'by email to ' : 'by SMS to '}{resetSentTo}.{resetChannel === 'email' ? " Can't find it? Check your spam folder." : ''}
+              </Text>
+            </View>
+            <OtpInput value={otpValue} onChange={(v) => { setOtpValue(v); setResetError(''); }} disabled={isLoading} />
+            {resetError ? <Text style={[styles.fieldError, { marginTop: 0, textAlign: 'center' }]}>{resetError}</Text>
+              : resetNote ? <Text style={[styles.subtitle, { textAlign: 'center', fontSize: 13 }]}>{resetNote}</Text> : null}
+            <PrimaryButton onPress={handleResetVerify} disabled={otpValue.length < 6 || isLoading} loading={isLoading}>
+              <Text style={styles.buttonText}>Continue</Text>
+              <ArrowRight size={18} color="#fff" />
+            </PrimaryButton>
+            <TouchableOpacity
+              style={{ alignItems: 'center', marginTop: 10 }}
+              disabled={resendTimer > 0 || isLoading}
+              onPress={() => { if (resendTimer <= 0) sendResetCodeTo(resetChannel); }}
+            >
+              <Text style={{ color: resendTimer > 0 ? colors.textFaint : colors.primary, fontWeight: 'bold' }}>
+                {resendTimer > 0 ? `Resend code in ${formatWait(resendTimer)}` : "Didn't receive it? Resend code"}
+              </Text>
+            </TouchableOpacity>
+            {twoChannels ? (
+              <TouchableOpacity style={{ alignItems: 'center', marginTop: 4 }} onPress={() => { setResetError(''); setResetNote(''); setResetSubStep('choose_channel'); }}>
+                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Send the code another way</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity style={{ alignItems: 'center', marginTop: 8 }} onPress={() => { setOtpValue(''); setStep('login'); }}>
+              <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Back to login</Text>
+            </TouchableOpacity>
+          </View>
+        );
+      }
+
+      // Sub-step 4: New Password
       if (resetSubStep === 'new_password') {
         return (
           <View style={styles.stepContent}>
@@ -1542,7 +1900,7 @@ export function LoginScreen({ navigation, route }: any) {
               loading={isLoading}
               style={{ width: '100%' }}
             >
-              <Text style={styles.buttonText}>Verify & create account</Text>
+              <Text style={styles.buttonText}>Verify & continue</Text>
             </PrimaryButton>
 
             <TouchableOpacity
@@ -1566,6 +1924,83 @@ export function LoginScreen({ navigation, route }: any) {
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => setStep('signup')} style={{ marginTop: 8 }}>
+              <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>← Back to signup</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      );
+    }
+
+    if (step === 'verify_signup_email') {
+      return (
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.otpContainer}>
+            <SignupJourneyProgress stage={0} />
+            <View style={styles.otpIconBg}>
+              <Mail size={28} color={colors.primary} />
+            </View>
+            <Text role="heading" aria-level={1} style={styles.otpTitle}>Verify your email</Text>
+
+            {editingEmail ? (
+              <View style={{ width: '100%', maxWidth: 360, gap: 10 }}>
+                <Text style={styles.otpSubtitle}>Enter the right email address. We'll send a new code to it.</Text>
+                <InputField
+                  placeholder="Email address"
+                  value={emailDraft}
+                  onChange={(v: string) => { setEmailDraft(v.replace(EMOJI_REGEX_GLOBAL, '')); setEmailCodeError(''); }}
+                  keyboardType="email-address"
+                  icon={<Mail size={18} color={colors.textFaint} />}
+                  autoFocus
+                />
+                {emailCodeError ? <Text style={[styles.fieldError, { marginTop: 0 }]}>{emailCodeError}</Text> : null}
+                <PrimaryButton onPress={handleChangeSignupEmail} disabled={!emailDraft.trim() || emailCodeSending} loading={emailCodeSending} style={{ width: '100%' }}>
+                  <Text style={styles.buttonText}>Send code</Text>
+                </PrimaryButton>
+                <TouchableOpacity onPress={() => { setEditingEmail(false); setEmailCodeError(''); setEmailCodeNote(''); }} style={{ marginTop: 4 }}>
+                  <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.otpSubtitle}>We've sent a 6-digit code to</Text>
+                <Text style={[styles.otpEmail, { marginBottom: 4 }]}>{email.trim()}</Text>
+                <Text style={[styles.otpSubtitle, { fontSize: 12 }]}>It's valid for 10 minutes. Can't find it? Check your spam folder.</Text>
+
+                <View style={{ width: '100%', maxWidth: 360, alignSelf: 'center' }}>
+                  <OtpInput value={emailCode} onChange={(v) => { setEmailCode(v); setEmailCodeError(''); }} disabled={isLoading} />
+                </View>
+                {emailCodeError
+                  ? <Text style={[styles.fieldError, { width: '100%', maxWidth: 360, textAlign: 'center', marginTop: 12, marginBottom: 12 }]}>{emailCodeError}</Text>
+                  : emailCodeNote
+                    ? <Text style={[styles.otpSubtitle, { width: '100%', maxWidth: 360, fontSize: 13, marginTop: 12, marginBottom: 12 }]}>{emailCodeNote}</Text>
+                    : <View style={{ height: 20 }} />}
+
+                <PrimaryButton
+                  onPress={handleVerifySignupEmail}
+                  disabled={emailCode.length < 6 || isLoading}
+                  loading={isLoading}
+                  style={{ width: '100%' }}
+                >
+                  <Text style={styles.buttonText}>Verify & create account</Text>
+                </PrimaryButton>
+
+                <TouchableOpacity
+                  style={styles.otpResendBtn}
+                  disabled={emailResendTimer > 0 || emailCodeSending}
+                  onPress={() => { if (emailResendTimer <= 0) sendSignupEmailCode(email.trim()); }}
+                >
+                  <Text style={[styles.otpResendText, (emailResendTimer > 0 || emailCodeSending) && { color: colors.textFaint }]}>
+                    {emailCodeSending ? 'Sending…' : emailResendTimer > 0 ? `Resend code in ${formatWait(emailResendTimer)}` : "Didn't receive it? Resend code"}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={() => { setEmailDraft(email.trim()); setEmailCodeError(''); setEditingEmail(true); }} style={{ marginTop: 12 }}>
+                  <Text style={[styles.otpResendText, { textAlign: 'center' }]}>Wrong email? Change it</Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity onPress={() => { setSignupOtpToken(''); setStep('signup'); }} style={{ marginTop: 12 }}>
               <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 14, textAlign: 'center' }}>← Back to signup</Text>
             </TouchableOpacity>
           </View>
@@ -2079,5 +2514,15 @@ const useStyles = makeStyles((c) => ({
   otpBox: { flex: 1, minWidth: 0, maxWidth: 48, height: 56, borderRadius: 14, borderWidth: 2, borderColor: c.border, backgroundColor: c.inputBg, textAlign: 'center', fontSize: 22, fontWeight: '900', color: c.text },
   otpBoxFilled: { borderColor: '#15803d', backgroundColor: c.primarySoft },
   otpResendBtn: { marginTop: 16 },
+  // P-04 2.5 "Is this account yours?"
+  choiceSecondaryBtn: { height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
+  choiceSecondaryText: { color: c.text, fontSize: 15, fontWeight: '800' },
+  linkNote: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: c.border },
+  linkNoteText: { flex: 1, color: c.text, fontSize: 13, lineHeight: 18 },
+  linkNoteCancel: { color: c.textMuted, fontWeight: '800', fontSize: 13 },
+  // P-04 (7.5) forgot password channel choice
+  channelOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBg },
+  channelOptionActive: { borderColor: c.primary },
+  channelOptionText: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
   otpResendText: { color: c.primary, fontWeight: '700', fontSize: 14 },
 }));

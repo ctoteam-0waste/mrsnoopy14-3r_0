@@ -71,7 +71,9 @@ export const authService = {
   },
 
   // Signup / Register — otpToken from verifyOtp required; referralCode optional (omit if blank)
-  register: async (data: { name: string, email: string, phone: string, password: string, otpToken: string, referralCode?: string }) => {
+  // emailToken (P-04): the "email verified" pass from verifyEmailCode; the account is
+  // then created with its email marked verified.
+  register: async (data: { name: string, email: string, phone: string, password: string, otpToken: string, emailToken?: string, referralCode?: string }) => {
     try {
       const payload: any = { ...data };
       if (!payload.referralCode) delete payload.referralCode;
@@ -97,7 +99,9 @@ export const authService = {
   // Google Sign-In — send idToken to backend, receive our JWT
   googleLogin: async (idToken: string) => {
     try {
-      const response = await api.post('/api/v1/auth/google-login', { idToken });
+      // accountChoice (P-04 2.5): this app can ask "Is this account yours?", so the
+      // backend answers 409 ACCOUNT_CHOICE_NEEDED instead of ACCOUNT_EXISTS.
+      const response = await api.post('/api/v1/auth/google-login', { idToken, accountChoice: true });
       const token = extractToken(response.data);
       if (!token) throw new Error('No token received');
       await setToken(token);
@@ -116,7 +120,7 @@ export const authService = {
   // Facebook Login — send accessToken to backend, receive our JWT (mirrors googleLogin above).
   facebookLogin: async (accessToken: string) => {
     try {
-      const response = await api.post('/api/v1/auth/facebook-login', { accessToken });
+      const response = await api.post('/api/v1/auth/facebook-login', { accessToken, accountChoice: true });
       const token = extractToken(response.data);
       if (!token) throw new Error('No token received');
       await setToken(token);
@@ -139,7 +143,7 @@ export const authService = {
   // Backend TODO: POST /api/v1/auth/apple-login — see IOS_AUTH_BACKEND_SPEC.md.
   appleLogin: async (identityToken: string, authorizationCode?: string | null, fullName?: string | null) => {
     try {
-      const response = await api.post('/api/v1/auth/apple-login', { identityToken, authorizationCode, fullName });
+      const response = await api.post('/api/v1/auth/apple-login', { identityToken, authorizationCode, fullName, accountChoice: true });
       const token = extractToken(response.data);
       if (!token) throw new Error('No token received');
       await setToken(token);
@@ -153,6 +157,63 @@ export const authService = {
       console.error('Apple Login Error:', error?.response?.data || error);
       throw error;
     }
+  },
+
+  // P-04 sign-up email code. Send: answers { retryAfter, expiresIn } (seconds); a
+  // limit error carries data.retryAfter. Verify: answers { emailToken }, valid 10 min.
+  sendEmailCode: async (email: string) => {
+    const response = await api.post('/api/v1/auth/email-code/send', { email: email.trim(), purpose: 'verify-email' });
+    return response.data;
+  },
+
+  verifyEmailCode: async (email: string, otp: string) => {
+    const response = await api.post('/api/v1/auth/email-code/verify', { email: email.trim(), otp, purpose: 'verify-email' });
+    return response.data;
+  },
+
+  // P-04 (7.5) forgot password, new app. `id` is what the user typed: { email } or { phone }.
+  // 1 options: { channels: [{ type: 'email' | 'sms', masked }], hasPassword, socialLogins }
+  forgotPasswordOptions: async (id: { email?: string; phone?: string }) => {
+    const response = await api.post('/api/v1/auth/forgot-password/options', id);
+    return response.data;
+  },
+
+  // 2 a code to the chosen verified channel: { channel, sentTo, retryAfter, expiresIn }
+  sendResetCode: async (id: { email?: string; phone?: string }, channel: 'email' | 'sms') => {
+    const response = await api.post('/api/v1/auth/send-otp', { ...id, purpose: 'forgot-password', channel });
+    return response.data;
+  },
+
+  // 3 the code -> { resetToken, expiresIn } (a one-time reset pass for this account)
+  verifyResetCode: async (id: { email?: string; phone?: string }, otp: string, channel: 'email' | 'sms') => {
+    const response = await api.post('/api/v1/auth/verify-otp', { ...id, otp, purpose: 'forgot-password', channel });
+    return response.data;
+  },
+
+  // 4 the new password with the reset pass (other devices are logged out)
+  resetPasswordWithPass: async (id: { email?: string; phone?: string }, newPassword: string, resetToken: string) => {
+    const response = await api.post('/api/v1/auth/reset-password', { ...id, newPassword, resetToken });
+    return response.data;
+  },
+
+  // P-04 2.5 "Is this account yours?"
+  // Yes: after logging in to the existing account the usual way, join the Google /
+  // Apple / Facebook sign-in to it (the login must be newer than the question).
+  socialLink: async (choiceToken: string) => {
+    const response = await api.post('/api/v1/auth/social/link', { choiceToken });
+    return response.data;
+  },
+
+  // No (after the confirmation screen): a separate new account; answers a login token.
+  socialNewAccount: async (choiceToken: string, referralCode?: string) => {
+    const response = await api.post('/api/v1/auth/social/new-account', { choiceToken, ...(referralCode ? { referralCode } : {}) });
+    const token = extractToken(response.data);
+    if (!token) throw new Error('No token received');
+    await setToken(token);
+    registerForPushNotifications().then(fcmToken => {
+      if (fcmToken) sendTokenToBackend(fcmToken);
+    }).catch(() => {});
+    return response.data;
   },
 
   sendOtp: async (phone: string, purpose: string) => {
