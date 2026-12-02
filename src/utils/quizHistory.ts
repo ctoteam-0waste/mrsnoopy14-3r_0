@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { profileService } from '../services/profile';
+import { quizService } from '../services/quiz';
 import { getLocalDateStr } from './quizDate';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,6 +37,22 @@ export async function loadQuizDays(suffix: string, withServer = true): Promise<Q
   } catch {}
   if (lastDate) local.push(lastDate);
 
+  // The server's quiz history is the source of truth, the same on every phone and
+  // the website. The phone and transaction days below are only a fallback for when
+  // it can't be reached.
+  if (withServer) {
+    const fromServer = await serverQuizDays();
+    if (fromServer) {
+      const latest = fromServer.days[fromServer.days.length - 1];
+      await AsyncStorage.multiSet([
+        [histKey, JSON.stringify(fromServer.days)],
+        [`quizStreak_${suffix}`, String(fromServer.streak)],
+        ...(latest ? [[dateKey, latest] as [string, string]] : []),
+      ]).catch(() => {});
+      return fromServer;
+    }
+  }
+
   let server: string[] = [];
   if (withServer) {
     try {
@@ -57,4 +74,25 @@ export async function loadQuizDays(suffix: string, withServer = true): Promise<Q
     ]).catch(() => {});
   }
   return { days, streak, playedToday: latest === getLocalDateStr() };
+}
+
+// GET /quiz/history, or null when it is unavailable (older backend, no connection).
+async function serverQuizDays(): Promise<QuizDays | null> {
+  try {
+    const h: any = await quizService.history();
+    if (!h || !Array.isArray(h.days)) return null;
+    const days = [...new Set(
+      h.days
+        .map((d: any) => String(typeof d === 'string' ? d : d?.date || d?.day || '').slice(0, 10))
+        .filter((d: string) => DAY.test(d)),
+    )].sort() as string[];
+    const today = typeof h.today === 'string' && DAY.test(h.today) ? h.today : getLocalDateStr();
+    return {
+      days,
+      streak: typeof h.currentStreak === 'number' ? h.currentStreak : quizStreakFrom(days),
+      playedToday: typeof h.playedToday === 'boolean' ? h.playedToday : days.includes(today),
+    };
+  } catch {
+    return null;
+  }
 }

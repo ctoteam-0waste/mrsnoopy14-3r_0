@@ -247,6 +247,10 @@ export function QuizScreen({ navigation }: any) {
     await AsyncStorage.setItem(histKey, JSON.stringify(history));
     setStreak(newStreak);
     setScreenState('results');
+    // Then take the server's count, the same one Home and the calendar show.
+    loadQuizDays(quizStreakKey.replace('quizStreak_', ''))
+      .then(({ streak }) => { setStreak(streak); setStoredStreak(streak); })
+      .catch(() => {});
     showRedeemInfoOnce(quizStreakKey.replace('quizStreak_', 'firstQuizRedeemInfo_'));
   };
 
@@ -363,7 +367,8 @@ export function QuizScreen({ navigation }: any) {
 
     const applyQuizData = (data: any) => {
       setQuestions(data.questions || []);
-      setStreak(data.streak?.currentStreak || 0);
+      // currentStreak (KAR-441) is the quiz-day streak; streak.currentStreak is only for question difficulty.
+      setStreak(typeof data.currentStreak === 'number' ? data.currentStreak : (data.streak?.currentStreak || 0));
       setCurrentQ(0);
       setTotalCoins(0);
       setCorrectCount(0);
