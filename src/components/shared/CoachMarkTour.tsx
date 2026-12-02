@@ -104,6 +104,19 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
       }
       setRect(r);
       Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start();
+      // Right after login, Home is still loading (orders, banners, images) and the
+      // scroll may still be settling, so the target moves after this first
+      // measurement. Keep following it while the step is shown.
+      while (active) {
+        await new Promise((res) => setTimeout(res, 250));
+        if (!active) return;
+        const next = await measure(steps[index], rootRef);
+        if (!active || !next) continue;
+        setRect((prev) => (prev
+          && Math.abs(prev.x - next.x) < 1 && Math.abs(prev.y - next.y) < 1
+          && Math.abs(prev.width - next.width) < 1 && Math.abs(prev.height - next.height) < 1
+          ? prev : next));
+      }
     })();
     return () => { active = false; };
   }, [visible, index]);
