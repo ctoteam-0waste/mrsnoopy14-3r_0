@@ -501,7 +501,7 @@ export function DashboardScreen({ navigation, route }: any) {
               <Bell size={20} color="white" />
               {unreadCount > 0 && (
                 <View style={styles.bellBadge}>
-                  <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                  <Text style={styles.bellBadgeText}>{unreadCount > 9 ? '9+' : String(unreadCount)}</Text>
                 </View>
               )}
             </TouchableOpacity>
