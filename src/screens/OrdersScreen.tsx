@@ -15,8 +15,10 @@ import { rememberBooking } from '../utils/bookingCache';
 import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
 import { BFTicker, bfHeaderEdge, BFHeaderWatermark, BF2x } from '../components/festive/BlackFriday';
+import { useUserSocket } from '../context/UserSocketContext';
 
 export function OrdersScreen({ navigation, route }: any) {
+  const { latestUpdate } = useUserSocket();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const diwali = isDiwaliSeason();
@@ -51,7 +53,9 @@ export function OrdersScreen({ navigation, route }: any) {
     });
     fetchOrders();
     return unsubscribe;
-  }, [navigation]);
+    // latestUpdate: a socket event (agent assigned, picked up…) refetches, so the
+    // status changes without a refresh.
+  }, [navigation, latestUpdate]);
 
   const handleRatingSubmit = async (rating: number, comment: string) => {
     if (!ratingTarget) return;

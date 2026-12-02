@@ -14,7 +14,7 @@ import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, isBoostedBooking } from '../utils/bookingCoins';
 import { cachedBooking, rememberBooking } from '../utils/bookingCache';
 import { agentPhone, callPhone } from '../utils/phoneCall';
-import { systemCancelNote } from '../utils/bookingStatus';
+import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 import { isBlackFriday } from '../utils/blackFriday';
 import { BF2x, BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
 
@@ -136,7 +136,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
             </View>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>{booking.status}</Text>
+              <Text style={styles.statusText}>{booking.status ? bookingStatusLabel(booking.status) : '—'}</Text>
             </View>
           </View>
           {!!cancelNote && <Text style={styles.cancelNote}>{cancelNote}</Text>}
