@@ -154,6 +154,7 @@ const unitLabel = (unit: string) => (unit === 'kg' ? 'per kg' : 'per piece');
 
 // Backend rejects bookings under this estimated value, regardless of item count.
 const MIN_ORDER_VALUE = 1000;
+const MAX_QTY = 999;
 
 // Working / Not Working switch. Tapping anywhere flips it; the thumb slides to
 // the active side so the current condition is readable at a glance.
@@ -289,6 +290,47 @@ function applyLiveRates(catalogue: any[]): boolean {
     }
   }
   return changed;
+}
+
+
+// The stepper's number doubles as a text field, so a large quantity can be typed
+// instead of tapping + many times. An empty field on leaving puts the last value back.
+function QtyInput({ value, unit, label, onChange, style }: {
+  value: number; unit: string; label: string; onChange: (v: number, final: boolean) => void; style: any;
+}) {
+  const [draft, setDraftState] = useState<string | null>(null);
+  // The ref holds the latest text even when blur fires before React re-renders.
+  const draftRef = useRef<string | null>(null);
+  const setDraft = (v: string | null) => { draftRef.current = v; setDraftState(v); };
+  const isKg = unit === 'kg';
+  const change = (t: string) => {
+    const clean = isKg ? t.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : t.replace(/\D/g, '');
+    setDraft(clean);
+    const n = parseFloat(clean);
+    if (n > 0) onChange(n, false);
+  };
+  const commit = () => {
+    const d = draftRef.current;
+    if (d === null) return;
+    const n = parseFloat(d);
+    if (d.trim() !== '' && Number.isFinite(n)) onChange(n, true);
+    else onChange(value, true);
+    setDraft(null);
+  };
+  return (
+    <TextInput
+      value={draft ?? String(value)}
+      onChangeText={change}
+      onBlur={commit}
+      onSubmitEditing={commit}
+      keyboardType={isKg ? 'decimal-pad' : 'number-pad'}
+      returnKeyType="done"
+      selectTextOnFocus
+      maxLength={isKg ? 5 : 3}
+      accessibilityLabel={`${label} quantity in ${isKg ? 'kg' : 'pieces'}`}
+      style={style}
+    />
+  );
 }
 
 export function SchedulePickupScreen({ navigation, route }: any) {
@@ -450,9 +492,28 @@ export function SchedulePickupScreen({ navigation, route }: any) {
 
   // Cart Logic
   const updateQuantity = (itemId: string, delta: number) => {
+    const min = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id)?.minQty || 0;
     setCart(prev => {
       const current = prev[itemId] || 0;
-      const next = Math.max(0, current + delta);
+      let next = Math.min(MAX_QTY, Math.max(0, current + delta));
+      if (min && next > 0 && next < min) next = delta > 0 ? min : 0;
+      const newCart = { ...prev };
+      if (next === 0) delete newCart[itemId];
+      else newCart[itemId] = next;
+      return newCart;
+    });
+  };
+
+  // A quantity typed into the stepper (KAR-746). Pieces are whole numbers, kg go to
+  // one decimal place. While typing (final = false) the minimum isn't applied yet, so
+  // "0.5" on the way to "0.75" doesn't jump; leaving the field applies it.
+  const setQuantity = (itemId: string, value: number, final = true) => {
+    const item = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id);
+    const min = item?.minQty || 0;
+    let next = Number.isFinite(value) ? Math.min(MAX_QTY, Math.max(0, value)) : 0;
+    next = item?.unit === 'kg' ? Math.round(next * 10) / 10 : Math.round(next);
+    if (final && min && next > 0 && next < min) next = min;
+    setCart(prev => {
       const newCart = { ...prev };
       if (next === 0) delete newCart[itemId];
       else newCart[itemId] = next;
@@ -809,7 +870,13 @@ export function SchedulePickupScreen({ navigation, route }: any) {
                       >
                         <Text style={styles.stepperBtnText}>−</Text>
                       </TouchableOpacity>
-                      <Text style={styles.stepperValue} numberOfLines={1}>{qty}</Text>
+                      <QtyInput
+                        value={qty}
+                        unit={item.unit}
+                        label={item.label || item.subCategory}
+                        onChange={(v, final) => setQuantity(key, v, final)}
+                        style={styles.stepperValue}
+                      />
                       <TouchableOpacity
                         style={styles.stepperBtn}
                         onPress={() => updateQuantity(key, item.unit === 'kg' ? 0.5 : 1)}
@@ -1121,7 +1188,7 @@ const useStyles = makeStyles((c) => ({
   stepperRow: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 32, borderRadius: 10, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: '#16a34a', paddingHorizontal: 4 },
   stepperBtn: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
   stepperBtnText: { color: 'white', fontSize: 16, fontWeight: '900', lineHeight: 18 },
-  stepperValue: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '800', color: c.primary },
+  stepperValue: { flex: 1, minWidth: 0, height: 26, marginHorizontal: 4, paddingVertical: 0, paddingHorizontal: 2, borderRadius: 6, backgroundColor: c.surface, textAlign: 'center', fontSize: 13, fontWeight: '800', color: c.primary },
 
   floatingCart: { position: 'absolute', bottom: 30, left: 20, right: 20, maxWidth: 860, marginHorizontal: 'auto', backgroundColor: '#1e293b', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10 },
   cartInfo: { flex: 1 },

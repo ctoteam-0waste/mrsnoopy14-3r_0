@@ -7,6 +7,7 @@ import { Package, Truck, CheckCircle2, ChevronRight, Clock, Star } from 'lucide-
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { RatingModal } from '../components/shared/RatingModal';
 import { isDiwaliSeason, isChildrensDay } from '../utils/festive';
+import { bookingStatusLabel } from '../utils/bookingStatus';
 import { KidsBackdrop, KidsHeaderDecor, KidsStrip } from '../components/festive/ChildrensDay';
 import { DiwaliHeaderDecor, DiwaliStrip, DiwaliBackdrop } from '../components/festive/Diwali';
 import { bookingService } from '../services/booking';
@@ -15,8 +16,10 @@ import { bookingCoins, formatBookingCoins, isBoostedBooking } from '../utils/boo
 import { rememberBooking } from '../utils/bookingCache';
 import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
 import { BFTicker, bfHeaderEdge, BFHeaderWatermark, BF2x } from '../components/festive/BlackFriday';
+import { useUserSocket } from '../context/UserSocketContext';
 
 export function OrdersScreen({ navigation, route }: any) {
+  const { latestUpdate } = useUserSocket();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const diwali = isDiwaliSeason();
@@ -52,7 +55,9 @@ export function OrdersScreen({ navigation, route }: any) {
     });
     fetchOrders();
     return unsubscribe;
-  }, [navigation]);
+    // latestUpdate: a socket event (agent assigned, picked up…) refetches, so the
+    // status changes without a refresh.
+  }, [navigation, latestUpdate]);
 
   const handleRatingSubmit = async (rating: number, comment: string) => {
     if (!ratingTarget) return;
@@ -73,10 +78,7 @@ export function OrdersScreen({ navigation, route }: any) {
   };
 
   const formatOrder = (order: any) => {
-    let uiStatus = 'Scheduled';
-    if (order.status === 'COMPLETED') uiStatus = 'Completed';
-    if (order.status === 'IN_TRANSIT' || order.status === 'ACCEPTED') uiStatus = 'In Transit';
-    if (order.status === 'CANCELLED') uiStatus = 'Cancelled';
+    const uiStatus = bookingStatusLabel(order.status);
 
     const dateObj = new Date(order.pickupDate);
     const dateStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -105,7 +107,7 @@ export function OrdersScreen({ navigation, route }: any) {
   const formattedOrders = (Array.isArray(orders) ? orders : []).map(formatOrder);
 
   const filteredOrders = formattedOrders.filter(order => {
-    if (activeTab === 'Active') return order.status === 'Scheduled' || order.status === 'In Transit';
+    if (activeTab === 'Active') return order.status === 'Scheduled' || order.status === 'In progress';
     return order.status === 'Completed' || order.status === 'Cancelled';
   });
 
@@ -113,7 +115,7 @@ export function OrdersScreen({ navigation, route }: any) {
   const getStatusColor = (status: string) => {
     switch(status) {
       case 'Completed': return { bg: '#dcfce7', text: '#16a34a', icon: <CheckCircle2 size={14} color="#16a34a" /> };
-      case 'In Transit': return { bg: '#fef08a', text: '#ca8a04', icon: <Truck size={14} color="#ca8a04" /> };
+      case 'In progress': return { bg: '#fef08a', text: '#ca8a04', icon: <Truck size={14} color="#ca8a04" /> };
       case 'Cancelled': return { bg: '#fee2e2', text: '#dc2626', icon: <Package size={14} color="#dc2626" /> };
       case 'Scheduled': default: return { bg: '#e0f2fe', text: '#0284c7', icon: <Clock size={14} color="#0284c7" /> };
     }

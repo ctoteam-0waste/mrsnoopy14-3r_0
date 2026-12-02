@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Modal, Animated, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Truck, Gamepad2, Coins, ChevronRight, Package, Users, Gift, BookOpen, Star, Flame, ArrowRight, Zap, Sparkles, Trophy, Calendar, X, CheckCircle2, BadgeCheck, ShieldCheck, Leaf, Snowflake } from 'lucide-react-native';
@@ -13,6 +13,8 @@ import { profileService } from '../services/profile';
 import { bookingService } from '../services/booking';
 import { streakService, StreakStatus } from '../services/streak';
 import { loadPickupStreak } from '../utils/pickupStreak';
+import { bookingStatusLabel } from '../utils/bookingStatus';
+import { useUserSocket } from '../context/UserSocketContext';
 import { getLocalDateStr } from '../utils/quizDate';
 import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
 import { CarbonImpactCard } from '../components/carbon/CarbonImpactCard';
@@ -93,7 +95,7 @@ const FEATURE_DETAILS = [
 
 const STATUS_CLR: any = {
   Completed: { bg: '#dcfce7', text: '#16a34a' },
-  'In Transit': { bg: '#fef9c3', text: '#ca8a04' },
+  'In progress': { bg: '#fef9c3', text: '#ca8a04' },
   Scheduled: { bg: '#dbeafe', text: '#2563eb' },
   Cancelled: { bg: '#fee2e2', text: '#dc2626' },
 };
@@ -125,6 +127,10 @@ export function DashboardScreen({ navigation, route }: any) {
   const [balance, setBalance] = useState(0);
   const [streak, setStreak] = useState(0);
   const [pickupToday, setPickupToday] = useState(false);
+  const refreshRef = useRef<() => void>(() => {});
+  const { latestUpdate } = useUserSocket();
+  // A booking event over the socket (agent assigned, picked up…) updates the recent orders.
+  useEffect(() => { if (latestUpdate) refreshRef.current(); }, [latestUpdate]);
   const [rewardStreak, setRewardStreak] = useState<StreakStatus | null>(null);
   const [quizUnfinished, setQuizUnfinished] = useState<string[]>([]);
   const [quizStreak, setQuizStreak] = useState(0);
@@ -175,10 +181,7 @@ export function DashboardScreen({ navigation, route }: any) {
         setPickupDays(orders.filter((o: any) => o.status !== 'CANCELLED' && o.createdAt).map((o: any) => getLocalDateStr(new Date(o.createdAt))));
         setTotalPickups(orders.filter((o: any) => o.status === 'COMPLETED').length);
         setRecentOrders(orders.slice(0, 6).map((o: any) => {
-          let st = 'Scheduled';
-          if (o.status === 'COMPLETED') st = 'Completed';
-          if (o.status === 'IN_TRANSIT' || o.status === 'ACCEPTED') st = 'In Transit';
-          if (o.status === 'CANCELLED') st = 'Cancelled';
+          const st = bookingStatusLabel(o.status);
           const cat = o.categories?.[0]?.subCategory || o.categories?.[0]?.category || 'Mixed items';
           const date = new Date(o.pickupDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
           return { id: `#${(o._id || o.id || '').substring(0, 8).toUpperCase()}`, type: cat, date, status: st, credits: bookingCoins(o), raw: o };
@@ -197,6 +200,7 @@ export function DashboardScreen({ navigation, route }: any) {
       setRewardStreak(await streakService.getStatus().catch(() => null));
     };
     const refresh = () => { load(); loadQuiz(); };
+    refreshRef.current = refresh;
     const unsub = navigation.addListener('focus', refresh);
     refresh();
 

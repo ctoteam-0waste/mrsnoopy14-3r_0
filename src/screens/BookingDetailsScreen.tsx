@@ -15,6 +15,7 @@ import { bookingCoins, isBoostedBooking } from '../utils/bookingCoins';
 import { rememberBooking } from '../utils/bookingCache';
 import { isBlackFriday } from '../utils/blackFriday';
 import { BF2x, BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
+import { bookingStatusLabel } from '../utils/bookingStatus';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -113,7 +114,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
             </View>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>{booking.status}</Text>
+              <Text style={styles.statusText}>{booking.status ? bookingStatusLabel(booking.status) : '—'}</Text>
             </View>
           </View>
 
