@@ -98,7 +98,7 @@ export function WalletScreen({ navigation, route }: any) {
     setFreezing(true);
     try {
       await streakService.purchaseFreeze();
-      showAlert('Streak saved!', 'Your streak is protected. Keep it going with a completed pickup today.');
+      showAlert('Streak saved!', 'Your reward streak is protected. Keep it going today with a quiz, a pickup or a referral.');
       await fetchWalletData();
     } catch (error: any) {
       const msg = error?.response?.data?.message;
@@ -156,7 +156,7 @@ export function WalletScreen({ navigation, route }: any) {
           <View style={styles.titleRow}>
             <Text style={styles.headerTitle}>My wallet</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity style={styles.streakBadge} onPress={() => setTierModalVisible(true)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.streakBadge} onPress={() => setTierModalVisible(true)} activeOpacity={0.8} accessibilityLabel={`Reward streak: ${streak?.currentStreak ?? 0} days`}>
                 <Flame size={15} color="#fb923c" />
                 <Text style={styles.streakBadgeText}>{streak?.currentStreak ?? 0}</Text>
               </TouchableOpacity>
@@ -379,7 +379,7 @@ export function WalletScreen({ navigation, route }: any) {
                         <Text style={styles.coinInfoLine}>• What: bonus coins for being active, not for items.</Text>
                         <Text style={styles.coinInfoLine}>• How to earn: the daily eco-quiz, referring friends, and other bonuses.</Text>
                         <Text style={styles.coinInfoLine}>• Value: depends on your streak tier, from {STREAK_TIERS[0].rate} coins = ₹1 ({STREAK_TIERS[0].name}) up to {STREAK_TIERS[STREAK_TIERS.length - 1].rate} coins = ₹1 ({STREAK_TIERS[STREAK_TIERS.length - 1].name}). You're on {tierMeta.name}: {rewardRate} coins = ₹1.</Text>
-                        <Text style={styles.coinInfoLine}>• Keep the streak going with a verified pickup every day. A missed day can be frozen for {formatNumber(STREAK_FREEZE_COST)} reward coins.</Text>
+                        <Text style={styles.coinInfoLine}>• Keep your reward streak going: complete a quiz, a pickup or a referral every day. A missed day can be frozen for {formatNumber(STREAK_FREEZE_COST)} reward coins.</Text>
                         <Text style={styles.coinInfoLine}>• Transfers: they convert by ₹ value, at each person's own tier rate.</Text>
                       </>
                     )}
@@ -399,11 +399,11 @@ export function WalletScreen({ navigation, route }: any) {
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setTierModalVisible(false)}>
           <TouchableOpacity style={styles.sheet} activeOpacity={1}>
             <View style={styles.sheetTitleRow}>
-              <Text style={styles.sheetTitle}>Streak rewards</Text>
+              <Text style={styles.sheetTitle}>Reward streak</Text>
               <TouchableOpacity onPress={() => setTierModalVisible(false)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
             </View>
             <Text style={styles.sheetHint}>
-              Complete a verified pickup every day to keep your streak. The longer it runs, the more your
+              Your reward streak goes up on any day you complete a quiz, a pickup or a referral. The longer it runs, the more your
               <Text style={{ fontWeight: '800' }}> reward coins</Text> are worth. Pickup coins are always {PICKUP_RATE}:1.
             </Text>
             <View style={{ marginTop: 14 }}>
@@ -421,7 +421,7 @@ export function WalletScreen({ navigation, route }: any) {
             </View>
             {streak && (
               <Text style={styles.tierFooter}>
-                You're on a {streak.currentStreak}-day streak · best {streak.longestStreak} days.
+                Reward streak: {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'} · best {streak.longestStreak} days.
               </Text>
             )}
           </TouchableOpacity>
