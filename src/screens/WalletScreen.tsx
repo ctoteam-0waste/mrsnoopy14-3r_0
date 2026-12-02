@@ -92,7 +92,7 @@ export function WalletScreen({ navigation, route }: any) {
   const handleFreeze = async () => {
     if (freezing) return;
     if (rewardCoins < STREAK_FREEZE_COST) {
-      showAlert('Not enough reward coins', `A streak freeze costs ${formatNumber(STREAK_FREEZE_COST)} reward coins. You have ${formatNumber(rewardCoins)}.`);
+      showAlert('Not enough reward coins', `A streak freeze costs ${formatNumber(STREAK_FREEZE_COST)} reward coins. You have ${formatNumber(rewardCoins)}, so you need ${formatNumber(STREAK_FREEZE_COST - rewardCoins)} more.`);
       return;
     }
     setFreezing(true);
