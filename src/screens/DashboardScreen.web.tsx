@@ -109,6 +109,26 @@ const getGreeting = () => {
   return 'Good evening';
 };
 
+// Pulsing "Live" chip on the quiz card while today's quiz is still to be played (KAR-750).
+function QuizLiveChip() {
+  const z = useStyles();
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: false }),
+      Animated.timing(pulse, { toValue: 0, duration: 800, useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <View style={z.liveChip} accessibilityLabel="Today's quiz is live">
+      <Animated.View style={[z.liveDot, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }] }]} />
+      <Text style={z.liveChipText}>🔥 Live</Text>
+    </View>
+  );
+}
+
 export function DashboardScreen({ navigation, route }: any) {
   const z = useStyles();
   const { colors, isDark, festival } = useTheme();
@@ -133,6 +153,7 @@ export function DashboardScreen({ navigation, route }: any) {
   const [rewardStreak, setRewardStreak] = useState<StreakStatus | null>(null);
   const [quizUnfinished, setQuizUnfinished] = useState<string[]>([]);
   const [quizStreak, setQuizStreak] = useState(0);
+  const [quizPlayedToday, setQuizPlayedToday] = useState<boolean | null>(null);
   const [showStreak, setShowStreak] = useState(false);
   const [showQuizCal, setShowQuizCal] = useState(false);
   const [totalPickups, setTotalPickups] = useState(0);
@@ -191,7 +212,7 @@ export function DashboardScreen({ navigation, route }: any) {
       const token = await getToken();
       const sfx = getStableUserSuffix(token);
       setUserSuffix(sfx);
-      const showQuiz = ({ days, unfinished, streak }: QuizDays) => { setQuizDays(days); setQuizUnfinished(unfinished); setQuizStreak(streak); };
+      const showQuiz = ({ days, unfinished, streak, playedToday }: QuizDays) => { setQuizDays(days); setQuizUnfinished(unfinished); setQuizStreak(streak); setQuizPlayedToday(playedToday); };
       showQuiz(await loadQuizDays(sfx, false));
       loadQuizDays(sfx).then(showQuiz).catch(() => {});
 
@@ -452,6 +473,7 @@ export function DashboardScreen({ navigation, route }: any) {
                   <Gamepad2 size={28} color="#c084fc" />
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  {quizPlayedToday === false && <QuizLiveChip />}
                   <View style={z.streakChip}>
                     <Flame size={12} color="#f97316" />
                     <Text style={z.streakChipText}>{quizStreak} streak</Text>
@@ -461,10 +483,17 @@ export function DashboardScreen({ navigation, route }: any) {
               </View>
               <Text style={z.actionCardTitle}>Daily eco-quiz</Text>
               <Text style={z.actionCardSub}>Test your green IQ — earn KarmaCoins XP daily</Text>
-              <View style={z.actionCardCTA}>
-                <Text style={[z.actionCardCTAText, { color: '#c084fc' }]}>Play now</Text>
-                <ArrowRight size={14} color="#c084fc" />
-              </View>
+              {quizPlayedToday ? (
+                <View style={z.actionCardCTA}>
+                  <BadgeCheck size={14} color="#c084fc" />
+                  <Text style={[z.actionCardCTAText, { color: '#c084fc' }]}>Played today · unlocks 12:00 AM</Text>
+                </View>
+              ) : (
+                <View style={z.actionCardCTA}>
+                  <Text style={[z.actionCardCTAText, { color: '#c084fc' }]}>Play now</Text>
+                  <ArrowRight size={14} color="#c084fc" />
+                </View>
+              )}
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -562,10 +591,10 @@ export function DashboardScreen({ navigation, route }: any) {
               const sc = STATUS_CLR[order.status] || STATUS_CLR.Scheduled;
               return (
                 <TouchableOpacity key={i} style={z.mobileOrderCard} onPress={() => nav('BookingDetails', { booking: order.raw })} activeOpacity={0.7}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
                       <View style={z.orderDot}><Package size={14} color="#15803d" /></View>
-                      <Text style={z.orderItemText}>{order.type}</Text>
+                      <Text style={[z.orderItemText, { flexShrink: 1 }]} numberOfLines={1}>{order.type}</Text>
                     </View>
                     <View style={[z.statusPill, { backgroundColor: sc.bg }]}>
                       <Text style={[z.statusPillText, { color: sc.text }]}>{order.status}</Text>
@@ -573,7 +602,12 @@ export function DashboardScreen({ navigation, route }: any) {
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={z.ordersCellText}>{order.id} · {order.date}</Text>
-                    <Text style={z.orderCoinsText}>{order.credits == null ? '—' : `${formatBookingCoins(order.credits)} coins`}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={z.orderCoinsText}>{order.credits == null ? '—' : `${formatBookingCoins(order.credits)} coins`}</Text>
+                      <View style={[z.orderArrow, { backgroundColor: colors.primarySoft }]}>
+                        <ChevronRight size={14} color={colors.primary} strokeWidth={2.75} />
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               );
@@ -606,7 +640,9 @@ export function DashboardScreen({ navigation, route }: any) {
                   </View>
                   <Text style={[z.orderCoinsText, z.ordersCol, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>{formatBookingCoins(order.credits)}</Text>
                   <View style={z.ordersChevron}>
-                    <ChevronRight size={14} color={colors.borderStrong} />
+                    <View style={[z.orderArrow, { backgroundColor: colors.primarySoft }]}>
+                      <ChevronRight size={14} color={colors.primary} strokeWidth={2.75} />
+                    </View>
                   </View>
                 </TouchableOpacity>
               );
@@ -722,6 +758,9 @@ const useStyles = makeStyles((c) => ({
   actionCardCTAText: { color: '#4ade80', fontWeight: '800', fontSize: 14 },
   streakChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
   streakChipText: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
+  liveChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(239,68,68,0.18)', borderWidth: 1, borderColor: 'rgba(248,113,113,0.5)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#f87171' },
+  liveChipText: { color: '#fecaca', fontSize: 12, fontWeight: '800' },
 
   // Section headers
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 },
@@ -754,6 +793,7 @@ const useStyles = makeStyles((c) => ({
   statusPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   statusPillText: { fontSize: 11, fontWeight: '800' },
   orderCoinsText: { fontSize: 14, fontWeight: '800', color: '#16a34a' },
+  orderArrow: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 
   mobileOrderCard: { backgroundColor: c.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: c.border, shadowColor: c.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 1 },
   emptyOrders: { backgroundColor: c.surface, borderRadius: 20, padding: 50, alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.border },

@@ -22,6 +22,33 @@ const QUICK_AMOUNTS = [10, 20, 50, 100];
 
 const IFSC_REGEX = /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/;
 const ACCOUNT_NUMBER_REGEX = /^\d{9,18}$/;
+// Letters, spaces, dots and apostrophes (e.g. "R. K. D'Souza"); branch names may also have
+// digits and , - & ( ) /.
+const NAME_CHARS = /[^A-Za-z .']/g;
+const BRANCH_CHARS = /[^A-Za-z0-9 .,'&()\/-]/g;
+const NAME_MAX = 50;
+const BRANCH_MAX = 60;
+
+function holderNameError(v: string) {
+  const t = v.trim();
+  if (!t) return 'Enter the account holder name.';
+  if ((t.match(/[A-Za-z]/g) || []).length < 2) return 'Enter the name as it appears on the bank account.';
+  return null;
+}
+function accountNumberError(v: string) {
+  if (!v) return 'Enter the account number.';
+  return ACCOUNT_NUMBER_REGEX.test(v) ? null : 'Account number must be 9 to 18 digits.';
+}
+function ifscError(v: string) {
+  if (!v.trim()) return 'Enter the IFSC code.';
+  return IFSC_REGEX.test(v.trim()) ? null : 'Enter a valid 11-character IFSC code, e.g. SBIN0001234.';
+}
+function branchError(v: string) {
+  const t = v.trim();
+  if (!t) return 'Enter the branch name.';
+  if ((t.match(/[A-Za-z]/g) || []).length < 2) return 'Enter a valid branch name.';
+  return null;
+}
 
 export function RedeemScreen({ navigation, route }: any) {
   // Which wallet is being redeemed — 'pickup' (fixed 10:1) or 'reward' (streak tier rate).
@@ -45,6 +72,8 @@ export function RedeemScreen({ navigation, route }: any) {
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
   const [branchName, setBranchName] = useState('');
+  const [touched, setTouched] = useState<Record<'name' | 'account' | 'ifsc' | 'branch', boolean>>({ name: false, account: false, ifsc: false, branch: false });
+  const touch = (k: keyof typeof touched) => setTouched((t) => (t[k] ? t : { ...t, [k]: true }));
   const [coinsInput, setCoinsInput] = useState('');
 
   useEffect(() => {
@@ -74,11 +103,16 @@ export function RedeemScreen({ navigation, route }: any) {
   const coinsToRedeem = parseInt(coinsInput, 10) || 0;
   const rupees = rupeesFor(coinsToRedeem, rate);
 
+  const bankErrors = {
+    name: holderNameError(accountHolderName),
+    account: accountNumberError(accountNumber),
+    ifsc: ifscError(ifscCode),
+    branch: branchError(branchName),
+  };
+  const shownError = (k: keyof typeof bankErrors) => (touched[k] ? bankErrors[k] : null);
+
   const isFormValid =
-    accountHolderName.trim().length >= 2 &&
-    ACCOUNT_NUMBER_REGEX.test(accountNumber.trim()) &&
-    IFSC_REGEX.test(ifscCode.trim()) &&
-    branchName.trim().length >= 2 &&
+    !bankErrors.name && !bankErrors.account && !bankErrors.ifsc && !bankErrors.branch &&
     coinsToRedeem >= MIN_COINS &&
     coinsToRedeem <= balance &&
     rateReady;
@@ -228,61 +262,75 @@ export function RedeemScreen({ navigation, route }: any) {
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Account holder name</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, !!shownError('name') && styles.inputWrapperError]}>
               <User size={18} color={colors.textFaint} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 value={accountHolderName}
-                onChangeText={setAccountHolderName}
+                onChangeText={(t) => setAccountHolderName(t.replace(NAME_CHARS, '').replace(/ {2,}/g, ' ').slice(0, NAME_MAX))}
+                onBlur={() => touch('name')}
+                maxLength={NAME_MAX}
+                autoCapitalize="words"
+                autoComplete="name"
                 placeholder="Full name as per bank account"
                 placeholderTextColor={colors.textFaint}
               />
             </View>
+            {!!shownError('name') && <Text style={styles.fieldError}>{shownError('name')}</Text>}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Bank account number</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, !!shownError('account') && styles.inputWrapperError]}>
               <Hash size={18} color={colors.textFaint} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 value={accountNumber}
-                onChangeText={(t) => setAccountNumber(t.replace(/[^0-9]/g, ''))}
+                onChangeText={(t) => setAccountNumber(t.replace(/[^0-9]/g, '').slice(0, 18))}
+                onBlur={() => touch('account')}
+                maxLength={18}
                 keyboardType="number-pad"
                 placeholder="9-18 digit account number"
                 placeholderTextColor={colors.textFaint}
               />
             </View>
+            {!!shownError('account') && <Text style={styles.fieldError}>{shownError('account')}</Text>}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>IFSC code</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, !!shownError('ifsc') && styles.inputWrapperError]}>
               <ShieldCheck size={18} color={colors.textFaint} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 value={ifscCode}
-                onChangeText={(t) => setIfscCode(t.toUpperCase())}
+                onChangeText={(t) => setIfscCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11))}
+                onBlur={() => touch('ifsc')}
                 autoCapitalize="characters"
                 placeholder="e.g. SBIN0001234"
                 placeholderTextColor={colors.textFaint}
                 maxLength={11}
               />
             </View>
+            {!!shownError('ifsc') && <Text style={styles.fieldError}>{shownError('ifsc')}</Text>}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Branch name</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, !!shownError('branch') && styles.inputWrapperError]}>
               <Landmark size={18} color={colors.textFaint} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 value={branchName}
-                onChangeText={setBranchName}
+                onChangeText={(t) => setBranchName(t.replace(BRANCH_CHARS, '').replace(/ {2,}/g, ' ').slice(0, BRANCH_MAX))}
+                onBlur={() => touch('branch')}
+                maxLength={BRANCH_MAX}
+                autoCapitalize="words"
                 placeholder="e.g. MG Road Branch"
                 placeholderTextColor={colors.textFaint}
               />
             </View>
+            {!!shownError('branch') && <Text style={styles.fieldError}>{shownError('branch')}</Text>}
           </View>
 
           <TouchableOpacity
@@ -327,6 +375,8 @@ const useStyles = makeStyles((c) => ({
   sectionTitle: { fontSize: 15, fontWeight: '800', color: c.text, marginTop: 8, marginBottom: 12 },
 
   inputGroup: { marginBottom: 16 },
+  inputWrapperError: { borderColor: c.danger },
+  fieldError: { color: c.danger, fontSize: 12, fontWeight: '600', marginTop: 6, marginLeft: 4 },
   inputLabel: { fontSize: 13, fontWeight: '700', color: c.textMuted, marginBottom: 6, marginLeft: 4 },
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 16, height: 56 },
   inputIcon: { marginRight: 12 },
