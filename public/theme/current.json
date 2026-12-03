@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "enabled": true,
+  "themes": [
+    {
+      "id": "christmas-2026",
+      "enabled": false,
+      "name": "Christmas",
+      "start": "2026-12-20",
+      "end": "2026-12-27",
+      "header": { "colors": ["#450a0a", "#7f1d1d", "#14532d"], "watermark": "Merry Christmas" },
+      "accent": "#facc15",
+      "onAccent": "#111111",
+      "ticker": ["Merry Christmas", "Give old things a new life", "Free doorstep pickup"],
+      "banner": {
+        "layout": "card",
+        "title": "Merry Christmas from KarmaVerse",
+        "subtitle": "Clearing out before the new year? Book a free doorstep pickup and earn KarmaCoins XP.",
+        "cta": "Schedule pickup",
+        "target": "SchedulePickup",
+        "colors": ["#7f1d1d", "#14532d"]
+      },
+      "effect": { "type": "snow", "strength": "normal" },
+      "appIcon": "christmas",
+      "landing": {
+        "eyebrow": "Merry Christmas from KarmaVerse",
+        "headline": "Merry Christmas.",
+        "headlineAccent": "Recycle the wrapping.",
+        "sub": "Give old newspapers, cartons and e-waste a new life this Christmas. Book a free doorstep pickup and earn KarmaCoins XP.",
+        "cta": "Book a free pickup"
+      }
+    },
+    {
+      "id": "new-year-2027",
+      "enabled": false,
+      "name": "New Year",
+      "start": "2026-12-31",
+      "end": "2027-01-03",
+      "header": { "colors": ["#020617", "#1e1b4b", "#312e81"], "watermark": "Happy New Year" },
+      "accent": "#fbbf24",
+      "onAccent": "#111111",
+      "ticker": ["Happy New Year", "Start 2027 clutter-free", "Free doorstep pickup"],
+      "banner": {
+        "layout": "card",
+        "title": "Happy New Year",
+        "subtitle": "Start 2027 clutter-free. Book a free doorstep pickup for what you don't need.",
+        "cta": "Schedule pickup",
+        "target": "SchedulePickup",
+        "colors": ["#1e1b4b", "#312e81"]
+      },
+      "effect": { "type": "fireworks", "strength": "normal" },
+      "appIcon": "newyear",
+      "landing": {
+        "eyebrow": "Happy New Year from KarmaVerse",
+        "headline": "Happy New Year.",
+        "headlineAccent": "Start it clutter-free.",
+        "sub": "Make room for 2027. Book a free doorstep pickup for old newspapers, cartons and e-waste, and earn KarmaCoins XP.",
+        "cta": "Book a free pickup"
+      }
+    },
+    {
+      "id": "black-friday-2026",
+      "name": "Black Friday",
+      "start": "2026-11-27",
+      "end": "2026-11-30",
+      "header": { "colors": ["#000000", "#0a0a0a", "#1c1c1c"], "watermark": "Black Friday" },
+      "accent": "#f5c542",
+      "onAccent": "#111111",
+      "darkColors": { "bg": "#000000", "surface": "#121212", "surfaceAlt": "#1a1a1a", "text": "#f5f5f5", "textMuted": "#a3a3a3", "textFaint": "#737373", "border": "#262626", "borderStrong": "#333333", "primarySoft": "#1c1c1c", "successSoft": "#1c1c1c", "inputBg": "#1a1a1a" },
+      "ticker": ["Black Friday weekend", "2X KarmaCoins on every pickup", "27–30 Nov", "Free doorstep pickup"],
+      "banner": {
+        "layout": "receipt",
+        "title": "KARMAVER$E · BLACK FRIDAY RECEIPT",
+        "date": "27–30 NOV",
+        "lines": [["Old stuff", "OUT"], ["Pickup", "FREE"], ["You spend", "₹0"]],
+        "stamp": "BLACK FRIDAY • 2X KARMACOINS • ",
+        "stampCenter": "2X",
+        "cta": "Schedule pickup",
+        "target": "SchedulePickup"
+      },
+      "scheduleNote": "Pickups booked till 30 Nov earn 2X KarmaCoins",
+      "coinMultiplier": 2,
+      "effect": { "type": "coins", "strength": "light" },
+      "landing": {
+        "eyebrow": "Black Friday weekend · 27–30 Nov",
+        "headline": "Black Friday.",
+        "headlineAccent": "Double karma.",
+        "sub": "This weekend, every pickup earns 2X KarmaCoins. Clear out old newspapers, cartons and e-waste with a free doorstep pickup, and get double the coins.",
+        "cta": "Get 2X on a pickup",
+        "badge": { "big": "2X", "label": "KarmaCoins", "sub": "on every pickup", "ring": "BLACK FRIDAY  ·  2X KARMACOINS  ·  27–30 NOV  ·  " }
+      }
+    },
+    {
+      "id": "cyber-monday-2026",
+      "name": "Cyber Monday",
+      "start": "2026-11-30",
+      "end": "2026-12-01",
+      "header": { "colors": ["#000000", "#0a0a0a", "#1c1c1c"], "watermark": "Cyber Monday" },
+      "accent": "#22d3ee",
+      "onAccent": "#111111",
+      "darkColors": { "bg": "#000000", "surface": "#121212", "surfaceAlt": "#1a1a1a", "text": "#f5f5f5", "textMuted": "#a3a3a3", "textFaint": "#737373", "border": "#262626", "borderStrong": "#333333", "primarySoft": "#1c1c1c", "successSoft": "#1c1c1c", "inputBg": "#1a1a1a" },
+      "ticker": ["Cyber Monday", "Last day for 2X KarmaCoins", "Book by 11:59 PM tonight", "Free doorstep pickup"],
+      "banner": {
+        "layout": "receipt",
+        "title": "KARMAVER$E · CYBER MONDAY RECEIPT",
+        "date": "LAST DAY",
+        "lines": [["Old stuff", "OUT"], ["Pickup", "FREE"], ["You spend", "₹0"]],
+        "stamp": "CYBER MONDAY • LAST DAY 2X • ",
+        "stampCenter": "2X",
+        "cta": "Schedule pickup",
+        "target": "SchedulePickup"
+      },
+      "scheduleNote": "Last day: pickups booked today earn 2X KarmaCoins",
+      "coinMultiplier": 2,
+      "effect": { "type": "coins", "strength": "light" },
+      "landing": {
+        "eyebrow": "Cyber Monday · Last day for 2X",
+        "headline": "Cyber Monday.",
+        "headlineAccent": "Last day for 2X.",
+        "sub": "Today is the last day of 2X KarmaCoins. Book a free doorstep pickup for old newspapers, cartons and e-waste before 11:59 PM tonight.",
+        "cta": "Get 2X before midnight",
+        "badge": { "big": "2X", "label": "KarmaCoins", "sub": "book by 11:59 PM", "ring": "CYBER MONDAY  ·  LAST DAY FOR 2X  ·  30 NOV  ·  " }
+      }
+    }
+  ]
+}

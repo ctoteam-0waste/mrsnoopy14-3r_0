@@ -29,8 +29,8 @@ import { isValidEmail } from '../utils/email';
 import { DiwaliHeaderDecor, DiwaliGoldBorder, DiwaliBackdrop } from '../components/festive/Diwali';
 import { showSupport } from '../utils/support';
 import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, CUSTOM_PRONOUNS_MAX, pronounOptionLabel, employmentLabel, savedChoice, cleanCustomPronouns, validCustomPronouns, pronounsLabel } from '../utils/demographics';
-import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
-import { BFTicker, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
+import { festiveHeaderColors, festiveEdge } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
 
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
@@ -846,9 +846,9 @@ export function ProfileScreen({ navigation }: any) {
       <StatusBar barStyle="light-content" />
 
         <ScrollView style={festive && { backgroundColor: 'transparent' }} contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : 100 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.backgroundGradient, festive && { overflow: 'hidden' }, isBlackFriday() && bfHeaderEdge]}>
+        <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.backgroundGradient, festive && { overflow: 'hidden' }, festiveEdge()]}>
 
-          {isBlackFriday() && <BFHeaderWatermark />}
+          <FestiveHeaderDecor />
         {diwali && <DiwaliHeaderDecor wide={width >= 768} />}
         {kids && <KidsHeaderDecor wide={width >= 768} />}
         {/* Header */}
@@ -859,7 +859,7 @@ export function ProfileScreen({ navigation }: any) {
           <Text style={styles.headerTitle}>My profile</Text>
           <View style={styles.placeholderBox} />
         </View>
-        {isBlackFriday() && <BFTicker style={{ marginTop: 0, marginHorizontal: 20 }} />}
+        <FestiveTicker style={{ marginTop: 0, marginHorizontal: 20 }} />
         </LinearGradient>
 
         <View style={styles.scrollContent}>

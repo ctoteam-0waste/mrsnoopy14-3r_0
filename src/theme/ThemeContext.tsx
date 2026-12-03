@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { AppState, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, ThemeColors } from './colors';
-import { bfDarkColors, festivePhase, msToNextFestiveChange } from '../utils/blackFriday';
+import { activeFestival, Festival, msToNextFestivalChange, refreshFestivalThemes, startFestivalThemes, subscribeFestival } from './festival';
 
 // Theme mode the user picked. 'system' follows the OS setting; 'light'/'dark' force it.
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -12,7 +12,7 @@ type ThemeContextValue = {
   isDark: boolean;      // the resolved theme right now
   colors: ThemeColors;  // the active token set
   setMode: (m: ThemeMode) => void;
-  festive?: 'off' | 'bf' | 'cm';
+  festival: Festival | null; // the festival theme showing now, if any
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -20,6 +20,7 @@ const ThemeContext = createContext<ThemeContextValue>({
   isDark: false,
   colors: lightColors,
   setMode: () => {},
+  festival: null,
 });
 
 const STORAGE_KEY = 'themeMode';
@@ -42,26 +43,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, m).catch(() => {});
   }, []);
 
-  const [festive, setFestive] = useState(festivePhase);
+  // Festival theme from the theme file. Re-renders the app when a theme starts or ends,
+  // when the file changes, and when the app comes back to the foreground.
+  const [festival, setFestival] = useState<Festival | null>(activeFestival);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = () => {
-      setFestive(festivePhase());
+      setFestival(activeFestival());
       if (timer) clearTimeout(timer);
-      const ms = msToNextFestiveChange();
+      const ms = msToNextFestivalChange();
       timer = ms === null ? undefined : setTimeout(sync, Math.min(ms + 1000, 2147483647));
     };
+    const unsub = subscribeFestival(sync);
+    startFestivalThemes();
     sync();
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') sync(); });
-    return () => { if (timer) clearTimeout(timer); sub.remove(); };
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') { sync(); refreshFestivalThemes(); }
+    });
+    return () => { if (timer) clearTimeout(timer); unsub(); sub.remove(); };
   }, []);
 
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
-  const colors = isDark ? (festive !== 'off' ? bfDarkColors : darkColors) : lightColors;
+  const colors = useMemo(
+    () => (isDark ? (festival?.darkColors ? { ...darkColors, ...festival.darkColors } : darkColors) : lightColors),
+    [isDark, festival]
+  );
 
   const value = useMemo(
-    () => ({ mode, isDark, colors, setMode, festive }),
-    [mode, isDark, colors, setMode, festive]
+    () => ({ mode, isDark, colors, setMode, festival }),
+    [mode, isDark, colors, setMode, festival]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

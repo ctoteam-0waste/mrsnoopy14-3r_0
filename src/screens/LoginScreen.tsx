@@ -27,8 +27,8 @@ import { KidsBackdrop, KidsHeaderDecor } from '../components/festive/ChildrensDa
 import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, employmentLabel } from '../utils/demographics';
 import { DiwaliHeaderDecor, DiwaliBackdrop } from '../components/festive/Diwali';
 import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionModal';
-import { isBlackFriday } from '../utils/blackFriday';
-import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveLogo } from '../components/festive/Festival';
 
 // Why the user was signed out (forceLogout passes the backend code as `reason`).
 const SIGNED_OUT_REASONS: Record<string, [string, string]> = {
@@ -1896,12 +1896,12 @@ export function LoginScreen({ navigation, route }: any) {
       {diwali && !(step === 'demographics' || step === 'referral_bonus' || step === 'welcome_celebration') && <DiwaliBackdrop dark={isDark} />}
       {kids && !(step === 'demographics' || step === 'referral_bonus' || step === 'welcome_celebration') && <KidsBackdrop dark={isDark} />}
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
+      <StatusBarFiller color={festiveStatusColor('#064e3b')} />
 
       <SafeAreaView style={{ flex: 1 }}>
-        <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, (diwali || kids) && winWidth < 768 && { paddingTop: 44 }, kids && { overflow: 'hidden' }, isBlackFriday() && bfHeaderEdge]}>
+        <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, (diwali || kids) && winWidth < 768 && { paddingTop: 44 }, kids && { overflow: 'hidden' }, festiveEdge()]}>
 
-          {isBlackFriday() && <BFHeaderWatermark />}
+          <FestiveHeaderDecor />
           {diwali && <DiwaliHeaderDecor wide={winWidth >= 768} />}
           {kids && <KidsHeaderDecor wide={winWidth >= 768} />}
           {/* Decorative shapes so the header reads as a designed panel, not a flat block */}
@@ -1911,7 +1911,7 @@ export function LoginScreen({ navigation, route }: any) {
               the baked-in tagline in logo-nav.png went blurry at header size.
               Text renders sharp at every screen density. */}
           <View style={styles.logoCard}>
-            <Image source={require('../../assets/logo-icon.webp')} style={styles.logoIconImg} resizeMode="contain" />
+            <FestiveLogo fallback={require('../../assets/logo-icon.webp')} style={styles.logoIconImg} />
             <View>
               <Text style={styles.logoWordText}>
                 <Text style={{ color: '#ffffff' }}>Karma</Text>

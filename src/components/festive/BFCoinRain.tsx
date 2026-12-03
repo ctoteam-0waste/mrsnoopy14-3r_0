@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Easing, StyleSheet, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../shared/KarmaCoin';
-import { bfAccent } from '../../utils/blackFriday';
+import { festiveAccent } from '../../theme/festival';
 
 const PIECE_COUNT = 44;
 
@@ -57,7 +57,7 @@ export function BFCoinRain({ onDone }: { onDone?: () => void }) {
     Animated.parallel(falls).start(() => onDone?.());
   }, []);
 
-  const accent = bfAccent();
+  const accent = festiveAccent();
 
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden' }]}>

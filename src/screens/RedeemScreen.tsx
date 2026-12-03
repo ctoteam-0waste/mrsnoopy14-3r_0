@@ -4,8 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, User, Hash, Landmark, ShieldCheck, CheckCircle2, Coins } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { LinearGradient } from 'expo-linear-gradient';
-import { isBlackFriday } from '../utils/blackFriday';
-import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { redeemService } from '../services/redeem';
 import { profileService } from '../services/profile';
@@ -16,6 +14,8 @@ import { trackEvent } from '../utils/analytics';
 import { LedgerType, PICKUP_RATE, rupeesFor, formatRupees } from '../utils/streakTiers';
 import { formatNumber } from '../utils/numberFormat';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 const MIN_COINS = 10;
 const QUICK_AMOUNTS = [10, 20, 50, 100];
@@ -148,10 +148,10 @@ export function RedeemScreen({ navigation, route }: any) {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
+      <StatusBarFiller color={festiveStatusColor('#064e3b')} />
 
-      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
-        {isBlackFriday() && <BFHeaderWatermark />}
+      <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, festiveEdge()]}>
+        <FestiveHeaderDecor />
         <SafeAreaView>
           <View style={styles.headerRow}>
             <TouchableOpacity style={styles.backBtnInner} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App')}>

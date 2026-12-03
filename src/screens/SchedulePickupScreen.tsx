@@ -21,8 +21,8 @@ import { SCREEN_WIDTH as width } from '../utils/layout';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking, cachedBooking } from '../utils/bookingCache';
-import { isBlackFriday, isCyberMonday, bfCopy } from '../utils/blackFriday';
-import { BFStrip, bfHeaderEdge, BFHeaderWatermark, BF2x } from '../components/festive/BlackFriday';
+import { festival, festiveHeaderColors, festiveEdge, festiveMultiplier, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveOfferChip, FestiveStrip } from '../components/festive/Festival';
 
 const CARD_MARGIN = 8;
 const COLS = Platform.OS === 'web' && width > 768 ? 4 : 2;
@@ -898,9 +898,9 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <View style={styles.cartInfo}>
             <Text style={styles.cartItemText}>{cartCalculations.itemsLabel} added</Text>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
-              <Text style={styles.cartRewardText}>Est. Reward: +{(cartCalculations.totalCoins * (isBlackFriday() ? 2 : 1)).toLocaleString('en-IN')}</Text>
+              <Text style={styles.cartRewardText}>Est. Reward: +{(cartCalculations.totalCoins * festiveMultiplier()).toLocaleString('en-IN')}</Text>
               <KarmaCoin size={12} />
-              {isBlackFriday() && <BF2x style={{ marginLeft: 2 }} />}
+              <FestiveOfferChip style={{ marginLeft: 2 }} />
             </View>
             {cartCalculations.totalCoins < MIN_ORDER_VALUE && (
               <Text style={styles.minOrderHint}>
@@ -1057,10 +1057,10 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <Text style={styles.estimateLabel}>Estimated earnings</Text>
           <View style={styles.estimateValueRow}>
             <KarmaCoin size={24} />
-            <Text style={styles.estimateValue}>+{(cartCalculations.totalCoins * (isBlackFriday() ? 2 : 1)).toLocaleString('en-IN')}</Text>
-            {isBlackFriday() && <BF2x style={{ marginLeft: 6, alignSelf: 'center' }} />}
+            <Text style={styles.estimateValue}>+{(cartCalculations.totalCoins * festiveMultiplier()).toLocaleString('en-IN')}</Text>
+            <FestiveOfferChip style={{ marginLeft: 6, alignSelf: 'center' }} />
           </View>
-          <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{isBlackFriday() ? `, including the ${isCyberMonday() ? 'Cyber Monday' : 'Black Friday'} 2X bonus` : ''}. Final value credited after verification.</Text>
+          <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{festiveMultiplier() > 1 ? `, including the ${festival()?.name} ${festiveMultiplier()}X bonus` : ''}. Final value credited after verification.</Text>
         </View>
         <View style={styles.estimateBigCoin}><KarmaCoin size={60} glow /></View>
       </View>
@@ -1092,12 +1092,12 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
+      <StatusBarFiller color={festiveStatusColor('#064e3b')} />
       
       {/* Dark Green Header Section */}
-      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
+      <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, festiveEdge()]}>
 
-        {isBlackFriday() && <BFHeaderWatermark />}
+        <FestiveHeaderDecor />
         <SafeAreaView>
           <View style={styles.headerRow}>
             <TouchableOpacity 
@@ -1117,7 +1117,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           </View>
         </SafeAreaView>
       </LinearGradient>
-      {isBlackFriday() && <View style={{ marginTop: 12, marginHorizontal: 16, borderRadius: 12, overflow: 'hidden' }}><BFStrip text={bfCopy().scheduleNote} /></View>}
+      <FestiveStrip />
 
       {/* Main Content Router */}
       {currentStep === 1 ? renderCatalogStep() : renderDetailsStep()}

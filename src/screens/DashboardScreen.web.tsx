@@ -27,8 +27,6 @@ import {
   KidsBunting, KidsConfetti, KidsPaperPlanes, BalloonPopGame, RecycleBuddies, KidsShimmerText, KidsRainbowBorder,
   KidsBackdrop, KidsToyCard, KidsGreetingModal, KidsHeroSun,
 } from '../components/festive/ChildrensDay';
-import { isBlackFriday, bfAccent } from '../utils/blackFriday';
-import { BFTicker, BFHomeBanner, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import {
   DiwaliLights, DiwaliShimmerText, DiwaliCleanupCard, DiwaliKandils, DiwaliEmbers, DiwaliDiyas, DiwaliCoinRangoli,
   DiwaliGoldBorder, DiwaliBurst, useDiwaliCountUp, DiwaliDiyaTracker, DiwaliGreetingModal, DiwaliBackdrop,
@@ -36,6 +34,8 @@ import {
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
+import { festiveEdge, festiveHeaderColors } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveTicker } from '../components/festive/Festival';
 
 const MAX = 1200;
 
@@ -111,7 +111,7 @@ const getGreeting = () => {
 
 export function DashboardScreen({ navigation, route }: any) {
   const z = useStyles();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, festival } = useTheme();
   const { width } = useWindowDimensions();
   // 900 (not 768) so iPad portrait (~810px) uses the clean stacked layout —
   // the desktop row squeezes the redeem banner into a tall unreadable sliver.
@@ -119,7 +119,6 @@ export function DashboardScreen({ navigation, route }: any) {
   const diwali = isDiwaliSeason();
   const kids = isChildrensDay();
   const festive = diwali || kids;
-  const bf = isBlackFriday();
   const isTablet = width >= 768 && width < 1024;
   const pad = isMobile ? 16 : 32;
 
@@ -266,8 +265,8 @@ export function DashboardScreen({ navigation, route }: any) {
     <ScrollView style={[z.root, festive && { backgroundColor: 'transparent' }]} showsVerticalScrollIndicator={false}>
 
       {/* ════════ HERO ════════ */}
-      <LinearGradient colors={bf ? ['#000000', '#0a0a0a', '#1c1c1c'] : ['#052e16', '#064e3b', '#0f766e']} style={[z.hero, bf && { borderBottomWidth: 2, borderColor: bfAccent(), overflow: 'hidden' }, diwali && { paddingTop: 44, paddingBottom: 76 }, kids && { paddingTop: 44, paddingBottom: isMobile ? 150 : 130 }]}>
-        {bf && <BFHeaderWatermark />}
+      <LinearGradient colors={festiveHeaderColors(['#052e16', '#064e3b', '#0f766e'])} style={[z.hero, festiveEdge(), diwali && { paddingTop: 44, paddingBottom: 76 }, kids && { paddingTop: 44, paddingBottom: isMobile ? 150 : 130 }]}>
+        <FestiveHeaderDecor />
         <View style={z.heroDecor1} />
         <View style={z.heroDecor2} />
         {/* Below 768 there's no top navbar to hang the lights from (see AppTopBar). */}
@@ -352,12 +351,12 @@ export function DashboardScreen({ navigation, route }: any) {
             )}
           </View>
         </View>
-        {bf && <View style={[z.container, { paddingHorizontal: pad }]}><BFTicker /></View>}
+        {!!festival?.ticker.length && <View style={[z.container, { paddingHorizontal: pad }]}><FestiveTicker /></View>}
       </LinearGradient>
 
-      {bf && (
+      {festival?.banner && (
         <View style={[z.container, { paddingHorizontal: pad, marginTop: 24 }]}>
-          <BFHomeBanner wide={!isMobile} onPress={() => navigation.navigate('SchedulePickup')} />
+          <FestiveHomeBanner wide={!isMobile} onNavigate={(target) => navigation.navigate(target)} />
         </View>
       )}
 
@@ -676,6 +675,7 @@ export function DashboardScreen({ navigation, route }: any) {
     <StreakModal visible={showStreak} onClose={() => setShowStreak(false)} streak={streak} activeToday={pickupToday} />
     <QuizCalendarModal visible={showQuizCal} onClose={() => setShowQuizCal(false)} playedDates={quizDays} unfinishedDates={quizUnfinished} streak={quizStreak} />
     {showLaunchPopup && <LaunchDayPopup onClose={() => setShowLaunchPopup(false)} />}
+    <FestiveScreenEffect />
     </View>
   );
 }

@@ -10,8 +10,8 @@ import { KidsBackdrop, KidsHeaderDecor, KidsConfetti } from '../components/festi
 import { DiwaliHeaderDecor, DiwaliCoinRangoli, DiwaliSparkles, DiwaliBackdrop } from '../components/festive/Diwali';
 import { makeStyles, useTheme } from '../theme';
 import { trackEvent } from '../utils/analytics';
-import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
-import { BFTicker, bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
+import { festiveHeaderColors, festiveEdge } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
 
 export function StoreScreen({ navigation }: any) {
   const styles = useStyles();
@@ -31,8 +31,8 @@ export function StoreScreen({ navigation }: any) {
       {kids && <KidsBackdrop dark={isDark} />}
       <StatusBar barStyle="light-content" />
       <ScrollView style={[styles.container, festive && { backgroundColor: 'transparent' }]} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.header, festive && { overflow: 'hidden' }, isBlackFriday() && bfHeaderEdge]}>
-          {isBlackFriday() && <BFHeaderWatermark />}
+        <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festive && { overflow: 'hidden' }, festiveEdge()]}>
+          <FestiveHeaderDecor />
           {diwali && <DiwaliHeaderDecor wide={width >= 768} />}
           {kids && <KidsHeaderDecor wide={width >= 768} />}
           <View style={styles.headerTop}>
@@ -44,7 +44,7 @@ export function StoreScreen({ navigation }: any) {
               <ShoppingBag size={24} color="#fff" />
             </View>
           </View>
-          {isBlackFriday() && <BFTicker />}
+          <FestiveTicker />
         </LinearGradient>
 
         <View style={styles.content}>
