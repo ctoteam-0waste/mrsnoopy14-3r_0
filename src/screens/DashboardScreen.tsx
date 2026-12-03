@@ -6,7 +6,7 @@ import { getToken } from '../utils/tokenStore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Sparkles } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
-import { bookingCoins, formatBookingCoins, isBoostedBooking } from '../utils/bookingCoins';
+import { bookingCoins, formatBookingCoins, bookingBoost } from '../utils/bookingCoins';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { NotificationPanel } from '../components/shared/NotificationPanel';
 import NotificationPermissionBanner from '../components/shared/NotificationPermissionBanner';
@@ -36,8 +36,8 @@ import { bookingStatusLabel } from '../utils/bookingStatus';
 import { rememberBooking } from '../utils/bookingCache';
 import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
-import { isBlackFriday, BF_HEADER } from '../utils/blackFriday';
-import { BFTicker, BFHomeBanner, bfHeaderEdge, BFHeaderWatermark, BF2x } from '../components/festive/BlackFriday';
+import { festiveHeaderColors, festiveEdge, hasFestiveHeader } from '../theme/festival';
+import { FestiveHeaderDecor, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect } from '../components/festive/Festival';
 
 // Articles shown in the Home carousel; the full list is in Knowledge hub.
 const HOME_ARTICLES = 6;
@@ -163,7 +163,7 @@ function getGreeting(): string {
 
 export function DashboardScreen({ navigation, route }: any) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, festival } = useTheme();
   const [userName, setUserName] = useState('Loading...');
   const [userGender, setUserGender] = useState<string | null>(null);
   const [avatarId, setAvatarId] = useState<string | null>(null);
@@ -347,7 +347,7 @@ export function DashboardScreen({ navigation, route }: any) {
               date: dateStr,
               status: uiStatus,
               credits: bookingCoins(order),
-              boosted: isBoostedBooking(order),
+              boosted: bookingBoost(order),
               raw: order,
             };
           });
@@ -478,9 +478,9 @@ export function DashboardScreen({ navigation, route }: any) {
     )}
     <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
       {/* Green Header */}
-      <LinearGradient colors={isBlackFriday() ? BF_HEADER : ['#052e16', '#166534', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
+      <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
 
-        {isBlackFriday() && <BFHeaderWatermark />}
+        <FestiveHeaderDecor />
         {/* Top bar */}
         <View style={styles.topBar}>
           <View style={styles.userInfo}>
@@ -550,7 +550,7 @@ export function DashboardScreen({ navigation, route }: any) {
             </TouchableOpacity>
           ))}
         </View>
-        {isBlackFriday() && <BFTicker />}
+        <FestiveTicker />
       </LinearGradient>
 
       <QuizCalendarModal visible={showQuizCal} onClose={() => setShowQuizCal(false)} playedDates={quizHistory} streak={quizStreak} />
@@ -559,9 +559,9 @@ export function DashboardScreen({ navigation, route }: any) {
       {/* Notifications-off nudge — links to OS settings when the user turned push off */}
       <NotificationPermissionBanner />
 
-      {isBlackFriday() && (
+      {festival?.banner && (
         <View style={[styles.section, { marginTop: 12 }]}>
-          <BFHomeBanner onPress={() => navigation.navigate('SchedulePickup')} />
+          <FestiveHomeBanner onNavigate={(target) => navigation.navigate(target)} />
         </View>
       )}
 
@@ -764,7 +764,7 @@ export function DashboardScreen({ navigation, route }: any) {
                     <View style={styles.orderCreditsBadge}>
                       <KarmaCoin size={14} />
                       <Text style={styles.orderCreditsText}>{formatBookingCoins(order.credits)}</Text>
-                      {order.boosted && <BF2x style={{ marginLeft: 4 }} />}
+                      <BoostChip multiplier={order.boosted} style={{ marginLeft: 4 }} />
                     </View>
                   </View>
                 </View>
@@ -877,6 +877,7 @@ export function DashboardScreen({ navigation, route }: any) {
         }}
       />
     )}
+    <FestiveScreenEffect />
     </View>
   );
 }

@@ -1,0 +1,47 @@
+# Festival themes
+
+Festival themes come from one file on the website: `public/theme/current.json`, served at
+https://karmaverse.earth/theme/current.json. The apps (from iOS 1.0.2 / Android versionCode 15)
+and the website both read it, so a new theme needs no app release.
+
+## Add a theme
+
+1. Put images (if any) in `public/theme/<theme-id>/`.
+2. Add an entry to `themes` in `current.json` with `"enabled": false`.
+3. Push to the website. Check it with the preview link (below) on the website and in the app.
+4. Set `"enabled": true` and push. It shows from `start` to `end` by itself.
+
+The app reads the file when it opens and when it comes back to the foreground, and keeps the last
+copy for offline use. To switch everything off at once, set the top-level `"enabled": false`.
+
+## Preview
+
+- Website: `https://karmaverse.earth/?theme=<id>` (`?theme=auto` to go back to the dates,
+  `?theme=off` for no theme). Kept for the browser tab.
+- App: open `https://karmaverse.earth/Dashboard?theme=<id>` on the phone; it opens the app.
+  Works for themes with `"enabled": false` too.
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `id` | Letters, numbers and dashes, e.g. `christmas-2026`. |
+| `enabled` | `false` = draft, only visible with the preview link. |
+| `name` | Shown in text such as "including the Christmas 2X bonus". |
+| `start`, `end` | `"2026-12-20"` or `"2026-12-20T18:00"` (IST). The theme ends at `end`. |
+| `header.colors` | 2–4 colours for the header gradient. Must be dark: header text is white. |
+| `header.watermark` | Large faint words drifting behind the header. |
+| `header.image`, `header.imageOpacity` | Picture behind the header (`/theme/...` or https), opacity 0–1 (default 0.35). |
+| `accent`, `onAccent` | Accent colour (ticker, chips, buttons) and the text colour on it. |
+| `darkColors` | Optional dark-mode overrides: `bg`, `surface`, `surfaceAlt`, `text`, `textMuted`, `textFaint`, `border`, `borderStrong`, `primarySoft`, `successSoft`, `inputBg`. |
+| `ticker` | Up to 6 short lines that scroll under the header. |
+| `banner` | Home banner. `layout`: `card` (title, subtitle, image, colors, textColor, cta, target) or `receipt` (title, date, lines, stamp, stampCenter, cta, target). |
+| `banner.target` | Screen the button opens: SchedulePickup, Wallet, Quiz, Referral, Store, Orders, KnowledgeHub, Redeem, Profile. |
+| `scheduleNote` | Strip on Schedule pickup. |
+| `coinMultiplier` | e.g. `2` shows 2X on estimates. Display only: the backend must turn on the real offer for the same dates. |
+| `effect` | `type`: snow, coins, confetti, petals, lights, fireworks. `strength`: light, normal, heavy. Plays once over Home and quietly in headers. |
+| `logo` | In-app logo on the login screen. |
+| `appIcon` | Home-screen icon name; the icon must already be in the app build. |
+| `landing` | Website landing hero: eyebrow, headline, headlineAccent, sub, cta, badge `{ big, label, sub, ring }`. |
+
+Unknown fields are ignored. A broken file or a bad entry is skipped and the app looks normal.

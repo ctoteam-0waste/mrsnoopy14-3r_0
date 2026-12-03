@@ -2,13 +2,13 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { isBlackFriday } from '../utils/blackFriday';
-import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import { ChevronLeft, Bell, Mail, MessageSquare, Check } from 'lucide-react-native';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { accountService, errorMessage, errorStatus, NotificationChannel, NotificationKind, NotificationPrefs } from '../services/account';
 import { showAlert } from '../utils/alert';
 import { useTheme, makeStyles } from '../theme';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 const CHANNELS: { key: NotificationChannel; title: string; Icon: any }[] = [
   { key: 'push', title: 'Push', Icon: Bell },
@@ -58,9 +58,9 @@ export function NotificationSettingsScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
-      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
-        {isBlackFriday() && <BFHeaderWatermark />}
+      <StatusBarFiller color={festiveStatusColor('#064e3b')} />
+      <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, festiveEdge()]}>
+        <FestiveHeaderDecor />
         <SafeAreaView edges={['top']}>
           <View style={styles.headerRow}>
             <TouchableOpacity style={styles.backBtn} onPress={goBack} accessibilityLabel="Back">

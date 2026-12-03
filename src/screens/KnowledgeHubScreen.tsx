@@ -6,9 +6,9 @@ import { ChevronLeft, Clock } from 'lucide-react-native';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { BlogPost, categoryColor, fetchBlogPosts, formatBlogDate } from '../services/blog';
 import { useTheme, makeStyles } from '../theme';
-import { isBlackFriday } from '../utils/blackFriday';
-import { BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 export function KnowledgeHubScreen({ navigation }: any) {
   const styles = useStyles();
@@ -49,15 +49,15 @@ export function KnowledgeHubScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {isBlackFriday() && <StatusBar barStyle="light-content" />}
-      {isBlackFriday() && <StatusBarFiller color="#000000" />}
+      {hasFestiveHeader() && <StatusBar barStyle="light-content" />}
+      {hasFestiveHeader() && <StatusBarFiller color={festiveStatusColor('#000000')} />}
       {/* Header */}
-      <View style={[styles.header, isBlackFriday() && bfPlainHeader]}>
-        {isBlackFriday() && <BFHeaderWatermark />}
-        <TouchableOpacity style={[styles.backBtn, isBlackFriday() && bfGhostBtn]} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App')}>
-          <ChevronLeft size={24} color={isBlackFriday() ? '#ffffff' : colors.text} />
+      <View style={[styles.header, festivePlainHeader()]}>
+        <FestiveHeaderDecor />
+        <TouchableOpacity style={[styles.backBtn, festiveGhostBtn()]} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App')}>
+          <ChevronLeft size={24} color={festiveHeaderText(colors.text)} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, isBlackFriday() && { color: '#ffffff' }]}>Knowledge hub</Text>
+        <Text style={[styles.headerTitle, hasFestiveHeader() && { color: '#ffffff' }]}>Knowledge hub</Text>
         <View style={styles.placeholderBox} />
       </View>
 

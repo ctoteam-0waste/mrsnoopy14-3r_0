@@ -26,6 +26,13 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Festival theme file: apps and the website check it often, so keep caches short.
+[[headers]]
+  for = "/theme/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+    Access-Control-Allow-Origin = "*"
+
 # Android fetches this to verify the app may open karmaverse.earth links (App Links).
 [[headers]]
   for = "/.well-known/assetlinks.json"

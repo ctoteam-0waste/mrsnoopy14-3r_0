@@ -12,9 +12,9 @@ import { NewsletterBox } from '../components/blog/NewsletterBox';
 import { ReactionBar } from '../components/blog/ReactionBar';
 import { NativeHtml } from '../components/blog/NativeHtml';
 import { useTheme, makeStyles, ThemeColors } from '../theme';
-import { isBlackFriday } from '../utils/blackFriday';
-import { BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 // karmaverse.earth/blog/<slug> — the full article, read live from 0waste.co.in.
 // The canonical URL points at 0waste.co.in so search engines credit the original.
@@ -185,19 +185,19 @@ export function BlogPostScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {isBlackFriday() && <StatusBar barStyle="light-content" />}
-      {isBlackFriday() && <StatusBarFiller color="#000000" />}
+      {hasFestiveHeader() && <StatusBar barStyle="light-content" />}
+      {hasFestiveHeader() && <StatusBarFiller color={festiveStatusColor('#000000')} />}
       <View pointerEvents="none" style={styles.progressTrack}>
         <View style={[styles.progressBar, { width: `${progress * 100}%` as any }]} />
       </View>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
-        <View style={[styles.header, isBlackFriday() && bfPlainHeader]}>
-          {isBlackFriday() && <BFHeaderWatermark />}
-          <TouchableOpacity style={[styles.iconBtn, isBlackFriday() && bfGhostBtn]} onPress={back} accessibilityLabel="All posts">
-            <ChevronLeft size={24} color={isBlackFriday() ? '#ffffff' : colors.text} />
+        <View style={[styles.header, festivePlainHeader()]}>
+          <FestiveHeaderDecor />
+          <TouchableOpacity style={[styles.iconBtn, festiveGhostBtn()]} onPress={back} accessibilityLabel="All posts">
+            <ChevronLeft size={24} color={festiveHeaderText(colors.text)} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.iconBtn, isBlackFriday() && bfGhostBtn]} onPress={handleShare} accessibilityLabel="Share">
-            <Share2 size={20} color={isBlackFriday() ? '#ffffff' : colors.text} />
+          <TouchableOpacity style={[styles.iconBtn, festiveGhostBtn()]} onPress={handleShare} accessibilityLabel="Share">
+            <Share2 size={20} color={festiveHeaderText(colors.text)} />
           </TouchableOpacity>
         </View>
 

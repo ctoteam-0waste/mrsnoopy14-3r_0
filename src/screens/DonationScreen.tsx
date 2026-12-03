@@ -3,13 +3,13 @@ import { View, Text, ScrollView, TouchableOpacity, StatusBar } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, TreePine, Monitor, Laptop, HeartHandshake } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { isBlackFriday } from '../utils/blackFriday';
-import { bfHeaderEdge, BFHeaderWatermark } from '../components/festive/BlackFriday';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { profileService } from '../services/profile';
 import { showAlert } from '../utils/alert';
 import { makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 // UI-only for now — no backend donation endpoint exists yet. Wire this up to a real
 // API (deduct coins, record the donation) once the backend contract is available.
@@ -63,10 +63,10 @@ export function DonationScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <StatusBarFiller color={isBlackFriday() ? '#000000' : '#064e3b'} />
+      <StatusBarFiller color={festiveStatusColor('#064e3b')} />
 
-      <LinearGradient colors={isBlackFriday() ? ['#000000', '#1c1c1c'] : ['#064e3b', '#15803d']} style={[styles.header, isBlackFriday() && bfHeaderEdge]}>
-        {isBlackFriday() && <BFHeaderWatermark />}
+      <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, festiveEdge()]}>
+        <FestiveHeaderDecor />
         <SafeAreaView>
           <View style={styles.headerRow}>
             <TouchableOpacity style={styles.backBtn} onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App')}>

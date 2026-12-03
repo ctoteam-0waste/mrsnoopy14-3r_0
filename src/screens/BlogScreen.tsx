@@ -9,9 +9,9 @@ import { goBackOrHome } from '../utils/navBack';
 import { WebFooter } from '../components/shared/WebFooter';
 import { NewsletterBox } from '../components/blog/NewsletterBox';
 import { useTheme, makeStyles } from '../theme';
-import { isBlackFriday } from '../utils/blackFriday';
-import { BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
+import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 // karmaverse.earth/blog — the same posts as 0waste.co.in/blog, read live from its feed.
 export function BlogScreen({ navigation }: any) {
@@ -62,17 +62,17 @@ export function BlogScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {isBlackFriday() && <StatusBar barStyle="light-content" />}
-      {isBlackFriday() && <StatusBarFiller color="#000000" />}
+      {hasFestiveHeader() && <StatusBar barStyle="light-content" />}
+      {hasFestiveHeader() && <StatusBarFiller color={festiveStatusColor('#000000')} />}
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles.header, isBlackFriday() && bfPlainHeader]}>
-          {isBlackFriday() && <BFHeaderWatermark />}
-          <TouchableOpacity style={[styles.backBtn, isBlackFriday() && bfGhostBtn]} onPress={goHome} accessibilityLabel="Back">
-            <ChevronLeft size={24} color={isBlackFriday() ? '#ffffff' : colors.text} />
+        <View style={[styles.header, festivePlainHeader()]}>
+          <FestiveHeaderDecor />
+          <TouchableOpacity style={[styles.backBtn, festiveGhostBtn()]} onPress={goHome} accessibilityLabel="Back">
+            <ChevronLeft size={24} color={festiveHeaderText(colors.text)} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, isBlackFriday() && { color: '#ffffff' }]} accessibilityRole="header">Blog</Text>
-            <Text style={[styles.headerSub, isBlackFriday() && { color: 'rgba(255,255,255,0.7)' }]}>Guides and stories on recycling, zero waste and climate action</Text>
+            <Text style={[styles.headerTitle, hasFestiveHeader() && { color: '#ffffff' }]} accessibilityRole="header">Blog</Text>
+            <Text style={[styles.headerSub, hasFestiveHeader() && { color: 'rgba(255,255,255,0.7)' }]}>Guides and stories on recycling, zero waste and climate action</Text>
           </View>
         </View>
 
