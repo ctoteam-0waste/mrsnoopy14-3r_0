@@ -12,7 +12,7 @@ let seq = 0;
 const makeUser = (over = {}) => {
   seq += 1;
   const id = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + seq.toString(16).padStart(16, '0');
-  return { _id: id, name: `Student${seq} Kumar`, email: `s${seq}@college.test`, phone: '9876543210', referralCode: `KV${seq}CODE`, ...over };
+  return { _id: id, name: `Student${seq} Kumar`, email: `s${seq}@college.test`, phone: '9876543210', referralCode: `STUDENT${seq}-KARMA-X7K2QD`, ...over };
 };
 
 let s, profiles, tokens, bookings;
@@ -240,7 +240,8 @@ describe('registration', () => {
     const a = makeUser();
     const b = makeUser();
     register(a);
-    assert.equal(register(b, { referralCode: 'NOSUCH1' }).status, 400);
+    assert.equal(register(b, { referralCode: 'NOSUCH-KARMA-ABC123' }).status, 400);
+    assert.match(register(b, { referralCode: 'not a code!' }).message, /NAME-KARMA/);
     assert.equal(register(b, { referralCode: b.referralCode }).status, 400);
     const ok = register(b, { referralCode: a.referralCode.toLowerCase() });
     assert.equal(ok.ok, true, ok.message);

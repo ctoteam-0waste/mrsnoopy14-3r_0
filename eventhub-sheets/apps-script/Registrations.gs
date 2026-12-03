@@ -47,7 +47,8 @@ function apiRegister_(p, user) {
   var college = str_(p.college, 'College', 2, 120);
   var city = str_(p.city, 'City', 2, 60);
   var refCode = String(p.referralCode || '').trim().toUpperCase();
-  if (refCode && !/^[A-Z0-9]{4,20}$/.test(refCode)) throw httpError_(400, 'Referral codes use only letters and numbers.');
+  // KarmaVerse codes look like "PRIYA-KARMA-X7K2QD": letters, numbers and hyphens.
+  if (refCode && !/^[A-Z0-9][A-Z0-9-]{2,38}[A-Z0-9]$/.test(refCode)) throw httpError_(400, 'That doesn\'t look like a KarmaVerse referral code. It looks like NAME-KARMA-ABC123.');
   if (p.consent !== true) throw httpError_(400, 'Please agree to the event terms and to us contacting you about this event.');
   var source = String(p.source || '').replace(/[^\w.\-:]/g, '').slice(0, 60);
 
