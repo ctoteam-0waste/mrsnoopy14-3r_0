@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Platform, Modal, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Platform, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -34,7 +35,10 @@ function txSourceIcon(source?: string, isCredit?: boolean) {
 
 export function WalletScreen({ navigation, route }: any) {
   const styles = useStyles();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Bottom sheets stay below the status bar and clear the home indicator; their body scrolls.
+  const sheetFit = { maxHeight: Platform.OS === 'web' ? height - 40 : height - insets.top - 24, paddingBottom: Platform.OS === 'web' ? 22 : insets.bottom + 16 };
   const diwali = isDiwaliSeason();
   const kids = isChildrensDay();
   const festive = diwali || kids;
@@ -328,8 +332,9 @@ export function WalletScreen({ navigation, route }: any) {
 
       {/* Ledger picker — which wallet to redeem from */}
       <Modal visible={ledgerPickerVisible} transparent animationType="fade" onRequestClose={() => setLedgerPickerVisible(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setLedgerPickerVisible(false)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLedgerPickerVisible(false)} accessibilityLabel="Close" />
+          <View style={[styles.sheet, sheetFit]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Which coins to redeem?</Text>
 
@@ -352,19 +357,20 @@ export function WalletScreen({ navigation, route }: any) {
             </TouchableOpacity>
 
             <Text style={styles.sheetHint}>Pickup coins always redeem at the best rate. Reward coins improve as your streak grows.</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
 
       {/* Pickup vs reward coins explainer (the "i" next to each wallet) */}
       <Modal visible={!!coinInfo} transparent animationType="fade" onRequestClose={() => setCoinInfo(null)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setCoinInfo(null)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCoinInfo(null)} accessibilityLabel="Close" />
+          <View style={[styles.sheet, sheetFit]}>
             <View style={styles.sheetTitleRow}>
               <Text style={styles.sheetTitle}>Your two kinds of coins</Text>
               <TouchableOpacity onPress={() => setCoinInfo(null)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
             </View>
-            <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetScrollContent}>
               {(['pickup', 'reward'] as LedgerType[]).map((l) => {
                 const isPickup = l === 'pickup';
                 const focused = coinInfo === l;
@@ -397,18 +403,20 @@ export function WalletScreen({ navigation, route }: any) {
                 Both kinds of coins can be redeemed from Wallet → Redeem. The amount, any minimum and limits are shown before you confirm.
               </Text>
             </ScrollView>
-          </TouchableOpacity>
-        </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
 
       {/* Tier ladder explainer */}
       <Modal visible={tierModalVisible} transparent animationType="fade" onRequestClose={() => setTierModalVisible(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setTierModalVisible(false)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setTierModalVisible(false)} accessibilityLabel="Close" />
+          <View style={[styles.sheet, sheetFit]}>
             <View style={styles.sheetTitleRow}>
               <Text style={styles.sheetTitle}>Reward streak</Text>
               <TouchableOpacity onPress={() => setTierModalVisible(false)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
             </View>
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetScrollContent}>
             <Text style={styles.sheetHint}>
               Your reward streak goes up on any day you complete a quiz, a pickup or a referral. The longer it runs, the more your
               <Text style={{ fontWeight: '800' }}> reward coins</Text> are worth. Pickup coins are always {PICKUP_RATE}:1.
@@ -431,8 +439,9 @@ export function WalletScreen({ navigation, route }: any) {
                 Reward streak: {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'} · best {streak.longestStreak} days.
               </Text>
             )}
-          </TouchableOpacity>
-        </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
       </Modal>
     </View>
   );
@@ -532,6 +541,8 @@ const useStyles = makeStyles((c) => ({
   sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: c.border, alignSelf: 'center', marginBottom: 16 },
   sheetTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text, marginBottom: 4 },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetScrollContent: { paddingBottom: 4 },
   sheetHint: { fontSize: 12.5, color: c.textMuted, fontWeight: '600', lineHeight: 18, marginTop: 6 },
   coinInfoCard: { borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14, marginTop: 12 },
   coinInfoCardActive: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
