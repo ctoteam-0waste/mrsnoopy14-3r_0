@@ -211,6 +211,21 @@ export function addPushTokenRefreshListener(callback: (token: string) => void) {
   });
 }
 
+// The number on the home-screen app icon. iOS always shows it; on Android it shows
+// only on launchers that support counts (Samsung, Xiaomi and others), else a dot.
+export async function setAppBadgeCount(count: number): Promise<void> {
+  if (!Notifications) return;
+  try {
+    await Notifications.setBadgeCountAsync(Math.max(0, Math.floor(count) || 0));
+  } catch (_) { /* badge is best-effort */ }
+}
+
+// A push that arrives while the app is open.
+export function addPushReceivedListener(callback: () => void) {
+  if (!Notifications) return { remove: () => {} };
+  return Notifications.addNotificationReceivedListener(() => callback());
+}
+
 // On iOS, expo-notifications only reads a remote push's data from an Expo-style
 // `body` key. FCM puts the data keys at the top level of the APNs payload, which
 // expo exposes as the push trigger's payload — fall back to that.

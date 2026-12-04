@@ -11,6 +11,8 @@ import {
   openNotificationSettings,
   registerForPushNotifications,
   sendTokenToBackend,
+  setAppBadgeCount,
+  addPushReceivedListener,
 } from '../utils/notifications';
 
 export interface AppNotification {
@@ -247,6 +249,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [refreshNotifications]);
 
   const unreadCount = serverUnread ?? notifications.filter(n => !n.read).length;
+
+  // The app icon shows the same unread count as the bell, and 0 when logged out.
+  useEffect(() => { setAppBadgeCount(unreadCount); }, [unreadCount]);
+
+  // A push received while the app is open: re-read the list so bell and icon count move.
+  useEffect(() => {
+    const sub = addPushReceivedListener(refreshNotifications);
+    return () => sub.remove();
+  }, [refreshNotifications]);
 
   // ── OS push permission (re-enable flow) ──────────────────────────────────
   // null until the first read; stays null on builds where push isn't supported
