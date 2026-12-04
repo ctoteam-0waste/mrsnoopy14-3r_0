@@ -23,8 +23,8 @@ export interface LegalDoc {
 
 export const TERMS: LegalDoc = {
   title: 'Terms & conditions',
-  version: '2.2',
-  updated: '13 November 2026',
+  version: '2.3',
+  updated: '4 December 2026',
   intro:
     `KarmaVerse is operated by 3R ZeroWaste Private Limited (CIN U37200UP2020PTC131568) ("Company", "we", "us", "our"), with its registered office at 1/12 Pal Road, Shipra Suncity, Indirapuram, Ghaziabad, Uttar Pradesh 201010, and its operating office at Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051. These Terms & Conditions ("Terms") govern your access to and use of the KarmaVerse app, website, and related services (the "Service"). Our Privacy Policy is incorporated by reference and forms part of your agreement with us. By creating an account, scheduling a pickup, or otherwise using the Service, you confirm that you have read and accepted these Terms. If you do not accept them, you must not use the Service.`,
   sections: [
@@ -182,6 +182,36 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
+      heading: 'Events and challenges',
+      body: [
+        'We run online events and challenges, such as 7 Days of Karma, at karmaverse.earth/events. Each event has its own page setting out its dates, tasks, scoring, and rewards; those event rules apply together with these Terms. Event points are separate from KarmaCoins XP and cannot be redeemed, transferred, or exchanged.',
+      ],
+      bullets: [
+        'Who can take part — registered KarmaVerse Users aged 18 or over. Registration is free and limited to one per person per event. An event may set registration dates and a maximum number of participants.',
+        'Registering — you give your name, email, a valid Indian mobile number, college or organisation, and city, and agree to the event rules and to us contacting you about the event by email or phone.',
+        'Tasks — one task opens on each event day. Where an event allows late submissions, missed tasks stay open until the event ends. You may have one active submission per task, and may resubmit after a rejection where the event allows it.',
+        'Submissions — text, photos (JPEG, PNG, or WEBP, up to 5 MB), or https links. Submit only your own original work. Copied, edited, or misleading submissions are rejected.',
+        'Points — awarded only when our team approves a submission, plus any quality bonus, a verified pickup bonus where the event offers one, or an adjustment by our team with a recorded reason. Uploading alone earns nothing.',
+        'Referral tasks — count only when a friend registers for the same event with your KarmaVerse referral code (for example NAME-KARMA-ABC123). The code must belong to someone already registered for that event, and you cannot use your own.',
+        'Leaderboards — built only from approved points and refreshed about every 5 minutes. Ties go to whoever reached the score first. Public leaderboards show your first name, last initial, college, and city.',
+        'Certificates — issued once per person per event to those who meet the event’s completion rule. Each carries a certificate ID and a QR code that anyone can check at karmaverse.earth/verify. We may revoke a certificate obtained in breach of the rules.',
+        'Your content — you keep ownership of what you submit and grant us a licence to use it to run, judge, and promote the event, including featuring top entries on KarmaVerse channels.',
+        'Rewards — unless an event’s page names a prize, rewards are recognition only: a certificate, a leaderboard place, or a feature on our channels.',
+        'Removal — we may reject entries or disqualify participants who break the event rules or these Terms. Scoring decisions are made by our team, subject to the complaint route in these Terms.',
+      ],
+    },
+    {
+      heading: 'Carbon footprint calculator',
+      bullets: [
+        'The calculator estimates your monthly carbon footprint in kg CO₂e from your answers on travel, home electricity, diet, waste, water, and flights, using published emission factors applied on our servers.',
+        'Results are estimates for awareness only. They are not a certified carbon audit and must not be relied on for regulatory, tax, reporting, or offsetting purposes. Electricity and waste answers describe your household, so a result may not reflect your personal share.',
+        'Completing an assessment or reaching a goal does not earn KarmaCoins XP unless a promotion says so.',
+        'You may set one reduction goal at a time. Setting a new goal resets its baseline to your latest result.',
+        'You may share your result card. Anything you share publicly is your choice and outside our control once posted.',
+        'We may update the questions, emission factors, or scoring. Past results keep the factor version they were calculated with.',
+      ],
+    },
+    {
       heading: 'Acceptable use',
       bullets: [
         'Do not provide false, misleading, or impersonated information at registration, booking, or during a Pickup.',
@@ -304,8 +334,8 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Privacy policy',
-  version: '2.2',
-  updated: '13 November 2026',
+  version: '2.3',
+  updated: '4 December 2026',
   intro:
     `3R ZeroWaste Private Limited (CIN U37200UP2020PTC131568) ("Company", "we", "us", "our") operates the KarmaVerse app and website (the "Service"). We are the Data Fiduciary for the personal data described here, which means we determine why and how it is processed. This Policy explains what personal data we collect, why, who we share it with, how long we keep it, and your rights under India’s Digital Personal Data Protection Act, 2023. It should be read together with our Terms & Conditions.`,
   sections: [
@@ -363,6 +393,26 @@ export const PRIVACY: LegalDoc = {
         'The coordinates stored against a booking are those of the Pickup Address you confirmed, not a live device position.',
         'The assigned Agent sees the address, coordinates, contact number, categories, and slot needed for the collection, and only around the assigned Pickup; access ends when it is completed or cancelled. Your location and address are never exposed to other Users.',
         'Location data is used only for Pickup-related purposes — never for advertising or profiling — and is never sold or rented. Where serviceability cannot be confirmed, we decline the booking rather than assume.',
+      ],
+    },
+    {
+      heading: 'Events and challenges data',
+      bullets: [
+        'What we collect — when you register for an event: your name, email, mobile number, college or organisation, city, your consent, and any referral code you enter. As you take part: your submissions (text, photos, links), review decisions, points, leaderboard rank, and certificates. Where an event offers a pickup bonus, we check your own completed Pickups during the event.',
+        'Why — to run the event, review submissions, award points, check referrals, issue and verify certificates, prevent cheating, and contact you about the event.',
+        'Where it is stored — in a Google Sheet and private Google Drive folders on our Google Workspace account; event emails are sent through Gmail. Google acts as our service provider for this data.',
+        'Who sees it — only our event team and reviewers. Public leaderboards and certificate checks show only your first name and last initial (full name on the certificate itself), college, city, points, and certificate details — never your email or phone number.',
+        'How long we keep it — registrations and submissions for up to 12 months after the event ends, then deleted or anonymised. Certificate records are kept while the certificate can be verified. You can ask us to delete your event data sooner, through "Need help?" → Privacy.',
+      ],
+    },
+    {
+      heading: 'Carbon footprint data',
+      bullets: [
+        'What we collect — your answers to the calculator: main daily travel mode and distance, monthly electricity units and source, diet type, whether you segregate waste and how much you throw out weekly, daily water use, and flights in the last 12 months; and the results and goals calculated from them.',
+        'Why — to calculate your estimate, show your history and progress, and track any reduction goal. We may use de-identified totals to report KarmaVerse’s community impact; no individual result is published unless you share it.',
+        'Diet is treated as lifestyle information, not health data. It is used only for the calculation, never for advertising or profiling, and is never sold.',
+        'Voice input — on the website, the microphone button uses your browser’s built-in speech recognition; your browser’s provider (for example Google, in Chrome) may process the audio. We receive only the recognised text. You can always type instead.',
+        'How long we keep it — while your account is active; erased with your account. You can ask us to delete your carbon history on its own through "Need help?" → Privacy.',
       ],
     },
     {
