@@ -35,7 +35,7 @@ import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { festiveEdge, festiveHeaderColors } from '../theme/festival';
-import { FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveTicker } from '../components/festive/Festival';
+import { FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveTicker } from '../components/festive/Festival';
 
 const MAX = 1200;
 
@@ -287,7 +287,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
       {/* ════════ HERO ════════ */}
       <LinearGradient colors={festiveHeaderColors(['#052e16', '#064e3b', '#0f766e'])} style={[z.hero, festiveEdge(), diwali && { paddingTop: 44, paddingBottom: 76 }, kids && { paddingTop: 44, paddingBottom: isMobile ? 150 : 130 }]}>
-        <FestiveHeaderDecor />
+        <FestiveHeaderDecor flyby />
         <View style={z.heroDecor1} />
         <View style={z.heroDecor2} />
         {/* Below 768 there's no top navbar to hang the lights from (see AppTopBar). */}
@@ -449,6 +449,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity style={z.actionCard} activeOpacity={0.85} onPress={() => nav('SchedulePickup')}>
             <LinearGradient colors={['#052e16', '#166534']} style={z.actionCardGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
               <View style={z.actionCardDecor} />
+              <FestiveCardCap height={16} />
               <View style={z.actionCardTop}>
                 <View style={z.actionCardIconBg}>
                   <Truck size={28} color="#4ade80" />
@@ -468,6 +469,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity style={z.actionCard} activeOpacity={0.85} onPress={() => nav('Quiz')}>
             <LinearGradient colors={['#3b0764', '#6b21a8']} style={z.actionCardGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
               <View style={[z.actionCardDecor, { backgroundColor: 'rgba(168,85,247,0.2)' }]} />
+              <FestiveCardCap height={16} />
               <View style={z.actionCardTop}>
                 <View style={[z.actionCardIconBg, { backgroundColor: 'rgba(168,85,247,0.2)' }]}>
                   <Gamepad2 size={28} color="#c084fc" />

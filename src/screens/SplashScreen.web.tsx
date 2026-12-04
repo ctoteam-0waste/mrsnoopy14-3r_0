@@ -340,7 +340,7 @@ export function SplashScreen({ navigation, route }: any) {
         {/* ── HERO ── */}
         <LinearGradient colors={festiveHeaderColors(['#052e16', '#064e3b', '#0f766e'])} style={[s.hero, kids && { paddingBottom: (isMobile ? 60 : 80) + 90 }]}>
           <FestiveTicker style={{ borderRadius: 0, marginTop: 0, paddingVertical: 9, transform: [] }} />
-          <FestiveHeaderDecor />
+          <FestiveHeaderDecor flyby />
           {!!land?.badge && !isMobile && W >= 1100 && <View style={{ position: 'absolute', right: Math.max(40, (W - 1200) / 2 + 40), top: 120 }}><FestiveHeroBadge /></View>}
           {/* Decorative circles */}
           <Animated.View style={[s.heroCircle, { top: -80, right: -60, width: 300, height: 300, opacity: 0.08, transform: [{ translateY: floatA.interpolate({ inputRange: [0, 1], outputRange: [0, -22] }) }] }]} />

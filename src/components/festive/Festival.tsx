@@ -6,6 +6,8 @@ import { ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../theme';
 import type { BannerTarget, Festival } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
+import { NightScene, SleighFlyby, SnowCap } from './ChristmasNight';
+import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
 
@@ -48,20 +50,29 @@ function Watermark({ text }: { text: string }) {
 
 // Everything a theme draws inside a header: picture, watermark and a quiet looping effect.
 // Put it first inside the header so the header's own content sits on top.
-export function FestiveHeaderDecor({ effect = true }: { effect?: boolean }) {
+// flyby: this header is where the theme's fly-by (Santa's sleigh) crosses, on Home.
+export function FestiveHeaderDecor({ effect = true, flyby = false }: { effect?: boolean; flyby?: boolean }) {
   const { festival: f } = useTheme();
   const [imgFailed, setImgFailed] = useState(false);
   if (!f?.header) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden>
+      {f.header.scene === 'night' && <NightScene />}
       {f.header.image && !imgFailed && (
         <Image source={{ uri: f.header.image }} resizeMode="cover" onError={() => setImgFailed(true)}
           style={[StyleSheet.absoluteFill, { opacity: f.header.imageOpacity }]} />
       )}
       {f.header.watermark && <Watermark text={f.header.watermark} />}
       {effect && f.effect && <FestiveEffect type={f.effect.type} strength="light" accent={f.accent ?? undefined} />}
+      {flyby && f.flyby === 'sleigh' && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} />}
     </View>
   );
+}
+
+// Snow on the top edge of a card, while the theme asks for it.
+export function FestiveCardCap({ height }: { height?: number }) {
+  const { festival: f } = useTheme();
+  return f?.snowCaps ? <SnowCap height={height} /> : null;
 }
 
 const playedOnce = new Set<string>();
@@ -253,13 +264,19 @@ export function FestiveHomeBanner({ onNavigate, wide }: { onNavigate: (target: B
   }
 
   const bg = b.colors ?? f.header?.colors ?? ['#052e16', '#15803d'];
+  const figW = wide ? 168 : 118;
   return (
     <TouchableOpacity activeOpacity={0.92} onPress={press} disabled={!press} accessibilityRole="button" accessibilityLabel={label} style={[s.bannerWrap, wide && { maxWidth: '100%' }]}>
       <LinearGradient colors={bg as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
         {b.image && !imgFailed && (
           <Image source={{ uri: b.image }} resizeMode="cover" onError={() => setImgFailed(true)} style={StyleSheet.absoluteFill} />
         )}
-        <View style={s.cardBody}>
+        {f.snowCaps && <SnowCap height={wide ? 20 : 16} />}
+        {!!b.figure && (
+          <Image source={{ uri: b.figure }} resizeMode="contain" accessibilityIgnoresInvertColors
+            style={{ position: 'absolute', right: -6, bottom: -12, width: figW, height: figW }} />
+        )}
+        <View style={[s.cardBody, f.snowCaps && { paddingTop: 26 }, !!b.figure && { paddingRight: figW - 14 }]}>
           <Text style={[s.cardTitle, { color: b.textColor }]} numberOfLines={2}>{b.title}</Text>
           {!!b.subtitle && <Text style={[s.cardSub, { color: b.textColor }]} numberOfLines={3}>{b.subtitle}</Text>}
           {!!b.cta && (

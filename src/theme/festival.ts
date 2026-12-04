@@ -20,6 +20,8 @@ export type FestivalBanner = {
   title: string;
   subtitle?: string;
   image?: string;
+  // A cut-out picture (transparent PNG) at the card's right edge, e.g. the mascot.
+  figure?: string;
   cta?: string;
   target?: BannerTarget;
   colors?: Gradient;
@@ -40,6 +42,8 @@ export type FestivalLanding = {
 };
 
 export type Gradient = [string, string, ...string[]];
+export type HeaderScene = 'night';
+export type Flyby = 'sleigh';
 
 export type Festival = {
   id: string;
@@ -47,7 +51,8 @@ export type Festival = {
   name: string;
   start: number;
   end: number;
-  header: { colors: Gradient; watermark?: string; image?: string; imageOpacity: number } | null;
+  // scene: a built-in illustrated header ('night': moon, lights, snowy village).
+  header: { colors: Gradient; watermark?: string; image?: string; imageOpacity: number; scene?: HeaderScene } | null;
   accent: string | null;
   onAccent: string;
   darkColors: Partial<ThemeColors> | null;
@@ -56,6 +61,10 @@ export type Festival = {
   scheduleNote?: string;
   coinMultiplier: number;
   effect: { type: FestivalEffect; strength: EffectStrength } | null;
+  // Built-in moment that crosses the Home header ('sleigh': Santa's sleigh), once a day.
+  flyby: Flyby | null;
+  // Snow resting on top of themed cards.
+  snowCaps: boolean;
   logo?: string;
   appIcon?: string;
   landing: FestivalLanding | null;
@@ -139,6 +148,7 @@ function parseBanner(b: any): FestivalBanner | null {
     title,
     subtitle: str(b.subtitle, 160),
     image: assetUrl(b.image),
+    figure: assetUrl(b.figure),
     cta: str(b.cta, 30),
     target,
     colors: gradient(b.colors),
@@ -180,6 +190,7 @@ export function parseFestival(t: any): Festival | null {
       watermark: str(t.header?.watermark, 24),
       image: assetUrl(t.header?.image),
       imageOpacity: typeof t.header?.imageOpacity === 'number' ? Math.min(1, Math.max(0, t.header.imageOpacity)) : 0.35,
+      scene: t.header?.scene === 'night' ? ('night' as const) : undefined,
     }
     : null;
 
@@ -211,6 +222,8 @@ export function parseFestival(t: any): Festival | null {
     effect: effectType
       ? { type: effectType, strength: STRENGTHS.includes(t.effect?.strength) ? t.effect.strength : 'normal' }
       : null,
+    flyby: t.flyby === 'sleigh' ? 'sleigh' : null,
+    snowCaps: t.snowCaps === true,
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),
     landing: parseLanding(t.landing),
@@ -236,6 +249,9 @@ export function subscribeFestival(fn: () => void) {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
+
+// True while a theme is forced with ?theme=<id> (QA preview).
+export const isFestivalPreview = () => !!preview && preview !== 'off';
 
 export function activeFestival(now: number = Date.now()): Festival | null {
   if (preview === 'off') return null;
