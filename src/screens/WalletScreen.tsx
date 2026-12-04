@@ -250,7 +250,7 @@ export function WalletScreen({ navigation, route }: any) {
             <View style={{ flex: 1 }}>
               <Text style={styles.atRiskTitle}>Your streak is at risk!</Text>
               <Text style={styles.atRiskText}>
-                {streak.atRiskForDate ? `You missed ${streak.atRiskForDate}. ` : ''}
+                {streak.atRiskForDate ? `You missed ${new Date(`${streak.atRiskForDate}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. ` : ''}
                 Freeze it today for {formatNumber(STREAK_FREEZE_COST)} reward coins or it resets to Bronze.
               </Text>
             </View>
