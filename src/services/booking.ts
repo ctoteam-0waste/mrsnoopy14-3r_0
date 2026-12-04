@@ -51,6 +51,26 @@ export const bookingService = {
     }
   },
 
+  // Every page of my-bookings (20 per page, newest first). Stops when a page adds
+  // nothing new, so a backend that ignores `page` can't loop.
+  getAllMyBookings: async (maxPages = 50) => {
+    const all: any[] = [];
+    const seen = new Set<string>();
+    for (let page = 1; page <= maxPages; page++) {
+      const response = await api.get('/api/v1/bookings/my-bookings', { params: { page } });
+      const list = extractList(response.data);
+      const fresh = list.filter((b: any) => {
+        const id = String(b?._id || b?.id || '');
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+      all.push(...fresh);
+      if (fresh.length === 0 || list.length < 20) break;
+    }
+    return all;
+  },
+
   // Items and/or special instructions of a scheduled pickup (PENDING / ASSIGNED,
   // until 1 hour before the slot). Returns the full updated booking.
   updateBooking: async (id: string, body: { categories?: any[]; specialInstruction?: string }) => {
