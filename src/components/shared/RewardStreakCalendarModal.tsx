@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Flame, ChevronLeft, ChevronRight, Truck, Trophy, Users } from 'lucide-react-native';
+import { Medal, ChevronLeft, ChevronRight, Truck, Trophy, Users } from 'lucide-react-native';
 import { StatModal } from './StatModal';
 import { useTheme, makeStyles } from '../../theme';
 import { loadRewardStreakDays, RewardStreakDays } from '../../utils/rewardStreakDays';
@@ -70,7 +70,7 @@ export function RewardStreakCalendarModal({ visible, onClose, current, best }: {
   return (
     <StatModal visible={visible} onClose={onClose} title="Reward streak">
       <View style={s.summary}>
-        <Flame size={26} color="#fb923c" fill="#fed7aa" />
+        <Medal size={26} color="#d97706" fill="#fde68a" strokeWidth={2.25} />
         <View style={{ flex: 1 }}>
           <Text style={s.summaryBig}>{current} {current === 1 ? 'day' : 'days'}</Text>
           <Text style={s.summarySub}>Current reward streak · best {best} {best === 1 ? 'day' : 'days'}</Text>
