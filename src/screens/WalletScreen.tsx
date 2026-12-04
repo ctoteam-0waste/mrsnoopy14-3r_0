@@ -16,6 +16,7 @@ import { showRedeemInfoNow, isRedeemLive } from '../utils/redeemInfo';
 import { showAlert } from '../utils/alert';
 import { PICKUP_RATE, STREAK_FREEZE_COST, STREAK_TIERS, tierByName, rupeesFor, formatRupees, LedgerType } from '../utils/streakTiers';
 import { formatNumber } from '../utils/numberFormat';
+import { RewardStreakCalendarModal } from '../components/shared/RewardStreakCalendarModal';
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
 
@@ -56,6 +57,7 @@ export function WalletScreen({ navigation, route }: any) {
   const [freezing, setFreezing] = useState(false);
   const [ledgerPickerVisible, setLedgerPickerVisible] = useState(false);
   const [tierModalVisible, setTierModalVisible] = useState(false);
+  const [rewardCalVisible, setRewardCalVisible] = useState(false);
   const [coinInfo, setCoinInfo] = useState<LedgerType | null>(null);
 
   const fetchWalletData = async () => {
@@ -164,7 +166,7 @@ export function WalletScreen({ navigation, route }: any) {
           <View style={styles.titleRow}>
             <Text style={styles.headerTitle}>My wallet</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity style={styles.streakBadge} onPress={() => setTierModalVisible(true)} activeOpacity={0.8} accessibilityLabel={`Reward streak: ${streak?.currentStreak ?? 0} days`}>
+              <TouchableOpacity style={styles.streakBadge} onPress={() => setRewardCalVisible(true)} activeOpacity={0.8} accessibilityLabel={`Reward streak: ${streak?.currentStreak ?? 0} days. Open the reward streak calendar`}>
                 <Flame size={15} color="#fb923c" />
                 <Text style={styles.streakBadgeText}>{streak?.currentStreak ?? 0}</Text>
               </TouchableOpacity>
@@ -180,9 +182,10 @@ export function WalletScreen({ navigation, route }: any) {
             {kids && <KidsRainbowBorder />}
             <View style={styles.cardTopRow}>
               <Text style={styles.cardLabel}>Total earned</Text>
-              <TouchableOpacity style={styles.tierPill} onPress={() => setTierModalVisible(true)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.tierPill} onPress={() => setTierModalVisible(true)} activeOpacity={0.8} accessibilityLabel={`${tierMeta.name} tier, ${rewardRate} coins = ₹1. Show tier details`}>
                 <View style={[styles.activeDot, { backgroundColor: tierMeta.color }]} />
                 <Text style={styles.activeText}>{tierMeta.name} · {rewardRate}:1</Text>
+                <Info size={13} color="rgba(255,255,255,0.85)" />
               </TouchableOpacity>
             </View>
             <View style={[styles.balanceRow, diwali && { gap: 24 }]}>
@@ -443,6 +446,13 @@ export function WalletScreen({ navigation, route }: any) {
           </View>
         </View>
       </Modal>
+
+      <RewardStreakCalendarModal
+        visible={rewardCalVisible}
+        onClose={() => setRewardCalVisible(false)}
+        current={streak?.currentStreak ?? 0}
+        best={streak?.longestStreak ?? 0}
+      />
     </View>
   );
 }
