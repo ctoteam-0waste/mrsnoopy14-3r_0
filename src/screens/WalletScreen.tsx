@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Medal, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Medal, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info, Truck, Trophy, Users } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CoinShower } from '../components/shared/CoinShower';
 import { isDiwaliSeason, isChildrensDay } from '../utils/festive';
@@ -416,15 +416,35 @@ export function WalletScreen({ navigation, route }: any) {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setTierModalVisible(false)} accessibilityLabel="Close" />
           <View style={[styles.sheet, sheetFit]}>
             <View style={styles.sheetTitleRow}>
-              <Text style={styles.sheetTitle}>Reward streak</Text>
+              <Text style={styles.sheetTitle}>Reward streak & tiers</Text>
               <TouchableOpacity onPress={() => setTierModalVisible(false)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
             </View>
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetScrollContent}>
+            <Text style={styles.tierSection}>What is a reward streak?</Text>
             <Text style={styles.sheetHint}>
-              Your reward streak goes up on any day you complete a quiz, a pickup or a referral. The longer it runs, the more your
-              <Text style={{ fontWeight: '800' }}> reward coins</Text> are worth. Pickup coins are always {PICKUP_RATE}:1.
+              A daily streak that goes up each day you complete at least one qualifying activity. The longer it runs, the better the rate for your
+              <Text style={{ fontWeight: '800' }}> reward coins</Text>. Pickup coins are always {PICKUP_RATE}:1.
             </Text>
-            <View style={{ marginTop: 14 }}>
+            <Text style={styles.tierSection}>How to keep it going</Text>
+            <Text style={styles.sheetHint}>Do at least one of these every day:</Text>
+            {[
+              { Icon: Truck, color: '#f97316', text: 'Complete a scheduled pickup.' },
+              { Icon: Trophy, color: '#9333ea', text: 'Finish the daily eco-quiz.' },
+              { Icon: Users, color: '#2563eb', text: 'Refer a friend who signs up and verifies their account.' },
+            ].map(({ Icon, color, text }) => (
+              <View key={text} style={styles.tierBullet}>
+                <Icon size={15} color={color} strokeWidth={2.5} />
+                <Text style={styles.tierBulletText}>{text}</Text>
+              </View>
+            ))}
+            <Text style={styles.tierNote}>More than one activity on the same day counts as one streak day.</Text>
+            <Text style={styles.tierSection}>Reward tiers and conversion</Text>
+            <View style={styles.tierHeadRow}>
+              <Text style={[styles.tierHead, { width: 78 }]}>Tier</Text>
+              <Text style={[styles.tierHead, { flex: 1 }]}>Streak days</Text>
+              <Text style={styles.tierHead}>Coins = ₹1</Text>
+            </View>
+            <View>
               {STREAK_TIERS.map((t) => {
                 const active = t.name === tierMeta.name;
                 return (
@@ -571,4 +591,10 @@ const useStyles = makeStyles((c) => ({
   tierDays: { fontSize: 12, color: c.textFaint, fontWeight: '600', flex: 1 },
   tierRate: { fontSize: 14, fontWeight: '900', color: c.text },
   tierFooter: { fontSize: 12.5, color: c.primary, fontWeight: '700', marginTop: 14, textAlign: 'center' },
+  tierSection: { fontSize: 13.5, fontWeight: '800', color: c.text, marginTop: 16 },
+  tierBullet: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  tierBulletText: { flex: 1, fontSize: 12.5, color: c.textMuted, fontWeight: '600', lineHeight: 17 },
+  tierNote: { fontSize: 12, color: c.textMuted, fontWeight: '700', marginTop: 10, backgroundColor: c.surfaceAlt, borderRadius: 10, padding: 10 },
+  tierHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, marginTop: 10, marginBottom: 4 },
+  tierHead: { fontSize: 11, fontWeight: '800', color: c.textFaint, textTransform: 'uppercase', letterSpacing: 0.4 },
 }));
