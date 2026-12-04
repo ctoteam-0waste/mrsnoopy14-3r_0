@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Flame, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Medal, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CoinShower } from '../components/shared/CoinShower';
 import { isDiwaliSeason, isChildrensDay } from '../utils/festive';
@@ -167,7 +167,7 @@ export function WalletScreen({ navigation, route }: any) {
             <Text style={styles.headerTitle}>My wallet</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity style={styles.streakBadge} onPress={() => setRewardCalVisible(true)} activeOpacity={0.8} accessibilityLabel={`Reward streak: ${streak?.currentStreak ?? 0} days. Open the reward streak calendar`}>
-                <Flame size={15} color="#fb923c" />
+                <Medal size={16} color="#fbbf24" strokeWidth={2.5} />
                 <Text style={styles.streakBadgeText}>{streak?.currentStreak ?? 0}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.historyBtn} onPress={() => navigation.navigate('RedeemHistory')}>

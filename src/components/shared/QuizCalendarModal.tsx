@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Leaf, Flame, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { Leaf, Trophy, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { StatModal } from './StatModal';
 import { useTheme, makeStyles } from '../../theme';
 
@@ -102,7 +102,7 @@ export function QuizCalendarModal({ visible, onClose, playedDates, unfinishedDat
           <Text style={s.footerText}>{playedThisMonth} {playedThisMonth === 1 ? 'quiz' : 'quizzes'} in {MONTHS[view.m]}</Text>
         </View>
         <View style={s.footerItem}>
-          <Flame size={15} color="#fb923c" />
+          <Trophy size={15} color="#9333ea" />
           <Text style={s.footerText}>{streak}-day streak</Text>
         </View>
       </View>

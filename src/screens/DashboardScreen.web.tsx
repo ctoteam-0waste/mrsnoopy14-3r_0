@@ -387,7 +387,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity activeOpacity={0.9} onPress={() => nav('Wallet')} style={z.freezeBanner} accessibilityRole="button">
             <Snowflake size={22} color="#0ea5e9" />
             <View style={{ flex: 1 }}>
-              <Text style={z.freezeTitle}>Your {rewardStreak.currentStreak}-day streak is at risk</Text>
+              <Text style={z.freezeTitle}>Your {rewardStreak.currentStreak}-day reward streak is at risk</Text>
               <Text style={z.freezeText}>
                 {rewardStreak.atRiskForDate ? `You missed ${new Date(`${rewardStreak.atRiskForDate}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. ` : ''}
                 Freeze it in your wallet before you play the quiz or book a pickup today, or your tier drops to Bronze.
@@ -475,7 +475,7 @@ export function DashboardScreen({ navigation, route }: any) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   {quizPlayedToday === false && <QuizLiveChip />}
                   <View style={z.streakChip}>
-                    <Flame size={12} color="#f97316" />
+                    <Trophy size={12} color="#c084fc" />
                     <Text style={z.streakChipText}>{quizStreak} streak</Text>
                   </View>
                   <ArrowRight size={20} color="rgba(255,255,255,0.4)" />
