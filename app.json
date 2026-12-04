@@ -104,6 +104,28 @@
           "color": "#15803d"
         }
       ],
+      "./plugins/withAppIconAliasLinks",
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Christmas",
+            "ios": "./assets/app-icons/christmas.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/christmas-android.png",
+              "backgroundColor": "#052e16"
+            }
+          },
+          {
+            "name": "NewYear",
+            "ios": "./assets/app-icons/newyear.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/newyear-android.png",
+              "backgroundColor": "#052e16"
+            }
+          }
+        ]
+      ],
       "expo-audio",
       "expo-secure-store",
       [

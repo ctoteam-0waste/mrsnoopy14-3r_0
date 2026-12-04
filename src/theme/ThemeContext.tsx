@@ -3,6 +3,7 @@ import { AppState, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, ThemeColors } from './colors';
 import { activeFestival, Festival, msToNextFestivalChange, refreshFestivalThemes, startFestivalThemes, subscribeFestival } from './festival';
+import { syncAppIcon } from './appIcon';
 
 // Theme mode the user picked. 'system' follows the OS setting; 'light'/'dark' force it.
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -61,6 +62,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (s === 'active') { sync(); refreshFestivalThemes(); }
     });
     return () => { if (timer) clearTimeout(timer); unsub(); sub.remove(); };
+  }, []);
+
+  // Home-screen icon follows the festival's "appIcon".
+  useEffect(() => { syncAppIcon(festival, AppState.currentState); }, [festival]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { syncAppIcon(activeFestival(), s); });
+    return () => sub.remove();
   }, []);
 
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';

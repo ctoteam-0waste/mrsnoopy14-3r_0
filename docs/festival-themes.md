@@ -41,7 +41,21 @@ copy for offline use. To switch everything off at once, set the top-level `"enab
 | `coinMultiplier` | e.g. `2` shows 2X on estimates. Display only: the backend must turn on the real offer for the same dates. |
 | `effect` | `type`: snow, coins, confetti, petals, lights, fireworks. `strength`: light, normal, heavy. Plays once over Home and quietly in headers. |
 | `logo` | In-app logo on the login screen. |
-| `appIcon` | Home-screen icon name; the icon must already be in the app build. |
+| `appIcon` | Home-screen icon: `christmas` or `newyear` (built into iOS 1.0.2 / Android versionCode 15). Leave it out for the normal icon. A new icon needs an app release. |
 | `landing` | Website landing hero: eyebrow, headline, headlineAccent, sub, cta, badge `{ big, label, sub, ring }`. |
 
 Unknown fields are ignored. A broken file or a bad entry is skipped and the app looks normal.
+
+## App icons
+
+The festival icons are built into the app (`assets/app-icons/`, `expo-alternate-app-icons` in
+`app.json`). Style: the normal icon with one festive touch (Santa hat, party hat), so it is still
+easy to recognise. The current ones are placeholders until the designer's icons arrive
+(1024×1024 PNG for iOS with no transparency; for Android a transparent foreground with the logo
+at the same size as `assets/adaptive-icon.png`).
+
+- iPhone changes the icon while the app is open and shows a system message; this can't be hidden.
+- Android changes it when the user leaves the app. Some launchers take a moment or move the icon.
+- When the theme ends, or `appIcon` is removed, the app goes back to the normal icon.
+- To add an icon: add the images, add an entry in `app.json`, add the name to
+  `BUILT_IN_APP_ICONS` in `src/theme/appIcon.ts`, and release the app.
