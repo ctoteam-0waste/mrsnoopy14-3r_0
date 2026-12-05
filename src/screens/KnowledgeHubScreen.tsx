@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Clock } from 'lucide-react-native';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { BlogPost, categoryColor, fetchBlogPosts, formatBlogDate } from '../services/blog';
+import { remoteImage } from '../utils/remoteImage';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
@@ -69,7 +70,7 @@ export function KnowledgeHubScreen({ navigation }: any) {
           onPress={() => go(featured)}
         >
           {featured.image ? (
-            <Image source={{ uri: featured.image }} style={styles.featuredImg} resizeMode="cover" />
+            <Image source={remoteImage(featured.image)} style={styles.featuredImg} resizeMode="cover" />
           ) : (
             <View style={[styles.featuredImg, { backgroundColor: featured.color }]} />
           )}
@@ -101,7 +102,7 @@ export function KnowledgeHubScreen({ navigation }: any) {
               onPress={() => go(article)}
             >
               {article.thumb ? (
-                <Image source={{ uri: article.thumb }} style={styles.articleThumbnail} resizeMode="cover" />
+                <Image source={remoteImage(article.thumb)} style={styles.articleThumbnail} resizeMode="cover" />
               ) : (
                 <View style={[styles.articleThumbnail, { backgroundColor: article.color }]} />
               )}

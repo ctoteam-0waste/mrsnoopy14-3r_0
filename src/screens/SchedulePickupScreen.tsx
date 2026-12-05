@@ -23,6 +23,7 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking, cachedBooking } from '../utils/bookingCache';
 import { festival, festiveHeaderColors, festiveEdge, festiveMultiplier, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveOfferChip, FestiveStrip } from '../components/festive/Festival';
+import { remoteImage } from '../utils/remoteImage';
 
 const CARD_MARGIN = 8;
 // Longest special instruction a booking can carry.
@@ -90,7 +91,7 @@ const ALL_ITEMS: CatalogueItem[] = [
   // Smartwatch / wearables disabled until backend seeds them (not in live catalogue yet).
 
   // 2. Mixed E-Waste (kg)
-  { id: 'me1', catId: '2', subCategory: 'Mixed E-waste', unit: 'kg', coins: 300, itemIcon: Cable, image: { uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Keyboards_and_mice_in_pile_of_ewaste.jpg/500px-Keyboards_and_mice_in_pile_of_ewaste.jpg' } },
+  { id: 'me1', catId: '2', subCategory: 'Mixed E-waste', unit: 'kg', coins: 300, itemIcon: Cable, image: remoteImage('https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Keyboards_and_mice_in_pile_of_ewaste.jpg/500px-Keyboards_and_mice_in_pile_of_ewaste.jpg') },
 
   // 3. Glass (kg) — Broken Glass is not accepted, so it is omitted
   { id: 'gl1', catId: '3', subCategory: 'Beer Bottles', unit: 'kg', coins: 20, itemIcon: Wine, image: require('../../assets/catalogue/beer-bottles.jpg') },
@@ -112,7 +113,7 @@ const ALL_ITEMS: CatalogueItem[] = [
   { id: 'ap3', catId: '5', subCategory: 'Refrigerator (Above 300L)', unit: 'piece', hasCondition: true, coinsWorking: 20000, coinsNotWorking: 5000, itemIcon: Refrigerator, image: require('../../assets/catalogue/fridge-above-300l.jpg') },
   { id: 'ap4', catId: '5', subCategory: 'Refrigerator (Below 300L)', unit: 'piece', hasCondition: true, coinsWorking: 15000, coinsNotWorking: 2500, itemIcon: Refrigerator, image: require('../../assets/catalogue/fridge-below-300l.jpg') },
   { id: 'ap5', catId: '5', subCategory: 'Automatic Washing Machine', unit: 'piece', hasCondition: true, coinsWorking: 10000, coinsNotWorking: 2000, itemIcon: WashingMachine, image: require('../../assets/catalogue/automatic-washing-machine.jpg') },
-  { id: 'ap6', catId: '5', subCategory: 'Semi-Automatic Washing Machine', unit: 'piece', hasCondition: true, coinsWorking: 8000, coinsNotWorking: 1500, itemIcon: WashingMachine, image: { uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/A_collection_of_washing_machines_in_a_laundry_shop.jpg/500px-A_collection_of_washing_machines_in_a_laundry_shop.jpg' } },
+  { id: 'ap6', catId: '5', subCategory: 'Semi-Automatic Washing Machine', unit: 'piece', hasCondition: true, coinsWorking: 8000, coinsNotWorking: 1500, itemIcon: WashingMachine, image: remoteImage('https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/A_collection_of_washing_machines_in_a_laundry_shop.jpg/500px-A_collection_of_washing_machines_in_a_laundry_shop.jpg') },
   { id: 'ap7', catId: '5', subCategory: 'Branded Air Conditioner', unit: 'piece', hasCondition: true, coinsWorking: 80000, coinsNotWorking: 10000, itemIcon: AirVent, image: require('../../assets/catalogue/branded-ac.jpg') },
   { id: 'ap8', catId: '5', subCategory: 'Geyser', unit: 'piece', hasCondition: true, coinsWorking: 10000, coinsNotWorking: 1000, itemIcon: Flame, image: require('../../assets/catalogue/geyser.jpg') },
   { id: 'ap9', catId: '5', subCategory: 'Ceiling Fan', unit: 'piece', hasCondition: true, coinsWorking: 5000, coinsNotWorking: 1050, itemIcon: Fan, image: require('../../assets/catalogue/ceiling-fan.jpg') },

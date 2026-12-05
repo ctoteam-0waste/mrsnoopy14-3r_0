@@ -36,6 +36,7 @@ import { bookingStatusLabel } from '../utils/bookingStatus';
 import { rememberBooking } from '../utils/bookingCache';
 import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
+import { remoteImage } from '../utils/remoteImage';
 import { festiveHeaderColors, festiveEdge, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect } from '../components/festive/Festival';
 
@@ -786,7 +787,7 @@ export function DashboardScreen({ navigation, route }: any) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
           {ARTICLES.slice(0, HOME_ARTICLES).map((a) => (
             <TouchableOpacity key={a.id} style={styles.articleCard} activeOpacity={0.8} onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}>
-              <Image source={{ uri: articleThumb(a.image) }} style={[styles.articleImgPlaceholder, { backgroundColor: colors.surfaceAlt }]} resizeMode="cover" />
+              <Image source={remoteImage(articleThumb(a.image))} style={[styles.articleImgPlaceholder, { backgroundColor: colors.surfaceAlt }]} resizeMode="cover" />
               <Text style={[styles.articleCategory, { color: a.categoryColor }]} numberOfLines={1}>{a.category}</Text>
               <Text style={styles.articleTitle} numberOfLines={2}>{a.title}</Text>
               <Text style={styles.articleSource}>{a.readTime}</Text>
