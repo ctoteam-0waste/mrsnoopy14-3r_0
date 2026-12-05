@@ -63,6 +63,10 @@ const GENERAL_FAQS = [
     'KarmaVerse by 3R ZeroWaste is a climate-action app from India. Members earn KarmaCoins XP for everyday sustainable actions, from doorstep recycling pickups to eco-quizzes, and redeem them for rewards.',
   ],
   [
+    'What is KarmaCoin?',
+    'In KarmaVerse by 3R ZeroWaste, KarmaCoin means KarmaCoins XP: the in-app reward points members earn for everyday sustainable actions and redeem for rewards. It is not a cryptocurrency.',
+  ],
+  [
     'Is KarmaCoins XP a cryptocurrency?',
     'No. KarmaCoins XP are in-app reward points in the KarmaVerse app. They are not a cryptocurrency, token, NFT or blockchain asset.',
   ],
@@ -212,10 +216,6 @@ const ANSWER_PAGES = [
       [
         'Is KarmaVerse free?',
         'Yes. KarmaVerse is free to use, and doorstep pickup has no cost to you.',
-      ],
-      [
-        'Does KarmaVerse track my carbon footprint?',
-        'KarmaVerse is not a carbon-footprint calculator. It rewards actions that cut emissions, such as recycling e-waste, plastic and metals so the material is recovered instead of landfilled. Across its programmes, 3R ZeroWaste reports avoiding 22,83,208 kg of CO₂ emissions in FY 2025–26.',
       ],
       [
         'Which platforms is KarmaVerse on?',
@@ -373,6 +373,10 @@ const ANSWER_PAGES = [
       },
     ],
     faqs: [
+      [
+        'What is KarmaCoin?',
+        'In KarmaVerse by 3R ZeroWaste, KarmaCoin means KarmaCoins XP: in-app reward points, not a cryptocurrency. Other projects with similar names are unrelated.',
+      ],
       [
         'What are KarmaCoins XP?',
         'KarmaCoins XP are in-app reward points in the KarmaVerse app. Members earn them for everyday sustainable actions and can redeem them for rewards.',
