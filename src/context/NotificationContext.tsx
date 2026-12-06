@@ -109,6 +109,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   // Ref (not state) because persist() runs inside setState updaters, which must
   // read the current user synchronously without re-creating the callbacks.
   const userKeyRef = useRef<string | null>(null);
+  const unreadRef = useRef(0);
 
   // Drop the old shared bucket once, so its entries can never leak into an account.
   useEffect(() => {
@@ -181,7 +182,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   // Back in the foreground: other devices may have changed the list.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refreshNotifications(); });
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      // A push while closed may have set the icon to a different number: put the bell's count back.
+      setAppBadgeCount(unreadRef.current);
+      refreshNotifications();
+    });
     return () => sub.remove();
   }, [refreshNotifications]);
 
@@ -251,7 +257,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const unreadCount = serverUnread ?? notifications.filter(n => !n.read).length;
 
   // The app icon shows the same unread count as the bell, and 0 when logged out.
-  useEffect(() => { setAppBadgeCount(unreadCount); }, [unreadCount]);
+  useEffect(() => { unreadRef.current = unreadCount; setAppBadgeCount(unreadCount); }, [unreadCount]);
 
   // A push received while the app is open: re-read the list so bell and icon count move.
   useEffect(() => {
