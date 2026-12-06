@@ -50,7 +50,7 @@ const FEATURE_DETAILS = [
   },
   {
     id: 'quiz', title: 'Daily eco-quiz', emoji: '🧠', icon: Gamepad2, route: 'Quiz',
-    desc: 'Test your green IQ with an AI-generated quiz every day and earn KarmaCoins XP for every correct answer.',
+    desc: 'Test your green IQ with a fresh AI-generated quiz every day and earn KarmaCoins XP for every correct answer.',
     steps: ['Play a new quiz daily', 'Answer eco questions', 'Earn coins per answer', 'Build your streak'],
     benefit: 'Learn and earn daily',
     gradient: ['#4c1d95', '#7c3aed'] as [string, string],
