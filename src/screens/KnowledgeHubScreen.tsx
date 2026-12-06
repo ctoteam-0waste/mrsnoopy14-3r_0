@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, StatusBar } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Image, StatusBar, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Clock } from 'lucide-react-native';
 import { ARTICLES, articleThumb } from '../data/articles';
+import { BlogPost, categoryColor, fetchBlogPosts, formatBlogDate } from '../services/blog';
 import { useTheme, makeStyles } from '../theme';
 import { isBlackFriday } from '../utils/blackFriday';
 import { BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
@@ -12,7 +13,39 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 export function KnowledgeHubScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const [featured, ...rest] = ARTICLES;
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+
+  // New posts are written on 0waste.co.in (its /admin) and appear here automatically,
+  // mixed with the built-in articles, newest first. If the feed is down, only the
+  // built-in articles show.
+  useEffect(() => {
+    let alive = true;
+    fetchBlogPosts().then((p) => { if (alive) setPosts(p); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const items = useMemo<HubItem[]>(() => {
+    const builtIn: HubItem[] = ARTICLES.map((a) => ({
+      key: `a:${a.id}`, title: a.title, category: a.category, color: a.categoryColor,
+      readTime: a.readTime, date: a.date, sortAt: dayNumber(a.date),
+      image: a.image, thumb: articleThumb(a.image), open: { screen: 'ArticleDetail', params: { id: a.id } },
+    }));
+    // A post on 0waste.co.in with the same slug as a built-in article replaces it,
+    // so a built-in article can be moved to the admin and edited there.
+    const slugs = new Set(posts.map((p) => p.slug));
+    const blog: HubItem[] = posts.map((p) => {
+      const img = p.image && (Platform.OS === 'web' || !/\.svg($|\?)/i.test(p.image)) ? p.image : null;
+      return {
+        key: `b:${p.slug}`, title: p.title, category: p.category.toUpperCase(), color: categoryColor(p.category),
+        readTime: /read/i.test(p.readTime) ? p.readTime : `${p.readTime} read`, date: formatBlogDate(p.date),
+        sortAt: dayNumber(p.date), image: img, thumb: img, open: { screen: 'BlogPost', params: { slug: p.slug } },
+      };
+    });
+    return [...blog, ...builtIn.filter((a) => !slugs.has(a.key.slice(2)))].sort((a, b) => b.sortAt - a.sortAt);
+  }, [posts]);
+
+  const [featured, ...rest] = items;
+  const go = (it: HubItem) => navigation.navigate(it.open.screen, it.open.params);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -33,15 +66,19 @@ export function KnowledgeHubScreen({ navigation }: any) {
         <TouchableOpacity
           style={styles.featuredCard}
           activeOpacity={0.9}
-          onPress={() => navigation.navigate('ArticleDetail', { id: featured.id })}
+          onPress={() => go(featured)}
         >
-          <Image source={{ uri: featured.image }} style={styles.featuredImg} resizeMode="cover" />
+          {featured.image ? (
+            <Image source={{ uri: featured.image }} style={styles.featuredImg} resizeMode="cover" />
+          ) : (
+            <View style={[styles.featuredImg, { backgroundColor: featured.color }]} />
+          )}
           <LinearGradient
             colors={['transparent', 'rgba(2,6,23,0.55)', 'rgba(2,6,23,0.92)']}
             style={styles.featuredOverlay}
           />
           <View style={styles.featuredContent}>
-            <View style={[styles.categoryChip, { backgroundColor: featured.categoryColor }]}>
+            <View style={[styles.categoryChip, { backgroundColor: featured.color }]}>
               <Text style={styles.categoryChipText}>{featured.category}</Text>
             </View>
             <Text style={styles.featuredTitle}>{featured.title}</Text>
@@ -58,14 +95,18 @@ export function KnowledgeHubScreen({ navigation }: any) {
         <View style={styles.listContainer}>
           {rest.map((article) => (
             <TouchableOpacity
-              key={article.id}
+              key={article.key}
               style={styles.articleRow}
               activeOpacity={0.85}
-              onPress={() => navigation.navigate('ArticleDetail', { id: article.id })}
+              onPress={() => go(article)}
             >
-              <Image source={{ uri: articleThumb(article.image) }} style={styles.articleThumbnail} resizeMode="cover" />
+              {article.thumb ? (
+                <Image source={{ uri: article.thumb }} style={styles.articleThumbnail} resizeMode="cover" />
+              ) : (
+                <View style={[styles.articleThumbnail, { backgroundColor: article.color }]} />
+              )}
               <View style={styles.articleInfo}>
-                <Text style={[styles.categoryLabel, { color: article.categoryColor }]}>{article.category}</Text>
+                <Text style={[styles.categoryLabel, { color: article.color }]}>{article.category}</Text>
                 <Text style={styles.articleTitle} numberOfLines={2}>{article.title}</Text>
                 <View style={styles.metaRow}>
                   <Clock size={11} color={colors.textFaint} />
@@ -79,6 +120,22 @@ export function KnowledgeHubScreen({ navigation }: any) {
     </SafeAreaView>
   );
 }
+
+// Hermes (the native JS engine) can't parse "18 Jul 2026", so read both date styles by hand.
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function dayNumber(date: string): number {
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(date);
+  if (m) return +m[1] * 10000 + +m[2] * 100 + +m[3];
+  m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/.exec(date.trim());
+  if (m) return +m[3] * 10000 + (MON.indexOf(m[2].toLowerCase()) + 1) * 100 + +m[1];
+  return 0;
+}
+
+type HubItem = {
+  key: string; title: string; category: string; color: string; readTime: string; date: string;
+  sortAt: number; image: string | null; thumb: string | null;
+  open: { screen: 'ArticleDetail' | 'BlogPost'; params: Record<string, string> };
+};
 
 const useStyles = makeStyles((c) => ({
   container: { flex: 1, backgroundColor: c.bg },

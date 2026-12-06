@@ -10,6 +10,7 @@ import { getToken } from '../utils/tokenStore';
 import { WebFooter } from '../components/shared/WebFooter';
 import { NewsletterBox } from '../components/blog/NewsletterBox';
 import { ReactionBar } from '../components/blog/ReactionBar';
+import { NativeHtml } from '../components/blog/NativeHtml';
 import { useTheme, makeStyles, ThemeColors } from '../theme';
 import { isBlackFriday } from '../utils/blackFriday';
 import { BFHeaderWatermark, bfGhostBtn, bfPlainHeader } from '../components/festive/BlackFriday';
@@ -178,12 +179,8 @@ export function BlogPostScreen({ route, navigation }: any) {
       );
     }
     if (Platform.OS === 'web') return <ArticleHtml html={post.html} colors={colors} onOpenPost={openPost} />;
-    // Native app (not shown in the app today): short summary + link to the full article.
-    return (
-      <TouchableOpacity style={styles.primaryBtn} onPress={() => Linking.openURL(post.url)}>
-        <Text style={styles.primaryBtnText}>Read the full article</Text>
-      </TouchableOpacity>
-    );
+    // Android/iOS (opened from the Knowledge hub): the full article as native text.
+    return <NativeHtml html={post.html} colors={colors} onOpenPost={openPost} />;
   }, [state, post, colors, styles]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
