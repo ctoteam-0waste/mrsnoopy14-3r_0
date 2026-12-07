@@ -38,7 +38,7 @@ import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { remoteImage } from '../utils/remoteImage';
 import { festiveHeaderColors, festiveEdge, hasFestiveHeader } from '../theme/festival';
-import { FestiveHeaderDecor, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect } from '../components/festive/Festival';
+import { FestiveBackdrop, FestiveHeaderDecor, FestiveSnowman, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect } from '../components/festive/Festival';
 
 // Articles shown in the Home carousel; the full list is in Knowledge hub.
 const HOME_ARTICLES = 6;
@@ -462,6 +462,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <FestiveBackdrop />
 
     {/* Offline banner */}
     {isOffline && (
@@ -477,11 +478,11 @@ export function DashboardScreen({ navigation, route }: any) {
         </TouchableOpacity>
       </Animated.View>
     )}
-    <ScrollView ref={scrollRef} style={styles.container} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} style={[styles.container, festival?.backdrop === 'snow' && { backgroundColor: 'transparent' }]} contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
       {/* Green Header */}
       <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
 
-        <FestiveHeaderDecor />
+        <FestiveHeaderDecor flyby moonRight={112} />
         {/* Top bar */}
         <View style={styles.topBar}>
           <View style={styles.userInfo}>
@@ -525,6 +526,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
           {/* Redeem info banner */}
           <View style={[styles.redeemBanner, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+            <FestiveSnowman size={42} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />
             <KarmaCoin size={18} />
             <Text style={[styles.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
           </View>
