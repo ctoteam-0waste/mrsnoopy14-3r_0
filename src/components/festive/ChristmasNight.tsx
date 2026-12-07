@@ -98,9 +98,10 @@ function FairyLights({ width, run }: { width: number; run: boolean }) {
   );
 }
 
-// moonRight: distance from the right edge to the moon's centre, for headers with a button
-// in the top-right corner (the app's bell).
-export function NightScene({ moonRight }: { moonRight?: number } = {}) {
+// moon: only on Home, where it has a free corner; other headers keep their top-right buttons
+// clear. moonRight: distance from the right edge to the moon's centre (the app's bell).
+// Short headers (a title bar) get just the sky and stars: no village over the title.
+export function NightScene({ moon = true, moonRight }: { moon?: boolean; moonRight?: number } = {}) {
   const reduce = useReduceMotion();
   const run = reduce === false;
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -113,6 +114,8 @@ export function NightScene({ moonRight }: { moonRight?: number } = {}) {
   const w = box?.w ?? 0;
   const h = box?.h ?? 0;
   const narrow = w < 700;
+  const compact = h > 0 && h < 200;
+  const showMoon = moon && !compact;
   // Moon in the top-right; the village is a low strip along the bottom so text stays readable.
   const R = narrow ? 30 : 32;
   const mx = moonRight != null ? w - moonRight : narrow ? w - 58 : w - 130;
@@ -137,7 +140,7 @@ export function NightScene({ moonRight }: { moonRight?: number } = {}) {
             <Rect x={0} y={0} width={w} height={h} fill={`url(#sky${id})`} />
           </Svg>
 
-          <Animated.View style={[s.abs, { left: mx - R * 3.6, top: my - R * 3.6, width: R * 7.2, height: R * 7.2,
+          {showMoon && <Animated.View style={[s.abs, { left: mx - R * 3.6, top: my - R * 3.6, width: R * 7.2, height: R * 7.2,
             transform: [{ scale: halo.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.94, 1.06, 0.94] }) }] }]}>
             <Svg width="100%" height="100%" viewBox="0 0 300 300">
               <Defs>
@@ -149,8 +152,8 @@ export function NightScene({ moonRight }: { moonRight?: number } = {}) {
               </Defs>
               <Circle cx={150} cy={150} r={150} fill={`url(#halo${id})`} />
             </Svg>
-          </Animated.View>
-          <Svg width={R * 2.8} height={R * 2.8} viewBox="742 34 116 116" style={{ position: 'absolute', left: mx - R * 1.4, top: my - R * 1.4 }}>
+          </Animated.View>}
+          {showMoon && <Svg width={R * 2.8} height={R * 2.8} viewBox="742 34 116 116" style={{ position: 'absolute', left: mx - R * 1.4, top: my - R * 1.4 }}>
             <Defs>
               <RadialGradient id={`moon${id}`} cx="0.36" cy="0.34" r="0.78">
                 <Stop offset="0" stopColor="#fffdf2" />
@@ -176,32 +179,32 @@ export function NightScene({ moonRight }: { moonRight?: number } = {}) {
               <Circle cx={796} cy={96} r={2.5} fill={`url(#crater${id})`} />
             </G>
             <Circle cx={800} cy={92} r={42} fill="none" stroke="#fffbeb" strokeWidth={1.5} opacity={0.85} />
-          </Svg>
+          </Svg>}
 
           {STARS.map(([x, y, g], i) => (
             <Animated.View key={`s${i}`} style={[s.star, { left: (x / SW) * w, top: 34 + (y / 200) * Math.max(60, h * 0.45),
               opacity: tw[g].interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.3, 1, 0.3] }) }]} />
           ))}
 
-          <Animated.View style={[s.abs, { top: my + R * 0.35, width: R * 2.6, height: R * 0.95, opacity: 0.8,
+          {showMoon && <Animated.View style={[s.abs, { top: my + R * 0.35, width: R * 2.6, height: R * 0.95, opacity: 0.8,
             transform: [{ translateX: cloud.interpolate({ inputRange: [0, 1], outputRange: [mx - R * 4, mx + R * 1.6] }) }] }]}>
             <Svg width="100%" height="100%" viewBox="-20 -20 130 40">
               <Path d="M0,0 C10,-14 34,-16 44,-6 C54,-18 82,-14 86,2 C100,0 108,12 98,18 L-6,18 C-18,16 -16,2 0,0 Z" fill="#dbe3ee" />
             </Svg>
-          </Animated.View>
-          <Animated.View style={[s.abs, { top: my - R * 1.2, width: R * 2, height: R * 0.62, opacity: 0.45,
+          </Animated.View>}
+          {showMoon && <Animated.View style={[s.abs, { top: my - R * 1.2, width: R * 2, height: R * 0.62, opacity: 0.45,
             transform: [{ translateX: cloud2.interpolate({ inputRange: [0, 1], outputRange: [mx + R * 2, mx - R * 4] }) }] }]}>
             <Svg width="100%" height="100%" viewBox="-14 -14 84 26">
               <Path d="M0,0 C8,-10 26,-12 34,-4 C42,-12 62,-10 66,2 L-4,8 C-14,6 -10,0 0,0 Z" fill="#cbd5e1" />
             </Svg>
-          </Animated.View>
+          </Animated.View>}
 
-          <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left: (w - vw) / 2, bottom: 0 }}>
+          {!compact && <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left: (w - vw) / 2, bottom: 0 }}>
             <Path d="M0,318 C140,286 300,300 430,292 C560,284 680,310 820,300 C960,290 1110,270 1280,296 L1280,420 L0,420 Z" fill="#9fb3c8" opacity={0.2} />
             {TREES.map(([x, y], i) => <Tree key={`t${i}`} x={x} y={y} o={0.85} />)}
             {HOUSES.map(([x, y, c], i) => <House key={`h${i}`} x={x} y={y} c={c} />)}
             <Path d="M0,350 C180,320 360,346 540,334 C720,322 880,354 1040,340 C1150,330 1220,334 1280,330 L1280,420 L0,420 Z" fill="#dbe4ee" opacity={0.28} />
-          </Svg>
+          </Svg>}
 
           {h >= 160 && <FairyLights width={w} run={run} />}
         </>
