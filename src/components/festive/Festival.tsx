@@ -51,13 +51,14 @@ function Watermark({ text }: { text: string }) {
 // Everything a theme draws inside a header: picture, watermark and a quiet looping effect.
 // Put it first inside the header so the header's own content sits on top.
 // flyby: this header is where the theme's fly-by (Santa's sleigh) crosses, on Home.
-export function FestiveHeaderDecor({ effect = true, flyby = false }: { effect?: boolean; flyby?: boolean }) {
+// moonRight: moves the night scene's moon clear of a top-right button.
+export function FestiveHeaderDecor({ effect = true, flyby = false, moonRight }: { effect?: boolean; flyby?: boolean; moonRight?: number }) {
   const { festival: f } = useTheme();
   const [imgFailed, setImgFailed] = useState(false);
   if (!f?.header) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden>
-      {f.header.scene === 'night' && <NightScene />}
+      {f.header.scene === 'night' && <NightScene moonRight={moonRight} />}
       {f.header.image && !imgFailed && (
         <Image source={{ uri: f.header.image }} resizeMode="cover" onError={() => setImgFailed(true)}
           style={[StyleSheet.absoluteFill, { opacity: f.header.imageOpacity }]} />

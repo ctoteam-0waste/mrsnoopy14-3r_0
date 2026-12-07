@@ -98,7 +98,9 @@ function FairyLights({ width, run }: { width: number; run: boolean }) {
   );
 }
 
-export function NightScene() {
+// moonRight: distance from the right edge to the moon's centre, for headers with a button
+// in the top-right corner (the app's bell).
+export function NightScene({ moonRight }: { moonRight?: number } = {}) {
   const reduce = useReduceMotion();
   const run = reduce === false;
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -113,7 +115,7 @@ export function NightScene() {
   const narrow = w < 700;
   // Moon in the top-right; the village is a low strip along the bottom so text stays readable.
   const R = narrow ? 30 : 32;
-  const mx = narrow ? w - 58 : w - 130;
+  const mx = moonRight != null ? w - moonRight : narrow ? w - 58 : w - 130;
   const my = narrow ? 70 : 58;
   const sv = narrow ? Math.max(w / SW, 0.42) : (w / SW) * 0.75;
   const vw = SW * sv;
