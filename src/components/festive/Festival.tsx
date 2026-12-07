@@ -58,7 +58,7 @@ export function FestiveHeaderDecor({ effect = true, flyby = false, moonRight }: 
   if (!f?.header) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden>
-      {f.header.scene === 'night' && <NightScene moonRight={moonRight} />}
+      {f.header.scene === 'night' && <NightScene moon={flyby} moonRight={moonRight} />}
       {f.header.image && !imgFailed && (
         <Image source={{ uri: f.header.image }} resizeMode="cover" onError={() => setImgFailed(true)}
           style={[StyleSheet.absoluteFill, { opacity: f.header.imageOpacity }]} />
