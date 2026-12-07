@@ -50,7 +50,8 @@
       },
       "flyby": "sleigh",
       "snowCaps": true,
-      "snowman": true
+      "snowman": true,
+      "backdrop": "snow"
     },
     {
       "id": "new-year-2027",

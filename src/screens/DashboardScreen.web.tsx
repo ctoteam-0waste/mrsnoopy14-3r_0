@@ -35,7 +35,7 @@ import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { festiveEdge, festiveHeaderColors } from '../theme/festival';
-import { FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveSnowman, FestiveTicker } from '../components/festive/Festival';
+import { FestiveBackdrop, FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveSnowman, FestiveTicker } from '../components/festive/Festival';
 
 const MAX = 1200;
 
@@ -138,7 +138,7 @@ export function DashboardScreen({ navigation, route }: any) {
   const isMobile = width < 900;
   const diwali = isDiwaliSeason();
   const kids = isChildrensDay();
-  const festive = diwali || kids;
+  const festive = diwali || kids || festival?.backdrop === 'snow';
   const isTablet = width >= 768 && width < 1024;
   const pad = isMobile ? 16 : 32;
 
@@ -283,6 +283,7 @@ export function DashboardScreen({ navigation, route }: any) {
     <View style={[{ flex: 1 }, festive && { backgroundColor: colors.bg }]}>
     {diwali && <DiwaliBackdrop dark={isDark} />}
     {kids && <KidsBackdrop dark={isDark} />}
+    {!diwali && !kids && <FestiveBackdrop />}
     <ScrollView style={[z.root, festive && { backgroundColor: 'transparent' }]} showsVerticalScrollIndicator={false}>
 
       {/* ════════ HERO ════════ */}

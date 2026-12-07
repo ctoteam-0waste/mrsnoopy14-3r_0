@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Circle, ClipPath, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop,
 } from 'react-native-svg';
@@ -474,6 +475,67 @@ export function Snowman({ size, pose = 'wave', mound = false }: { size: number; 
         </Svg>
       </Animated.View>
     </Animated.View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------
+// Page background between the header and the footer: a soft winter sky, snow falling
+// gently and a low snow drift along the bottom. Place it first inside a full-size parent;
+// it doesn't scroll. With reduce motion on the flakes stay still.
+
+function rngSeq(seed: number) {
+  let v = seed % 2147483647 || 1;
+  return () => (v = (v * 16807) % 2147483647) / 2147483647;
+}
+
+function Flake({ k, w, h, dark, run }: { k: number; w: number; h: number; dark: boolean; run: boolean }) {
+  const p = useMemo(() => {
+    const r = rngSeq(k * 7919 + 101);
+    const crystal = k % 3 === 0;
+    return { x: r() * w, size: crystal ? 13 + r() * 10 : 4 + r() * 5, crystal, phase: r(), dur: 11000 + r() * 9000, sway: 12 + r() * 22, spin: (r() > 0.5 ? 1 : -1) * (90 + r() * 180), alpha: 0.6 + r() * 0.4 };
+  }, [k, w]);
+  const v = useLoop(p.dur, run);
+  const t = Animated.modulo(Animated.add(v, p.phase), 1);
+  const color = dark ? '#ffffff' : '#8fb0d3';
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-24, h + 24] });
+  const translateX = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [p.x, p.x + p.sway, p.x, p.x - p.sway, p.x] });
+  const rotate = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.spin}deg`] });
+  return (
+    <Animated.View style={[s.abs, { opacity: p.alpha * (dark ? 0.85 : 1), transform: [{ translateX }, { translateY }, { rotate }] }]}>
+      {p.crystal ? (
+        <Svg width={p.size} height={p.size} viewBox="-10 -10 20 20">
+          {[0, 60, 120].map((a) => (
+            <G key={a} transform={`rotate(${a})`}>
+              <Path d="M0,-9 L0,9 M0,-6 L-2.4,-8.2 M0,-6 L2.4,-8.2 M0,6 L-2.4,8.2 M0,6 L2.4,8.2" stroke={color} strokeWidth={1.3} strokeLinecap="round" />
+            </G>
+          ))}
+        </Svg>
+      ) : (
+        <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: color }} />
+      )}
+    </Animated.View>
+  );
+}
+
+export function SnowBackdrop({ dark }: { dark: boolean }) {
+  const reduce = useReduceMotion();
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const n = box ? Math.round(Math.min(72, Math.max(30, box.w / 20))) : 0;
+  return (
+    <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <LinearGradient style={StyleSheet.absoluteFill}
+        colors={dark ? ['#0b1626', '#0a130d', '#0c1a14'] : ['#e8f1fb', '#f6f9fc', '#eef6f1']} locations={[0, 0.55, 1]} />
+      {box && (
+        <>
+          <Svg width={box.w} height={110} viewBox="0 0 1280 110" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, bottom: 0 }}>
+            <Path d="M0,58 C160,30 330,52 500,42 C690,30 860,62 1040,48 C1140,40 1220,44 1280,40 L1280,110 L0,110 Z" fill={dark ? '#1b2b36' : '#ffffff'} opacity={dark ? 0.55 : 0.9} />
+            <Path d="M0,82 C200,62 420,86 640,74 C860,62 1080,88 1280,72 L1280,110 L0,110 Z" fill={dark ? '#24384a' : '#e3ecf5'} opacity={dark ? 0.5 : 0.8} />
+          </Svg>
+          {Array.from({ length: n }).map((_, k) => <Flake key={k} k={k} w={box.w} h={box.h} dark={dark} run={reduce === false} />)}
+        </>
+      )}
+    </View>
   );
 }
 

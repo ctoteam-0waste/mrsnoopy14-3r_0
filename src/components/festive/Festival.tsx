@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../theme';
 import type { BannerTarget, Festival } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
-import { NightScene, SleighFlyby, SnowCap, Snowman } from './ChristmasNight';
+import { NightScene, SleighFlyby, SnowBackdrop, SnowCap, Snowman } from './ChristmasNight';
 import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
@@ -73,6 +73,13 @@ export function FestiveHeaderDecor({ effect = true, flyby = false }: { effect?: 
 export function FestiveCardCap({ height }: { height?: number }) {
   const { festival: f } = useTheme();
   return f?.snowCaps ? <SnowCap height={height} /> : null;
+}
+
+// The theme's page background (falling snow), while the theme asks for it. Place it first
+// inside a full-size parent and make the page's own background transparent.
+export function FestiveBackdrop() {
+  const { festival: f, isDark } = useTheme();
+  return f?.backdrop === 'snow' ? <SnowBackdrop dark={isDark} /> : null;
 }
 
 // The theme's snowman, while the theme asks for it.

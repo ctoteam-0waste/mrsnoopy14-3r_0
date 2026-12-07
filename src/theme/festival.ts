@@ -44,6 +44,7 @@ export type FestivalLanding = {
 export type Gradient = [string, string, ...string[]];
 export type HeaderScene = 'night';
 export type Flyby = 'sleigh';
+export type Backdrop = 'snow';
 
 export type Festival = {
   id: string;
@@ -67,6 +68,8 @@ export type Festival = {
   snowCaps: boolean;
   // Built-in snowman: Home header, landing hero and the pickup-booked screen.
   snowman: boolean;
+  // Built-in page background on Home, between the header and the footer ('snow': falling snow).
+  backdrop: Backdrop | null;
   logo?: string;
   appIcon?: string;
   landing: FestivalLanding | null;
@@ -227,6 +230,7 @@ export function parseFestival(t: any): Festival | null {
     flyby: t.flyby === 'sleigh' ? 'sleigh' : null,
     snowCaps: t.snowCaps === true,
     snowman: t.snowman === true,
+    backdrop: t.backdrop === 'snow' ? 'snow' : null,
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),
     landing: parseLanding(t.landing),
