@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../theme';
 import type { BannerTarget, Festival } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
-import { NightScene, SleighFlyby, SnowCap } from './ChristmasNight';
+import { NightScene, SleighFlyby, SnowCap, Snowman } from './ChristmasNight';
 import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
@@ -73,6 +73,13 @@ export function FestiveHeaderDecor({ effect = true, flyby = false }: { effect?: 
 export function FestiveCardCap({ height }: { height?: number }) {
   const { festival: f } = useTheme();
   return f?.snowCaps ? <SnowCap height={height} /> : null;
+}
+
+// The theme's snowman, while the theme asks for it.
+export function FestiveSnowman({ size, pose, mound, style }: { size: number; pose?: 'wave' | 'thumbs'; mound?: boolean; style?: object }) {
+  const { festival: f } = useTheme();
+  if (!f?.snowman) return null;
+  return <View pointerEvents="none" aria-hidden style={style}><Snowman size={size} pose={pose} mound={mound} /></View>;
 }
 
 const playedOnce = new Set<string>();

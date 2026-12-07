@@ -40,6 +40,11 @@ copy for offline use. To switch everything off at once, set the top-level `"enab
 | `scheduleNote` | Strip on Schedule pickup. |
 | `coinMultiplier` | e.g. `2` shows 2X on estimates. Display only: the backend must turn on the real offer for the same dates. |
 | `effect` | `type`: snow, coins, confetti, petals, lights, fireworks. `strength`: light, normal, heavy. Plays once over Home and quietly in headers. |
+| `header.scene` | `night`: built-in moonlit sky, fairy lights and snowy village behind the header. |
+| `flyby` | `sleigh`: Santa's sleigh crosses the Home header once a day. |
+| `snowCaps` | `true` puts snow on top of themed cards. |
+| `snowman` | `true` shows the built-in snowman on the Home header, the website landing hero and the pickup-booked screen. |
+| `banner.figure` | Cut-out picture on the right of a `card` banner. |
 | `logo` | In-app logo on the login screen. |
 | `appIcon` | Home-screen icon name; the icon must already be in the app build. |
 | `landing` | Website landing hero: eyebrow, headline, headlineAccent, sub, cta, badge `{ big, label, sub, ring }`. |

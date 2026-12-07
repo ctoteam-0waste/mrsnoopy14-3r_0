@@ -65,6 +65,8 @@ export type Festival = {
   flyby: Flyby | null;
   // Snow resting on top of themed cards.
   snowCaps: boolean;
+  // Built-in snowman: Home header, landing hero and the pickup-booked screen.
+  snowman: boolean;
   logo?: string;
   appIcon?: string;
   landing: FestivalLanding | null;
@@ -224,6 +226,7 @@ export function parseFestival(t: any): Festival | null {
       : null,
     flyby: t.flyby === 'sleigh' ? 'sleigh' : null,
     snowCaps: t.snowCaps === true,
+    snowman: t.snowman === true,
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),
     landing: parseLanding(t.landing),

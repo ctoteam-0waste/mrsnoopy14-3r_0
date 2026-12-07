@@ -400,6 +400,83 @@ export function SnowCap({ height = 14 }: { height?: number }) {
   );
 }
 
+// ---------------------------------------------------------------------------------------
+// Snowman in a green scarf and beanie, holding a recycling bin. Drawn in a 120 × 160 box.
+// pose 'wave': waves now and then (Home header, landing page); 'thumbs': thumbs up and a
+// small hop (pickup booked). mound: stands on a little heap of snow.
+
+type SnowmanPose = 'wave' | 'thumbs';
+
+export function Snowman({ size, pose = 'wave', mound = false }: { size: number; pose?: SnowmanPose; mound?: boolean }) {
+  const reduce = useReduceMotion();
+  const run = reduce === false;
+  const id = useMemo(uid, []);
+  const wave = useLoop(3600, run && pose === 'wave');
+  const hop = useLoop(1800, run && pose === 'thumbs');
+  const h = (size * 160) / 120;
+  const snow = `url(#snow${id})`;
+  return (
+    <Animated.View pointerEvents="none" style={{ width: size, height: h,
+      transform: [{ translateY: hop.interpolate({ inputRange: [0, 0.15, 0.3, 1], outputRange: [0, -size * 0.06, 0, 0] }) }] }}>
+      <Svg width={size} height={h} viewBox="0 0 120 160">
+        <Defs>
+          <RadialGradient id={`snow${id}`} cx="0.38" cy="0.32" r="0.75">
+            <Stop offset="0" stopColor="#ffffff" />
+            <Stop offset="0.6" stopColor="#eef2f7" />
+            <Stop offset="1" stopColor="#c7d2de" />
+          </RadialGradient>
+        </Defs>
+        {mound
+          ? <Ellipse cx={60} cy={150} rx={56} ry={9} fill="#e2e8f0" />
+          : <Ellipse cx={60} cy={152} rx={40} ry={5} fill="#0f172a" opacity={0.14} />}
+        <Path d="M38,90 L22,98" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+        <Path d="M8,100 L32,100 L29.5,122 L10.5,122 Z" fill="#16a34a" />
+        <Rect x={6} y={95} width={28} height={6} rx={2.5} fill="#15803d" />
+        <Path d="M20,104.5 L24.5,112.5 L15.5,112.5 Z" stroke="#ffffff" strokeWidth={1.6} strokeLinejoin="round" fill="none" />
+        <Circle cx={60} cy={118} r={32} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
+        <Circle cx={60} cy={76} r={24} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
+        <Circle cx={60} cy={68} r={2.4} fill="#1e293b" />
+        <Circle cx={60} cy={78} r={2.4} fill="#1e293b" />
+        <Circle cx={60} cy={88} r={2.4} fill="#1e293b" />
+        <Circle cx={60} cy={40} r={18} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
+        <Circle cx={53.5} cy={37} r={2.4} fill="#1e293b" />
+        <Circle cx={66.5} cy={37} r={2.4} fill="#1e293b" />
+        <Circle cx={54.3} cy={36.2} r={0.8} fill="#ffffff" />
+        <Circle cx={67.3} cy={36.2} r={0.8} fill="#ffffff" />
+        <Circle cx={49} cy={45} r={3} fill="#fca5a5" opacity={0.6} />
+        <Circle cx={71} cy={45} r={3} fill="#fca5a5" opacity={0.6} />
+        <Path d="M60,41 L80,45 L60,46.5 Z" fill="#f97316" />
+        {[[53, 50], [57, 52], [61.5, 52.4], [66, 51]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={1.1} fill="#1e293b" />)}
+        <Path d="M43,34 C41,15 79,15 77,34 Z" fill="#16a34a" />
+        <Rect x={41} y={29} width={38} height={7} rx={3.5} fill="#15803d" />
+        <Path d="M66,24 C70,18 76,19 77,21 C74,25 70,26 66,24 Z" fill="#4ade80" />
+        <Circle cx={60} cy={16} r={5} fill="#f8fafc" stroke="#b8c4d2" strokeWidth={1} />
+        <Rect x={41} y={54} width={38} height={8} rx={4} fill="#16a34a" />
+        <Rect x={50} y={54} width={4} height={8} fill="#4ade80" />
+        <Rect x={64} y={54} width={4} height={8} fill="#4ade80" />
+        <Path d="M64,58 L73,58 L76,80 L67,81 Z" fill="#16a34a" />
+        <Path d="M65.5,68 L74.5,67 L75.2,71.5 L66.2,72.5 Z" fill="#4ade80" />
+        <Path d="M67,81 L67.5,85 M70,80.6 L70.5,84.6 M73,80.3 L73.5,84.3 M76,80 L76.5,84" stroke="#16a34a" strokeWidth={1.4} strokeLinecap="round" />
+      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: `${(82 / 120) * 100}% ${(78 / 160) * 100}%`,
+        transform: [{ rotate: wave.interpolate({ inputRange: [0, 0.08, 0.16, 0.24, 0.32, 1], outputRange: ['0deg', '-20deg', '6deg', '-20deg', '0deg', '0deg'] }) }] } as any]}>
+        <Svg width={size} height={h} viewBox="0 0 120 160">
+          {pose === 'wave' ? (
+            <Path d="M82,78 L104,56 M97,63 L95,54 M104,56 L112,54 M104,56 L106,48" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+          ) : (
+            <>
+              <Path d="M82,80 L100,64" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+              <Circle cx={102} cy={60} r={7} fill="#16a34a" />
+              <Rect x={99} y={46} width={6} height={11} rx={3} fill="#16a34a" />
+              <Path d="M96,64 L108,64" stroke="#15803d" strokeWidth={2} strokeLinecap="round" />
+            </>
+          )}
+        </Svg>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 const s = StyleSheet.create({
   abs: { position: 'absolute', left: 0, top: 0 },
   star: { position: 'absolute', width: 3.2, height: 3.2, borderRadius: 2, backgroundColor: '#ffffff' },

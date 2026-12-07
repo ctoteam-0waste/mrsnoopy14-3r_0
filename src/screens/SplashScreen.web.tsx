@@ -38,7 +38,7 @@ import { openCookieSettings } from '../utils/cookieConsent';
 import { CarbonInfoButton } from '../components/carbon/CarbonInfoButton';
 import { useTheme } from '../theme';
 import { festiveAccent, festiveHeaderColors, festiveStatusColor } from '../theme/festival';
-import { FestiveHeaderDecor, FestiveHeroBadge, FestiveTicker } from '../components/festive/Festival';
+import { FestiveHeaderDecor, FestiveHeroBadge, FestiveSnowman, FestiveTicker } from '../components/festive/Festival';
 
 const { width: W } = Dimensions.get('window');
 const isMobile = W < 768;
@@ -342,6 +342,7 @@ export function SplashScreen({ navigation, route }: any) {
           <FestiveTicker style={{ borderRadius: 0, marginTop: 0, paddingVertical: 9, transform: [] }} />
           <FestiveHeaderDecor flyby />
           {!!land?.badge && !isMobile && W >= 1100 && <View style={{ position: 'absolute', right: Math.max(40, (W - 1200) / 2 + 40), top: 120 }}><FestiveHeroBadge /></View>}
+          {!land?.badge && W >= 1100 && <FestiveSnowman size={150} mound style={{ position: 'absolute', right: Math.max(40, (W - 1200) / 2 + 40), top: 380 }} />}
           {/* Decorative circles */}
           <Animated.View style={[s.heroCircle, { top: -80, right: -60, width: 300, height: 300, opacity: 0.08, transform: [{ translateY: floatA.interpolate({ inputRange: [0, 1], outputRange: [0, -22] }) }] }]} />
           <Animated.View style={[s.heroCircle, { bottom: -40, left: -80, width: 250, height: 250, opacity: 0.06, transform: [{ translateY: floatB.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }]} />

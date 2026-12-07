@@ -49,7 +49,8 @@
         "cta": "Book a free pickup"
       },
       "flyby": "sleigh",
-      "snowCaps": true
+      "snowCaps": true,
+      "snowman": true
     },
     {
       "id": "new-year-2027",
