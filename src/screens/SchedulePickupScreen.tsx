@@ -154,7 +154,8 @@ const unitLabel = (unit: string) => (unit === 'kg' ? 'per kg' : 'per piece');
 
 // Backend rejects bookings under this estimated value, regardless of item count.
 const MIN_ORDER_VALUE = 1000;
-const MAX_QTY = 999;
+// Most of one item a booking may carry, in its own unit (backend limit).
+const MAX_QTY = 1000;
 
 // Working / Not Working switch. Tapping anywhere flips it; the thumb slides to
 // the active side so the current condition is readable at a glance.
@@ -294,7 +295,8 @@ function applyLiveRates(catalogue: any[]): boolean {
 
 
 // The stepper's number doubles as a text field, so a large quantity can be typed
-// instead of tapping + many times. An empty field on leaving puts the last value back.
+// instead of tapping + many times. An empty field on leaving puts the last value back;
+// more than MAX_QTY becomes MAX_QTY at once.
 function QtyInput({ value, unit, label, onChange, style }: {
   value: number; unit: string; label: string; onChange: (v: number, final: boolean) => void; style: any;
 }) {
@@ -304,15 +306,16 @@ function QtyInput({ value, unit, label, onChange, style }: {
   const setDraft = (v: string | null) => { draftRef.current = v; setDraftState(v); };
   const isKg = unit === 'kg';
   const change = (t: string) => {
-    const clean = isKg ? t.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : t.replace(/\D/g, '');
+    let clean = isKg ? t.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : t.replace(/\D/g, '');
+    const n = Number(clean);
+    if (Number.isFinite(n) && n > MAX_QTY) clean = String(MAX_QTY);
     setDraft(clean);
-    const n = parseFloat(clean);
-    if (n > 0) onChange(n, false);
+    if (Number.isFinite(n) && n > 0) onChange(n, false);
   };
   const commit = () => {
     const d = draftRef.current;
     if (d === null) return;
-    const n = parseFloat(d);
+    const n = Number(d);
     if (d.trim() !== '' && Number.isFinite(n)) onChange(n, true);
     else onChange(value, true);
     setDraft(null);
@@ -326,7 +329,7 @@ function QtyInput({ value, unit, label, onChange, style }: {
       keyboardType={isKg ? 'decimal-pad' : 'number-pad'}
       returnKeyType="done"
       selectTextOnFocus
-      maxLength={isKg ? 5 : 3}
+      maxLength={isKg ? 6 : 4}
       accessibilityLabel={`${label} quantity in ${isKg ? 'kg' : 'pieces'}`}
       style={style}
     />
@@ -373,6 +376,15 @@ export function SchedulePickupScreen({ navigation, route }: any) {
 
   // Cart State { cartKey: quantity } — cartKey encodes condition for dropdown items
   const [cart, setCart] = useState<Record<string, number>>(() => editStart?.cart || {});
+  // Short note under one item's stepper: the 1000 limit or the item's minimum.
+  const [qtyNote, setQtyNote] = useState<{ key: string; text: string } | null>(null);
+  const qtyNoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showQtyNote = (key: string, text: string) => {
+    if (qtyNoteTimer.current) clearTimeout(qtyNoteTimer.current);
+    setQtyNote({ key, text });
+    qtyNoteTimer.current = setTimeout(() => setQtyNote(null), 3000);
+  };
+  useEffect(() => () => { if (qtyNoteTimer.current) clearTimeout(qtyNoteTimer.current); }, []);
   // Selected Working / Not Working per condition item
   const [itemCondition, setItemCondition] = useState<Record<string, Condition>>(() => editStart?.condition || {});
 
@@ -493,6 +505,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   // Cart Logic
   const updateQuantity = (itemId: string, delta: number) => {
     const min = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id)?.minQty || 0;
+    if (delta > 0 && (cart[itemId] || 0) + delta > MAX_QTY) showQtyNote(itemId, `Maximum ${MAX_QTY} per item`);
     setCart(prev => {
       const current = prev[itemId] || 0;
       let next = Math.min(MAX_QTY, Math.max(0, current + delta));
@@ -510,9 +523,13 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   const setQuantity = (itemId: string, value: number, final = true) => {
     const item = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id);
     const min = item?.minQty || 0;
+    if (Number.isFinite(value) && value > MAX_QTY) showQtyNote(itemId, `Maximum ${MAX_QTY} per item`);
     let next = Number.isFinite(value) ? Math.min(MAX_QTY, Math.max(0, value)) : 0;
     next = item?.unit === 'kg' ? Math.round(next * 10) / 10 : Math.round(next);
-    if (final && min && next > 0 && next < min) next = min;
+    if (final && min && next > 0 && next < min) {
+      showQtyNote(itemId, `${item?.label || item?.subCategory} requires a minimum quantity of ${min} ${item?.unit}`);
+      next = min;
+    }
     setCart(prev => {
       const newCart = { ...prev };
       if (next === 0) delete newCart[itemId];
@@ -533,7 +550,8 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       if (item) {
         totalItems += qty;
         if (item.unit === 'kg') kg += qty; else pieces += qty;
-        totalCoins += rateFor(item, condition) * qty;
+        // Same as the backend: each item rounded down, then added up.
+        totalCoins += Math.floor(rateFor(item, condition) * qty);
       }
     });
 
@@ -862,7 +880,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
                       <Plus size={18} color={colors.bg} />
                       <Text style={styles.addBtnText}>ADD</Text>
                     </TouchableOpacity>
-                  ) : (
+                  ) : (<>
                     <View style={styles.stepperRow}>
                       <TouchableOpacity
                         style={styles.stepperBtn}
@@ -884,7 +902,8 @@ export function SchedulePickupScreen({ navigation, route }: any) {
                         <Text style={styles.stepperBtnText}>+</Text>
                       </TouchableOpacity>
                     </View>
-                  )}
+                    {qtyNote?.key === key && <Text style={styles.qtyNote} accessibilityLiveRegion="polite">{qtyNote.text}</Text>}
+                  </>)}
                 </View>
               </View>
             );
@@ -1185,10 +1204,11 @@ const useStyles = makeStyles((c) => ({
   addBtnText: { color: c.bg, fontSize: 11, fontWeight: '800' },
   addedBtn: { marginTop: 'auto', backgroundColor: c.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 32, borderRadius: 10, gap: 4, borderWidth: 1, borderColor: '#16a34a' },
   addedBtnText: { color: '#16a34a', fontSize: 12, fontWeight: '800' },
-  stepperRow: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 32, borderRadius: 10, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: '#16a34a', paddingHorizontal: 4 },
-  stepperBtn: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
+  stepperRow: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 32, borderRadius: 10, backgroundColor: c.primarySoft, borderWidth: 1, borderColor: '#16a34a', paddingHorizontal: 3 },
+  stepperBtn: { width: 24, height: 26, borderRadius: 8, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
   stepperBtnText: { color: 'white', fontSize: 16, fontWeight: '900', lineHeight: 18 },
-  stepperValue: { flex: 1, minWidth: 0, height: 26, marginHorizontal: 4, paddingVertical: 0, paddingHorizontal: 2, borderRadius: 6, backgroundColor: c.surface, textAlign: 'center', fontSize: 13, fontWeight: '800', color: c.primary },
+  qtyNote: { marginTop: 4, fontSize: 11, fontWeight: '700', color: '#b45309', textAlign: 'center' },
+  stepperValue: { flex: 1, minWidth: 0, height: 26, marginHorizontal: 2, paddingVertical: 0, paddingHorizontal: 0, borderRadius: 6, backgroundColor: c.surface, textAlign: 'center', fontSize: 13, fontWeight: '800', color: c.primary },
 
   floatingCart: { position: 'absolute', bottom: 30, left: 20, right: 20, maxWidth: 860, marginHorizontal: 'auto', backgroundColor: '#1e293b', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10 },
   cartInfo: { flex: 1 },
