@@ -76,7 +76,7 @@ export function OrdersScreen({ navigation, route }: any) {
   };
 
   const formatOrder = (order: any) => {
-    const uiStatus = bookingStatusLabel(order.status);
+    const uiStatus = bookingStatusLabel(order.status, order);
 
     const dateObj = new Date(order.pickupDate);
     const dateStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });

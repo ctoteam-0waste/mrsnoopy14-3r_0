@@ -2,13 +2,17 @@
 // same booking never shows "Scheduled" in one place and "In progress" in another.
 export type BookingStatusLabel = 'Scheduled' | 'In progress' | 'Completed' | 'Cancelled';
 
-const IN_PROGRESS = ['ACCEPTED', 'ASSIGNED', 'IN_TRANSIT', 'REACHED', 'AGENT_REACHED', 'PICKED_UP', 'VERIFICATION', 'VERIFIED'];
+const IN_PROGRESS = ['ACCEPTED', 'ASSIGNED', 'AGENT_ASSIGNED', 'IN_PROGRESS', 'IN_TRANSIT', 'ON_THE_WAY', 'EN_ROUTE',
+  'REACHED', 'AGENT_REACHED', 'ARRIVED', 'AGENT_ARRIVED', 'PICKED_UP', 'VERIFICATION', 'VERIFIED'];
 
-export function bookingStatusLabel(status?: string): BookingStatusLabel {
+// Pass the booking too: once an agent is on it, it is in progress whatever the status
+// field still says.
+export function bookingStatusLabel(status?: string, booking?: any): BookingStatusLabel {
   const s = String(status || '').toUpperCase();
   if (s === 'COMPLETED' || s === 'WAREHOUSE_REACHED') return 'Completed';
   if (s === 'CANCELLED') return 'Cancelled';
   if (IN_PROGRESS.includes(s)) return 'In progress';
+  if (booking && (booking.agent || booking.agentId || booking.assignedAgent)) return 'In progress';
   return 'Scheduled';
 }
 

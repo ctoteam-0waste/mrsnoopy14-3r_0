@@ -29,6 +29,7 @@ import { bookingService } from '../services/booking';
 import { streakService } from '../services/streak';
 import { BACKEND_BASE } from '../services/api';
 import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
+import { useUserSocket } from '../context/UserSocketContext';
 import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
@@ -285,6 +286,12 @@ export function DashboardScreen({ navigation, route }: any) {
       navigation.setParams({ justClaimedWelcomeBonus: undefined });
     }
   }, [route?.params?.justClaimedWelcomeBonus]);
+  // A booking socket event (agent assigned, picked up...) refetches, so Recent orders
+  // changes from Scheduled to In progress without leaving Home.
+  const { latestUpdate } = useUserSocket();
+  const refreshHomeRef = useRef<() => void>(() => {});
+  useEffect(() => { if (latestUpdate) refreshHomeRef.current(); }, [latestUpdate]);
+
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
@@ -311,7 +318,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
         if (ordersData && Array.isArray(ordersData)) {
           const formattedOrders = ordersData.slice(0, 2).map((order: any) => {
-            const uiStatus = bookingStatusLabel(order.status);
+            const uiStatus = bookingStatusLabel(order.status, order);
 
             const dateObj = new Date(order.pickupDate);
             const dateStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -354,6 +361,7 @@ export function DashboardScreen({ navigation, route }: any) {
       setStreak(status?.currentStreak ?? 0);
     };
 
+    refreshHomeRef.current = fetchDashboardData;
     const unsubscribe = navigation.addListener('focus', () => {
       fetchDashboardData();
       fetchQuizStreak();
