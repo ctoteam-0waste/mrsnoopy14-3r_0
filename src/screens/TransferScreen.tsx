@@ -9,6 +9,7 @@ import { transferService, CoinType, TransferQuote } from '../services/transfer';
 import { profileService } from '../services/profile';
 import { showAlert } from '../utils/alert';
 import { formatRupees } from '../utils/streakTiers';
+import { formatNumber } from '../utils/numberFormat';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
@@ -150,16 +151,16 @@ export function TransferScreen({ navigation }: any) {
           </View>
           <Text style={styles.successTitle}>Coins sent!</Text>
           <Text style={styles.successSub}>
-            {receipt.received.coins.toLocaleString()} {coinLabel} coins are now in {receipt.recipient.name}'s wallet.
+            {formatNumber(receipt.received.coins)} {coinLabel} coins are now in {receipt.recipient.name}'s wallet.
           </Text>
           <View style={styles.receiptCard}>
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>You sent</Text>
-              <Text style={styles.receiptValue}>{receipt.sent.coins.toLocaleString()} coins</Text>
+              <Text style={styles.receiptValue}>{formatNumber(receipt.sent.coins)} coins</Text>
             </View>
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>{receipt.recipient.name} received</Text>
-              <Text style={styles.receiptValue}>{receipt.received.coins.toLocaleString()} coins</Text>
+              <Text style={styles.receiptValue}>{formatNumber(receipt.received.coins)} coins</Text>
             </View>
             {!sameCount && (
               <View style={styles.receiptRow}>
@@ -198,7 +199,7 @@ export function TransferScreen({ navigation }: any) {
           </View>
           <View style={styles.balancePill}>
             <KarmaCoin size={22} />
-            <Text style={styles.balanceText}>{balance.toLocaleString()} {coinLabel} coins available</Text>
+            <Text style={styles.balanceText}>{formatNumber(balance)} {coinLabel} coins available</Text>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -305,13 +306,13 @@ export function TransferScreen({ navigation }: any) {
               <View style={styles.quoteBody}>
                 <View style={styles.quoteSide}>
                   <Text style={styles.quoteSideLabel}>You send</Text>
-                  <Text style={styles.quoteSideCoins}>{quote.sent.coins.toLocaleString()}</Text>
+                  <Text style={styles.quoteSideCoins}>{formatNumber(quote.sent.coins)}</Text>
                   {isReward && <Text style={styles.quoteSideValue}>{formatRupees(quote.sent.value)}</Text>}
                 </View>
                 <ArrowDown size={18} color={colors.textFaint} />
                 <View style={styles.quoteSide}>
                   <Text style={styles.quoteSideLabel}>They receive</Text>
-                  <Text style={[styles.quoteSideCoins, { color: colors.primary }]}>{quote.received.coins.toLocaleString()}</Text>
+                  <Text style={[styles.quoteSideCoins, { color: colors.primary }]}>{formatNumber(quote.received.coins)}</Text>
                   {isReward && <Text style={styles.quoteSideValue}>{formatRupees(quote.received.value)}</Text>}
                 </View>
               </View>
@@ -352,21 +353,21 @@ export function TransferScreen({ navigation }: any) {
                 <View style={styles.confirmRow}>
                   <View>
                     <Text style={styles.confirmLabel}>You send</Text>
-                    <Text style={styles.confirmSub}>{quote.sent.coins.toLocaleString()} {coinLabel} coins</Text>
+                    <Text style={styles.confirmSub}>{formatNumber(quote.sent.coins)} {coinLabel} coins</Text>
                   </View>
                   {isReward
                     ? <Text style={styles.confirmAmount}>{formatRupees(quote.sent.value)}</Text>
-                    : <Text style={styles.confirmAmount}>{quote.sent.coins.toLocaleString()}</Text>}
+                    : <Text style={styles.confirmAmount}>{formatNumber(quote.sent.coins)}</Text>}
                 </View>
                 <View style={styles.confirmDivider} />
                 <View style={styles.confirmRow}>
                   <View>
                     <Text style={styles.confirmLabel}>{quote.recipient.name} receives</Text>
-                    <Text style={styles.confirmSub}>{quote.received.coins.toLocaleString()} {coinLabel} coins</Text>
+                    <Text style={styles.confirmSub}>{formatNumber(quote.received.coins)} {coinLabel} coins</Text>
                   </View>
                   {isReward
                     ? <Text style={[styles.confirmAmount, { color: colors.primary }]}>{formatRupees(quote.received.value)}</Text>
-                    : <Text style={[styles.confirmAmount, { color: colors.primary }]}>{quote.received.coins.toLocaleString()}</Text>}
+                    : <Text style={[styles.confirmAmount, { color: colors.primary }]}>{formatNumber(quote.received.coins)}</Text>}
                 </View>
                 {isReward && (
                   <View style={styles.infoNote}>
