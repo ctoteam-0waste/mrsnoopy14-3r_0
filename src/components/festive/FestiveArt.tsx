@@ -8,7 +8,7 @@ import { rngSeq, useLoop, useReduceMotion } from './ChristmasNight';
 // page backdrops (fireworks, confetti, petals, gulal, coins), a glowing sign and a picture
 // figure. Snow and the Christmas drawings live in ChristmasNight.tsx.
 
-type Box = { w: number; h: number };
+type Box = { w: number; h: number; floor?: number };
 
 const FIREWORK_DARK = ['#fde047', '#f472b6', '#60a5fa', '#4ade80', '#c084fc', '#fb923c'];
 const FIREWORK_LIGHT = ['#f59e0b', '#ec4899', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444'];
@@ -31,35 +31,106 @@ function Backdrop({ dark, children }: { dark: boolean; children: (box: Box, run:
 }
 
 // ---------------------------------------------------------------------------------------
-// Fireworks: bursts that bloom and fade at fixed spots, each on its own rhythm.
+// Fireworks: a rocket climbs with a glowing trail, flashes, and opens into coloured sparks
+// that streak out, droop under gravity and glitter as they fade. Three kinds take turns:
+// peony (outer ring + inner ring in a second colour), rainbow (every spark a different
+// colour) and willow (long gold sparks that drift down slowly).
+
+type Kind = 'peony' | 'rainbow' | 'willow';
+const KINDS: Kind[] = ['peony', 'rainbow', 'peony', 'willow'];
+const WILLOW = '#fcd34d';
+const HEAD = '#fffbeb';
+const BOOM = 0.26;
+const clear = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : 'transparent');
+
+function Spark({ v, x, y, angle, radius, color, len, fall, fade }: {
+  v: Animated.Value; x: number; y: number; angle: number; radius: number; color: string; len: number; fall: number[]; fade: number;
+}) {
+  const spread = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.12, BOOM + 0.32, 1], outputRange: [0, 0, 0.78, 0.96, 1] });
+  const tx = Animated.multiply(spread, Math.cos(angle) * radius);
+  const ty = Animated.add(Animated.multiply(spread, Math.sin(angle) * radius),
+    v.interpolate({ inputRange: [0, BOOM, BOOM + 0.25, 1], outputRange: [0, 0, fall[0], fall[1]] }));
+  const opacity = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.02, fade, Math.min(1, fade + 0.2)], outputRange: [0, 0, 1, 0.85, 0], extrapolate: 'clamp' });
+  const stretch = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.08, BOOM + 0.3, 1], outputRange: [0.2, 0.2, 1.2, 0.7, 0.35] });
+  return (
+    <Animated.View style={[st.abs, { left: x - len / 2, top: y - 1.5, width: len, height: 3, opacity,
+      transform: [{ translateX: tx }, { translateY: ty }, { rotate: `${angle}rad` }, { scaleX: stretch }] }]}>
+      <LinearGradient start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} locations={[0, 0.7, 1]}
+        colors={[clear(color), color, HEAD]} style={{ flex: 1, borderRadius: 2 }} />
+    </Animated.View>
+  );
+}
+
+function Glitter({ v, x, y, angle, radius, color, fall }: { v: Animated.Value; x: number; y: number; angle: number; radius: number; color: string; fall: number }) {
+  const spread = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.14, 1], outputRange: [0, 0, 0.85, 1] });
+  const opacity = v.interpolate({
+    inputRange: [0, BOOM + 0.02, BOOM + 0.05, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.86, 0.92, 1],
+    outputRange: [0, 0, 1, 1, 0.2, 1, 0.15, 0.9, 0.1, 0.7, 0.1, 0],
+  });
+  return (
+    <Animated.View style={[st.abs, { left: x - 2, top: y - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: color, opacity,
+      transform: [
+        { translateX: Animated.multiply(spread, Math.cos(angle) * radius) },
+        { translateY: Animated.add(Animated.multiply(spread, Math.sin(angle) * radius), v.interpolate({ inputRange: [0, BOOM, 1], outputRange: [0, 0, fall] })) },
+      ] }]} />
+  );
+}
 
 function Burst({ k, box, colors, run }: { k: number; box: Box; colors: string[]; run: boolean }) {
   const p = useMemo(() => {
     const r = rngSeq(k * 4421 + 17);
+    const kind = KINDS[k % KINDS.length];
+    const y = box.h * (0.12 + r() * 0.55);
+    const radius = Math.min(box.h * 0.42, (kind === 'willow' ? 46 : 38) + r() * 42);
     return {
-      x: box.w * (0.08 + r() * 0.84), y: box.h * (0.06 + r() * 0.6), radius: 34 + r() * 46,
-      dur: 2600 + r() * 1800, delay: r() * 3000, color: colors[k % colors.length], rays: 12,
+      kind, x: box.w * (0.08 + r() * 0.84), y, radius,
+      rise: Math.min((box.floor ?? box.h) - y, 260), drift: (r() - 0.5) * 30,
+      dur: (kind === 'willow' ? 4200 : 3400) + r() * 1400, delay: r() * 3200,
+      a: colors[k % colors.length], b: colors[(k + 2) % colors.length], turn: r() * Math.PI,
+      sparks: kind === 'rainbow' ? 20 : kind === 'willow' ? 22 : 16,
     };
-  }, [k, box.w, box.h, colors]);
+  }, [k, box.w, box.h, box.floor, colors]);
   const v = useLoop(p.dur, run, p.delay);
-  const opacity = v.interpolate({ inputRange: [0, 0.04, 0.45, 0.8, 1], outputRange: [0, 1, 0.9, 0.15, 0] });
-  const spread = v.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 0.9, 1] });
-  const fall = v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 2, 12] });
+  const climb = v.interpolate({ inputRange: [0, BOOM, 1], outputRange: [p.rise, 0, 0] });
+  const sway = v.interpolate({ inputRange: [0, BOOM * 0.5, BOOM, 1], outputRange: [p.drift, p.drift * 0.4, 0, 0] });
+  const rocket = v.interpolate({ inputRange: [0, 0.02, BOOM - 0.02, BOOM, 1], outputRange: [0, 1, 1, 0, 0] });
+  const flash = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.03, BOOM + 0.14, 1], outputRange: [0, 0, 0.95, 0, 0] });
+  const flashScale = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.14, 1], outputRange: [0.2, 0.2, 1.6, 1.6] });
+  const halo = v.interpolate({ inputRange: [0, BOOM, BOOM + 0.08, BOOM + 0.45, 1], outputRange: [0, 0, 0.5, 0, 0] });
+  const willow = p.kind === 'willow';
+  const len = willow ? 22 : 16;
+  const fall = willow ? [14, 70] : [5, 26];
+  const fade = willow ? 0.78 : 0.68;
+  const trailColor = willow ? WILLOW : p.a;
   return (
     <>
-      <Animated.View style={[st.abs, { left: p.x - p.radius * 0.6, top: p.y - p.radius * 0.6, width: p.radius * 1.2, height: p.radius * 1.2,
-        borderRadius: p.radius, backgroundColor: p.color, opacity: v.interpolate({ inputRange: [0, 0.06, 0.3, 1], outputRange: [0, 0.18, 0, 0] }) }]} />
-      {Array.from({ length: p.rays }).map((_, i) => {
-        const a = (i / p.rays) * Math.PI * 2;
-        return (
-          <Animated.View key={i} style={[st.abs, {
-            left: p.x - 2.5, top: p.y - 2.5, width: 5, height: 5, borderRadius: 3, backgroundColor: p.color, opacity,
-            transform: [
-              { translateX: Animated.multiply(spread, Math.cos(a) * p.radius) },
-              { translateY: Animated.add(Animated.multiply(spread, Math.sin(a) * p.radius), fall) },
-            ],
-          }]} />
-        );
+      <Animated.View style={[st.abs, { left: p.x - 2, top: p.y - 2, width: 4, height: 34, opacity: rocket,
+        transform: [{ translateX: sway }, { translateY: climb }] }]}>
+        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: HEAD }} />
+        <LinearGradient colors={[trailColor, clear(trailColor)]} style={{ width: 2, height: 30, marginLeft: 1, borderRadius: 1 }} />
+      </Animated.View>
+      <Animated.View style={[st.abs, { left: p.x - p.radius * 1.2, top: p.y - p.radius * 1.2, opacity: halo }]}>
+        <Svg width={p.radius * 2.4} height={p.radius * 2.4}>
+          <Defs>
+            <RadialGradient id={`fw${k}`} cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0" stopColor={willow ? WILLOW : p.a} stopOpacity="0.7" />
+              <Stop offset="1" stopColor={willow ? WILLOW : p.a} stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={p.radius * 1.2} cy={p.radius * 1.2} rx={p.radius * 1.2} ry={p.radius * 1.2} fill={`url(#fw${k})`} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[st.abs, { left: p.x - 9, top: p.y - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: HEAD,
+        opacity: flash, transform: [{ scale: flashScale }] }]} />
+      {Array.from({ length: p.sparks }).map((_, i) => {
+        const angle = p.turn + (i / p.sparks) * Math.PI * 2;
+        const color = willow ? WILLOW : p.kind === 'rainbow' ? colors[i % colors.length] : p.a;
+        return <Spark key={i} v={v} x={p.x} y={p.y} angle={angle} radius={p.radius} color={color} len={len} fall={fall} fade={fade} />;
+      })}
+      {!willow && Array.from({ length: 10 }).map((_, i) => {
+        const angle = p.turn + ((i + 0.5) / 10) * Math.PI * 2;
+        return <Glitter key={`g${i}`} v={v} x={p.x} y={p.y} angle={angle} radius={p.radius * 0.5}
+          color={p.kind === 'rainbow' ? HEAD : p.b} fall={18} />;
       })}
     </>
   );
@@ -69,21 +140,25 @@ export function FireworksBackdrop({ dark, colors }: { dark: boolean; colors?: st
   const palette = colors?.length ? colors : dark ? FIREWORK_DARK : FIREWORK_LIGHT;
   return (
     <Backdrop dark={dark}>
-      {(box, run) => Array.from({ length: Math.round(Math.min(10, Math.max(4, box.w / 140))) })
+      {(box, run) => Array.from({ length: Math.round(Math.min(7, Math.max(3, box.w / 160))) })
         .map((_, k) => <Burst key={k} k={k} box={box} colors={palette} run={run} />)}
     </Backdrop>
   );
 }
 
-// Fireworks with no background of their own, for a header. Bursts stay in the top part.
+// Fireworks with no background of their own, for a header. Rockets rise from the bottom
+// and burst in the top part.
 export function FireworksLayer({ colors, count }: { colors?: string[]; count?: number }) {
   const reduce = useReduceMotion();
   const [box, setBox] = useState<Box | null>(null);
   const palette = colors?.length ? colors : FIREWORK_DARK;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
-      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height * 0.7 })}>
-      {box && Array.from({ length: count ?? Math.round(Math.min(6, Math.max(3, box.w / 220))) })
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        setBox({ w: width, h: height * 0.62, floor: height });
+      }}>
+      {box && Array.from({ length: count ?? Math.round(Math.min(5, Math.max(3, box.w / 240))) })
         .map((_, k) => <Burst key={k} k={k + 20} box={box} colors={palette} run={reduce === false} />)}
     </View>
   );
