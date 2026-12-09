@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Circle, Path, Ellipse, G, Rect } from 'react-native-svg';
 
@@ -143,6 +143,9 @@ export function Avatar({ avatarId, size = 48, name, ring }: {
   // The ring is a border, which takes its width from inside the box; shrink the
   // artwork by the same amount or it starts at the border and gets cropped off-centre.
   const inner = ring ? size - RING_WIDTH * 2 : size;
+  // Each copy needs its own gradient id: on the web a copy on a hidden screen with the
+  // same id wins, and the colour turns black.
+  const uid = useMemo(() => Math.random().toString(36).slice(2, 8), []);
 
   // Illustrated people avatars (image assets) — rendered as a circular photo.
   if (avatarId && PERSON_IMAGES[avatarId]) {
@@ -171,12 +174,12 @@ export function Avatar({ avatarId, size = 48, name, ring }: {
     <View style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }, ring && styles.ring]}>
       <Svg width={inner} height={inner} viewBox="0 0 100 100">
         <Defs>
-          <LinearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <LinearGradient id={`g-${id}-${uid}`} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={c1} />
             <Stop offset="1" stopColor={c2} />
           </LinearGradient>
         </Defs>
-        <Circle cx="50" cy="50" r="50" fill={`url(#g-${id})`} />
+        <Circle cx="50" cy="50" r="50" fill={`url(#g-${id}-${uid})`} />
         {/* soft top sheen + bottom shading for depth */}
         <Ellipse cx="36" cy="32" rx="28" ry="18" fill="#ffffff" opacity={0.16} />
         <Ellipse cx="50" cy="92" rx="44" ry="16" fill="#000000" opacity={0.07} />

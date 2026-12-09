@@ -10,7 +10,7 @@ import { UserAvatar } from '../components/shared/UserAvatar';
 import { Avatar } from '../components/shared/Avatar';
 import { ThemeToggle } from '../components/shared/ThemeToggle';
 import { AvatarPickerModal } from '../components/shared/AvatarPickerModal';
-import { resolveAvatar, setStoredAvatarId } from '../utils/avatar';
+import { resolveAvatar, setAvatarGender, setStoredAvatarId } from '../utils/avatar';
 import { addressService, SavedAddress, AddressLabel, AddressInput } from '../services/address';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
@@ -101,6 +101,8 @@ export function ProfileScreen({ navigation }: any) {
   const { pushEnabled, enablePush } = useNotifications();
   // Main Profile State
   const [userProfile, setUserProfile] = useState<any>(null);
+  const profileGender = userProfile?.demographics?.gender;
+  useEffect(() => { if (userProfile) setAvatarGender(profileGender); }, [profileGender, !!userProfile]);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [avatarId, setAvatarId] = useState<string | null>(null);
   const [avatarPickerVisible, setAvatarPickerVisible] = useState(false);

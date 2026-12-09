@@ -114,7 +114,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
             </View>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>{booking.status ? bookingStatusLabel(booking.status) : '—'}</Text>
+              <Text style={styles.statusText}>{booking.status ? bookingStatusLabel(booking.status, booking) : '—'}</Text>
             </View>
           </View>
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Ellipse, ClipPath, Defs, LinearGradient, Stop, G, Rect } from 'react-native-svg';
 
@@ -22,20 +22,21 @@ function grad(gender: Gender): [string, string] {
 export function UserAvatar({ gender, size = 48, ring }: { gender?: Gender; size?: number; ring?: boolean }) {
   const [c1, c2] = grad(gender);
   const female = String(gender || '').toLowerCase() === 'female';
+  const uid = useMemo(() => Math.random().toString(36).slice(2, 8), []);
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
-          <ClipPath id="clip"><Circle cx="50" cy="50" r="50" /></ClipPath>
-          <LinearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <ClipPath id={`clip-${uid}`}><Circle cx="50" cy="50" r="50" /></ClipPath>
+          <LinearGradient id={`bg-${uid}`} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={c1} />
             <Stop offset="1" stopColor={c2} />
           </LinearGradient>
         </Defs>
 
         {/* Gender-coloured disc — fills edge to edge */}
-        <G clipPath="url(#clip)">
-          <Rect x="0" y="0" width="100" height="100" fill="url(#bg)" />
+        <G clipPath={`url(#clip-${uid})`}>
+          <Rect x="0" y="0" width="100" height="100" fill={`url(#bg-${uid})`} />
 
           {/* Shoulders — wide rounded body, clipped by the disc at the bottom */}
           <Ellipse cx="50" cy="98" rx="33" ry="35" fill={BODY} />

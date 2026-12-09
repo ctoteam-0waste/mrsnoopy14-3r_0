@@ -1,22 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable, useWindowDimensions, Image } from 'react-native';
-import { Home, PackageCheck, Wallet, ShoppingBag, CalendarDays, Bell, User } from 'lucide-react-native';
+import { Home, PackageCheck, Wallet, ShoppingBag, CalendarDays, Bell } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { NotificationPanel } from '../components/shared/NotificationPanel';
 import { Avatar } from '../components/shared/Avatar';
-import { getStoredAvatarId, subscribeAvatar } from '../utils/avatar';
+import { UserAvatar } from '../components/shared/UserAvatar';
+import { profileService } from '../services/profile';
+import { getStoredAvatarGender, getStoredAvatarId, resolveAvatar, subscribeAvatar, subscribeAvatarGender } from '../utils/avatar';
 import { LinearGradient } from 'expo-linear-gradient';
 
 // Shared hook: the currently-picked avatar id, kept live via the avatar store's
 // subscription so the nav updates the moment a new avatar is chosen.
 function useCurrentAvatar() {
   const [avatarId, setAvatarId] = useState<string | null>(null);
+  const [gender, setGender] = useState<string | null>(null);
   useEffect(() => {
     getStoredAvatarId().then(setAvatarId);
-    return subscribeAvatar(setAvatarId);
+    getStoredAvatarGender().then(setGender);
+    const offAvatar = subscribeAvatar(setAvatarId);
+    const offGender = subscribeAvatarGender(setGender);
+    // Opened straight on another tab (Orders, Wallet...): load the profile so the nav
+    // shows the same picture as My profile without visiting Home first.
+    profileService.getProfile().then((p) => resolveAvatar(p, profileService.updateAvatar)).then(setAvatarId).catch(() => {});
+    return () => { offAvatar(); offGender(); };
   }, []);
-  return avatarId;
+  return { avatarId, gender };
 }
 
 import { DashboardScreen } from '../screens/DashboardScreen';
@@ -60,7 +69,7 @@ function TopNavbar({ state, navigation }: any) {
   const { width } = useWindowDimensions();
   const { notifications, unreadCount, markRead, markAllRead, clearAll } = useNotifications();
   const isMobile = width < 768;
-  const avatarId = useCurrentAvatar();
+  const { avatarId, gender } = useCurrentAvatar();
 
   const notifPanel = (
     <NotificationPanel
@@ -100,7 +109,7 @@ function TopNavbar({ state, navigation }: any) {
             <Text style={s.bottomTabText}>Alerts</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.bottomTab} onPress={() => navigationRef.current?.navigate('Profile')} activeOpacity={0.7}>
-            {avatarId ? <Avatar avatarId={avatarId} size={24} /> : <User size={22} color="rgba(255,255,255,0.4)" />}
+            {avatarId ? <Avatar avatarId={avatarId} size={24} /> : <UserAvatar gender={gender} size={24} />}
             <Text style={s.bottomTabText}>Profile</Text>
           </TouchableOpacity>
         </View>
@@ -186,10 +195,10 @@ function TopNavbar({ state, navigation }: any) {
             )}
           </Pressable>
           <Pressable
-            style={({ hovered }: any) => [s.navAvatar, avatarId && s.navAvatarImg, HOVER_TRANSITION, hovered && s.navAvatarHover]}
+            style={({ hovered }: any) => [s.navAvatar, s.navAvatarImg, HOVER_TRANSITION, hovered && s.navAvatarHover]}
             onPress={() => navigationRef.current?.navigate('Profile')}
           >
-            {avatarId ? <Avatar avatarId={avatarId} size={34} /> : <User size={16} color="#052e16" />}
+            {avatarId ? <Avatar avatarId={avatarId} size={34} /> : <UserAvatar gender={gender} size={34} />}
           </Pressable>
         </View>
       </View>

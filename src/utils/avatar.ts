@@ -42,11 +42,39 @@ export async function setStoredAvatarId(id: string | null): Promise<void> {
   listeners.forEach((fn) => fn(id));
 }
 
+// The profile's gender picks the default picture when no avatar is chosen. Kept here so
+// the top nav shows the same default picture as the profile screen.
+const genderListeners = new Set<(gender: string | null) => void>();
+export function subscribeAvatarGender(fn: (gender: string | null) => void): () => void {
+  genderListeners.add(fn);
+  return () => { genderListeners.delete(fn); };
+}
+
+export async function getStoredAvatarGender(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(`${await userKey()}_gender`);
+  } catch {
+    return null;
+  }
+}
+
+export async function setAvatarGender(gender: string | null | undefined) {
+  const g = gender || null;
+  try {
+    const key = `${await userKey()}_gender`;
+    if ((await AsyncStorage.getItem(key)) === g) return;
+    if (g) await AsyncStorage.setItem(key, g);
+    else await AsyncStorage.removeItem(key);
+  } catch {}
+  genderListeners.forEach((fn) => fn(g));
+}
+
 // The avatar to show for a freshly loaded profile. Once the backend stores
 // avatarId (the key is present, even as null) it is the source of truth, so every
 // device shows the same picture. A pick made before that, which only lives on this
 // phone, is sent up once instead of being wiped by the backend's null.
 export async function resolveAvatar(profile: any, save: (id: string) => Promise<unknown>): Promise<string | null> {
+  if (profile) setAvatarGender(profile.demographics?.gender || profile.gender);
   const local = await getStoredAvatarId();
   if (!profile || !Object.prototype.hasOwnProperty.call(profile, 'avatarId')) return local;
   const remote: string | null = profile.avatarId || null;
