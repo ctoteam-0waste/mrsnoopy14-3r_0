@@ -35,7 +35,7 @@ import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { festiveEdge, festiveHeaderColors } from '../theme/festival';
-import { FestiveBackdrop, FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveFigure, FestiveTicker, FestiveWinterScene } from '../components/festive/Festival';
+import { FestiveBackdrop, FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveHeaderFigures, FestiveTicker, FestiveWinterScene } from '../components/festive/Festival';
 
 import { formatNumber } from '../utils/numberFormat';
 const MAX = 1200;
@@ -290,7 +290,7 @@ export function DashboardScreen({ navigation, route }: any) {
       {/* ════════ HERO ════════ */}
       <LinearGradient colors={festiveHeaderColors(['#052e16', '#064e3b', '#0f766e'])} style={[z.hero, festiveEdge(), diwali && { paddingTop: 44, paddingBottom: 76 }, kids && { paddingTop: 44, paddingBottom: isMobile ? 150 : 130 }]}>
         <FestiveHeaderDecor flyby />
-        {!isMobile && <FestiveFigure slot="header" size={64} mound style={{ position: 'absolute', right: Math.max(0, (width - MAX) / 2) + pad + 16, bottom: 58 }} />}
+        {!isMobile && <FestiveHeaderFigures size={56} mound style={{ position: 'absolute', right: Math.max(0, (width - MAX) / 2) + pad + 16, bottom: 54 }} />}
         <View style={z.heroDecor1} />
         <View style={z.heroDecor2} />
         {/* Below 768 there's no top navbar to hang the lights from (see AppTopBar). */}
@@ -324,7 +324,7 @@ export function DashboardScreen({ navigation, route }: any) {
                 </View>
               </View>
               <View style={[z.redeemBanner, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, isMobile ? { maxWidth: '100%' } : { maxWidth: 420 }]}>
-                {isMobile && <FestiveFigure slot="header" size={46} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />}
+                {isMobile && <FestiveHeaderFigures size={46} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />}
                 <KarmaCoin size={18} />
                 <Text style={[z.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
               </View>

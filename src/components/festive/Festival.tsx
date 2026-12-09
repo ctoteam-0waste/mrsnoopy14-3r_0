@@ -7,7 +7,7 @@ import { useTheme } from '../../theme';
 import type { BannerTarget, Festival, FigureSlot } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
 import { ChristmasTree, GiftPile, NightScene, SleighFlyby, SnowBackdrop, SnowCap, Snowman } from './ChristmasNight';
-import { FireworksBackdrop, GlowSign, ParticleBackdrop, PictureFigure } from './FestiveArt';
+import { FireworksBackdrop, FireworksLayer, GlowSign, ParticleBackdrop, PictureFigure } from './FestiveArt';
 import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
@@ -65,6 +65,7 @@ export function FestiveHeaderDecor({ effect = true, flyby = false, moonRight }: 
           style={[StyleSheet.absoluteFill, { opacity: f.header.imageOpacity }]} />
       )}
       {f.header.watermark && <Watermark text={f.header.watermark} />}
+      {f.header.fireworks && <FireworksLayer colors={f.backdropColors} />}
       {effect && f.effect && <FestiveEffect type={f.effect.type} strength="light" accent={f.accent ?? undefined} />}
       {flyby && f.flyby && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} image={f.flyby === 'sleigh' ? undefined : f.flyby.image} />}
     </View>
@@ -100,6 +101,20 @@ export function FestiveFigure({ slot, size, pose, mound, style }: { slot: Figure
   else if (fig.kind === 'image') body = <PictureFigure uri={fig.uri} size={size} />;
   else body = <GlowSign text={fig.text} size={size} />;
   return <View pointerEvents="none" aria-hidden style={style}>{body}</View>;
+}
+
+// The Home header's figures: the theme's header figure, with the Christmas tree beside it
+// when the theme has one. Both stand on the same line, so they line up wherever they go.
+export function FestiveHeaderFigures({ size, mound, style }: { size: number; mound?: boolean; style?: object }) {
+  const { festival: f } = useTheme();
+  const fig = f?.figures.header;
+  if (!fig && !f?.tree) return null;
+  return (
+    <View pointerEvents="none" aria-hidden style={[{ flexDirection: 'row', alignItems: 'flex-end' }, style]}>
+      {f?.tree && fig?.kind !== 'tree' && <View style={{ marginRight: -size * 0.12, marginBottom: mound ? size * 0.06 : 0 }}><ChristmasTree size={size * 1.02} /></View>}
+      {fig && <FestiveFigure slot="header" size={size} pose="wave" mound={mound} />}
+    </View>
+  );
 }
 
 // The theme's Christmas tree, while the theme asks for it.

@@ -47,6 +47,8 @@ export type HeaderScene = 'night';
 export type Flyby = 'sleigh' | { image: string };
 export type Backdrop = 'snow' | 'fireworks' | 'confetti' | 'petals' | 'gulal' | 'coins';
 export type SceneGround = 'village' | 'city' | 'none';
+// Along the top of the night scene: fairy lights, gold stars hanging on strings, or nothing.
+export type SceneLights = 'fairy' | 'stars' | 'none';
 // What stands in a figure slot: a built-in drawing, a cut-out picture, or a glowing sign.
 export type FestiveFigure =
   | { kind: 'snowman' }
@@ -65,7 +67,7 @@ export type Festival = {
   // ground: what stands along the bottom of the night scene; moon and lights can be switched off.
   header: {
     colors: Gradient; watermark?: string; image?: string; imageOpacity: number; scene?: HeaderScene;
-    ground: SceneGround; moon: boolean; lights: boolean;
+    ground: SceneGround; moon: boolean; lights: SceneLights; fireworks: boolean;
   } | null;
   accent: string | null;
   onAccent: string;
@@ -238,7 +240,8 @@ export function parseFestival(t: any): Festival | null {
       scene: t.header?.scene === 'night' ? ('night' as const) : undefined,
       ground: GROUNDS.includes(t.header?.ground) ? t.header.ground as SceneGround : 'village',
       moon: t.header?.moon !== false,
-      lights: t.header?.lights !== false,
+      lights: (t.header?.lights === false || t.header?.lights === 'none' ? 'none' : t.header?.lights === 'stars' ? 'stars' : 'fairy') as SceneLights,
+      fireworks: t.header?.fireworks === true,
     }
     : null;
 
