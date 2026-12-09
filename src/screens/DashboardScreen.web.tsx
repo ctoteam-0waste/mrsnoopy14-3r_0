@@ -227,7 +227,7 @@ export function DashboardScreen({ navigation, route }: any) {
                   <KarmaCoin size={isMobile ? 52 : 64} glow animated />
                 </View>
                 <View>
-                  <Text style={[z.heroBalNum, isMobile && { fontSize: 32 }]}>{shownBalance.toLocaleString()}</Text>
+                  <Text style={[z.heroBalNum, isMobile && { fontSize: 32 }]}>{formatNumber(shownBalance)}</Text>
                   {balanceBurst && <DiwaliBurst />}
                   <Text style={z.heroBalLabel}>KarmaCoins XP</Text>
                 </View>
@@ -297,7 +297,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity activeOpacity={0.9} onPress={() => setShowWelcomeBonusBanner(false)}>
             <LinearGradient colors={['#166534', '#15803d', '#22c55e']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={z.welcomeBonusBanner}>
               <KarmaCoin size={30} />
-              <Text style={z.welcomeBonusText}>🎁 Welcome, Early Bird! Your {EARLY_BIRD_COINS.toLocaleString()} KarmaCoins XP have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
+              <Text style={z.welcomeBonusText}>🎁 Welcome, Early Bird! Your {formatNumber(EARLY_BIRD_COINS)} KarmaCoins XP have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
               <X size={16} color="rgba(255,255,255,0.7)" />
             </LinearGradient>
           </TouchableOpacity>

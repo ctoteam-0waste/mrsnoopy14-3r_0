@@ -68,6 +68,8 @@ export type Festival = {
   snowCaps: boolean;
   // Built-in snowman: Home header, landing hero and the pickup-booked screen.
   snowman: boolean;
+  // Built-in Christmas tree: end of Home, landing hero and the pickup-booked screen.
+  tree: boolean;
   // Built-in page background on Home, between the header and the footer ('snow': falling snow).
   backdrop: Backdrop | null;
   logo?: string;
@@ -230,6 +232,7 @@ export function parseFestival(t: any): Festival | null {
     flyby: t.flyby === 'sleigh' ? 'sleigh' : null,
     snowCaps: t.snowCaps === true,
     snowman: t.snowman === true,
+    tree: t.tree === true,
     backdrop: t.backdrop === 'snow' ? 'snow' : null,
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),

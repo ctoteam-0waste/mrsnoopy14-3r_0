@@ -413,6 +413,17 @@ export function SnowCap({ height = 14 }: { height?: number }) {
 
 type SnowmanPose = 'wave' | 'thumbs';
 
+function Bauble({ x, y, r, color, top }: { x: number; y: number; r: number; color: string; top: number }) {
+  return (
+    <G>
+      <Path d={`M${x},${top} L${x},${y - r - 1.2}`} stroke="#94a3b8" strokeWidth={0.8} />
+      <Rect x={x - 1.6} y={y - r - 1.8} width={3.2} height={2.2} rx={0.6} fill="#fbbf24" />
+      <Circle cx={x} cy={y} r={r} fill={color} />
+      <Circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.32} fill="#ffffff" opacity={0.55} />
+    </G>
+  );
+}
+
 export function Snowman({ size, pose = 'wave', mound = false }: { size: number; pose?: SnowmanPose; mound?: boolean }) {
   const reduce = useReduceMotion();
   const run = reduce === false;
@@ -435,15 +446,16 @@ export function Snowman({ size, pose = 'wave', mound = false }: { size: number; 
         {mound
           ? <Ellipse cx={60} cy={150} rx={56} ry={9} fill="#e2e8f0" />
           : <Ellipse cx={60} cy={152} rx={40} ry={5} fill="#0f172a" opacity={0.14} />}
-        <Path d="M38,90 L22,98" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
-        <Path d="M8,100 L32,100 L29.5,122 L10.5,122 Z" fill="#16a34a" />
-        <Rect x={6} y={95} width={28} height={6} rx={2.5} fill="#15803d" />
-        <Path d="M20,104.5 L24.5,112.5 L15.5,112.5 Z" stroke="#ffffff" strokeWidth={1.6} strokeLinejoin="round" fill="none" />
+        <Path d="M42,82 L12,68 M22,72.6 L18,62.5 M12,68 L5,63 M12,68 L6,72.5" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+        <Bauble x={26} y={89} r={4} color="#dc2626" top={74.5} />
+        <Bauble x={15.5} y={80.5} r={3.4} color="#16a34a" top={69.7} />
         <Circle cx={60} cy={118} r={32} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
         <Circle cx={60} cy={76} r={24} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
         <Circle cx={60} cy={68} r={2.4} fill="#1e293b" />
         <Circle cx={60} cy={78} r={2.4} fill="#1e293b" />
         <Circle cx={60} cy={88} r={2.4} fill="#1e293b" />
+        <Circle cx={60} cy={110} r={2.6} fill="#1e293b" />
+        <Circle cx={60} cy={123} r={2.6} fill="#1e293b" />
         <Circle cx={60} cy={40} r={18} fill={snow} stroke="#b8c4d2" strokeWidth={1.2} />
         <Circle cx={53.5} cy={37} r={2.4} fill="#1e293b" />
         <Circle cx={66.5} cy={37} r={2.4} fill="#1e293b" />
@@ -453,33 +465,186 @@ export function Snowman({ size, pose = 'wave', mound = false }: { size: number; 
         <Circle cx={71} cy={45} r={3} fill="#fca5a5" opacity={0.6} />
         <Path d="M60,41 L80,45 L60,46.5 Z" fill="#f97316" />
         {[[53, 50], [57, 52], [61.5, 52.4], [66, 51]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={1.1} fill="#1e293b" />)}
-        <Path d="M43,34 C41,15 79,15 77,34 Z" fill="#16a34a" />
-        <Rect x={41} y={29} width={38} height={7} rx={3.5} fill="#15803d" />
-        <Path d="M66,24 C70,18 76,19 77,21 C74,25 70,26 66,24 Z" fill="#4ade80" />
-        <Circle cx={60} cy={16} r={5} fill="#f8fafc" stroke="#b8c4d2" strokeWidth={1} />
-        <Rect x={41} y={54} width={38} height={8} rx={4} fill="#16a34a" />
-        <Rect x={50} y={54} width={4} height={8} fill="#4ade80" />
-        <Rect x={64} y={54} width={4} height={8} fill="#4ade80" />
-        <Path d="M64,58 L73,58 L76,80 L67,81 Z" fill="#16a34a" />
-        <Path d="M65.5,68 L74.5,67 L75.2,71.5 L66.2,72.5 Z" fill="#4ade80" />
-        <Path d="M67,81 L67.5,85 M70,80.6 L70.5,84.6 M73,80.3 L73.5,84.3 M76,80 L76.5,84" stroke="#16a34a" strokeWidth={1.4} strokeLinecap="round" />
+        <Ellipse cx={60} cy={26.5} rx={23} ry={4.6} fill="#0f172a" />
+        <Path d="M46,26 L47.5,3.5 C47.6,2.4 48.4,2 49.5,2 L70.5,2 C71.6,2 72.4,2.4 72.5,3.5 L74,26 Z" fill="#1f2937" />
+        <Path d="M48.2,4 L52.4,4 L51.4,16.5 L47.4,16.5 Z" fill="#475569" opacity={0.6} />
+        <Path d="M46.7,16.5 L73.3,16.5 L73.8,23.5 L46.2,23.5 Z" fill="#dc2626" />
+        <Path d="M66,11.5 C68,7.5 72,7.6 73,9.6 C71,10.8 68.6,11.9 66,11.5 Z" fill="#22c55e" />
+        <Path d="M66,11.5 C63.5,7.6 60,8 59,10.2 C61.3,11.2 63.6,12 66,11.5 Z" fill="#16a34a" />
+        <Circle cx={65.2} cy={13} r={1.8} fill="#ef4444" />
+        <Circle cx={67.8} cy={13.6} r={1.6} fill="#b91c1c" />
+        <Rect x={41} y={54} width={38} height={8} rx={4} fill="#dc2626" />
+        <Rect x={47} y={54} width={4} height={8} fill="#15803d" />
+        <Rect x={57} y={54} width={4} height={8} fill="#15803d" />
+        <Rect x={67} y={54} width={4} height={8} fill="#15803d" />
+        <Path d="M64,58 L73,58 L76,80 L67,81 Z" fill="#dc2626" />
+        <Path d="M64.8,64 L73.8,63.6 L74.3,67.4 L65.3,67.8 Z" fill="#15803d" />
+        <Path d="M65.8,72 L74.9,71.6 L75.3,75.2 L66.2,75.6 Z" fill="#15803d" />
+        <Path d="M67,81 L67.5,85 M70,80.6 L70.5,84.6 M73,80.3 L73.5,84.3 M76,80 L76.5,84" stroke="#dc2626" strokeWidth={1.4} strokeLinecap="round" />
       </Svg>
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: `${(82 / 120) * 100}% ${(78 / 160) * 100}%`,
         transform: [{ rotate: wave.interpolate({ inputRange: [0, 0.08, 0.16, 0.24, 0.32, 1], outputRange: ['0deg', '-20deg', '6deg', '-20deg', '0deg', '0deg'] }) }] } as any]}>
         <Svg width={size} height={h} viewBox="0 0 120 160">
           {pose === 'wave' ? (
-            <Path d="M82,78 L104,56 M97,63 L95,54 M104,56 L112,54 M104,56 L106,48" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+            <>
+              <Path d="M82,78 L104,56 M97,63 L95,54 M104,56 L112,54 M104,56 L106,48" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
+              <Bauble x={93} y={76} r={3.6} color="#dc2626" top={67} />
+            </>
           ) : (
             <>
               <Path d="M82,80 L100,64" stroke="#78350f" strokeWidth={3.2} strokeLinecap="round" />
-              <Circle cx={102} cy={60} r={7} fill="#16a34a" />
-              <Rect x={99} y={46} width={6} height={11} rx={3} fill="#16a34a" />
-              <Path d="M96,64 L108,64" stroke="#15803d" strokeWidth={2} strokeLinecap="round" />
+              <Bauble x={90} y={81} r={3.4} color="#16a34a" top={72.9} />
+              <Circle cx={102} cy={60} r={7} fill="#dc2626" />
+              <Rect x={99} y={46} width={6} height={11} rx={3} fill="#dc2626" />
+              <Path d="M96,64 L108,64" stroke="#15803d" strokeWidth={2.4} strokeLinecap="round" />
             </>
           )}
         </Svg>
       </Animated.View>
     </Animated.View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------
+// Christmas tree: snow on every tier, a glowing star, baubles, a red garland with twinkling
+// lights and candy canes. viewBox 120 × 160, so the height is size × 4/3.
+
+const TIERS = [
+  { apex: 72, xl: 12, xr: 108, y: 134, fill: '#166534', band: 128, bl: 17, br: 103 },
+  { apex: 50, xl: 20, xr: 100, y: 108, fill: '#15803d', band: 103, bl: 24, br: 96 },
+  { apex: 32, xl: 28, xr: 92, y: 84, fill: '#16a34a', band: 79, bl: 31, br: 89 },
+  { apex: 16, xl: 36, xr: 84, y: 57, fill: '#15803d', band: 53, bl: 38, br: 82 },
+];
+const GARLANDS: [number, number, number, number, number, number][] = [
+  [40, 64, 60, 74, 80, 60], [30, 90, 60, 104, 92, 86], [22, 114, 60, 130, 100, 110],
+];
+const TREE_BAUBLES: [number, number, number, string][] = [
+  [54, 42, 3, '#2dd4bf'], [67, 46, 2.8, '#ec4899'], [44, 70, 3.2, '#fbbf24'], [58, 64, 2.8, '#a855f7'],
+  [76, 70, 3, '#2dd4bf'], [40, 95, 3.2, '#ec4899'], [60, 92, 3, '#2dd4bf'], [80, 94, 3.2, '#ef4444'],
+  [30, 121, 3.4, '#2dd4bf'], [50, 118, 3.4, '#fbbf24'], [70, 122, 3.4, '#ec4899'], [90, 119, 3.4, '#ef4444'],
+];
+const LIGHT_COLORS = ['#fde047', '#f87171', '#60a5fa', '#4ade80'];
+
+function tierPath(t: typeof TIERS[number]) {
+  const w = t.xr - t.xl, s = w / 4;
+  let d = `M60,${t.apex} L${t.xr},${t.y}`;
+  for (let i = 3; i >= 0; i--) {
+    const x0 = t.xl + (i + 1) * s;
+    d += ` Q${x0 - s / 2},${t.y + 7} ${x0 - s},${t.y}`;
+  }
+  return d + ' Z';
+}
+
+function snowBand(xl: number, xr: number, y: number) {
+  const s = (xr - xl) / 4;
+  let d = `M${xl},${y + 1}`;
+  for (let i = 0; i < 4; i++) d += ` Q${xl + i * s + s / 2},${y - 5} ${xl + (i + 1) * s},${y + 1}`;
+  for (let i = 4; i > 0; i--) {
+    const x0 = xl + i * s;
+    d += ` Q${x0 - s / 4},${y + 8} ${x0 - s / 2},${y + 3.5} Q${x0 - (3 * s) / 4},${y + 9} ${x0 - s},${y + 1}`;
+  }
+  return d + ' Z';
+}
+
+function garlandLights(phase: 0 | 1) {
+  const out: [number, number, string][] = [];
+  GARLANDS.forEach(([x0, y0, cx, cy, x1, y1], g) => {
+    for (let i = 0; i < 6; i++) {
+      const t = (i + 0.5 + phase * 0.5) / 6.5;
+      const u = 1 - t;
+      out.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1 + 1.5, LIGHT_COLORS[(i + g + phase) % 4]]);
+    }
+  });
+  return out;
+}
+const LIGHTS_A = garlandLights(0);
+const LIGHTS_B = garlandLights(1);
+
+export function ChristmasTree({ size }: { size: number }) {
+  const reduce = useReduceMotion();
+  const run = reduce === false;
+  const id = useMemo(uid, []);
+  const tw = useLoop(2200, run);
+  const glow = useLoop(3200, run);
+  const h = (size * 160) / 120;
+  const lights = (list: [number, number, string][]) => (
+    <Svg width={size} height={h} viewBox="0 0 120 160" style={StyleSheet.absoluteFill}>
+      {list.map(([x, y, c], i) => (
+        <G key={i}>
+          <Circle cx={x} cy={y} r={2.6} fill={c} opacity={0.35} />
+          <Circle cx={x} cy={y} r={1.5} fill={c} />
+        </G>
+      ))}
+    </Svg>
+  );
+  return (
+    <View pointerEvents="none" style={{ width: size, height: h }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: glow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.45, 1, 0.45] }) }]}>
+        <Svg width={size} height={h} viewBox="0 0 120 160">
+          <Defs>
+            <RadialGradient id={`star${id}`} cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0" stopColor="#fde68a" stopOpacity={0.95} />
+              <Stop offset="1" stopColor="#fde68a" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={60} cy={11} r={18} fill={`url(#star${id})`} />
+        </Svg>
+      </Animated.View>
+      <Svg width={size} height={h} viewBox="0 0 120 160" style={StyleSheet.absoluteFill}>
+        <Ellipse cx={60} cy={153} rx={46} ry={6} fill="#ffffff" stroke="#dbe3ec" strokeWidth={1} />
+        <Rect x={52} y={128} width={16} height={24} rx={2} fill="#78350f" />
+        <Rect x={60} y={128} width={8} height={24} fill="#5b2a0c" opacity={0.5} />
+        {TIERS.map((t, i) => (
+          <G key={i}>
+            <Path d={tierPath(t)} fill={t.fill} />
+            <Path d={`M60,${t.apex} L${t.xr},${t.y} L60,${t.y + 2} Z`} fill="#052e16" opacity={0.18} />
+          </G>
+        ))}
+        {GARLANDS.map(([x0, y0, cx, cy, x1, y1], i) => (
+          <Path key={i} d={`M${x0},${y0} Q${cx},${cy} ${x1},${y1}`} stroke="#dc2626" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+        ))}
+        {TIERS.map((t, i) => <Path key={i} d={snowBand(t.bl, t.br, t.band)} fill="#ffffff" stroke="#dbe3ec" strokeWidth={0.8} />)}
+        <Path d="M52,28 Q56,19 60,18 Q64,19 68,28 Q64,25 60,27 Q56,25 52,28 Z" fill="#ffffff" />
+        {TREE_BAUBLES.map(([x, y, r, c], i) => (
+          <G key={i}>
+            <Circle cx={x} cy={y} r={r} fill={c} />
+            <Circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.32} fill="#ffffff" opacity={0.6} />
+          </G>
+        ))}
+        {[[66, 80], [36, 108]].map(([x, y], i) => (
+          <G key={i}>
+            <Path d={`M${x},${y + 8} L${x},${y + 2} Q${x},${y - 1} ${x + 2.5},${y - 1} Q${x + 5},${y - 1} ${x + 5},${y + 2}`} stroke="#ffffff" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+            <Path d={`M${x},${y + 8} L${x},${y + 2} Q${x},${y - 1} ${x + 2.5},${y - 1} Q${x + 5},${y - 1} ${x + 5},${y + 2}`} stroke="#ef4444" strokeWidth={2.2} strokeDasharray="1.8 1.8" fill="none" />
+          </G>
+        ))}
+        <Path d="M60,2 L62.47,8.6 L69.51,8.91 L63.99,13.3 L65.88,20.09 L60,16.2 L54.12,20.09 L56.01,13.3 L50.49,8.91 L57.53,8.6 Z" fill="#fbbf24" stroke="#f59e0b" strokeWidth={1} strokeLinejoin="round" />
+        <Path d="M60,5 L61.4,9.4 L60,12.6 Z" fill="#fde68a" />
+      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: tw.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.2, 1] }) }]}>{lights(LIGHTS_A)}</Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: tw.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.2, 1, 0.2] }) }]}>{lights(LIGHTS_B)}</Animated.View>
+    </View>
+  );
+}
+
+// A small pile of wrapped gifts, for the foot of the tree. viewBox 60 × 40.
+export function GiftPile({ size }: { size: number }) {
+  const h = (size * 40) / 60;
+  return (
+    <Svg width={size} height={h} viewBox="0 0 60 40" pointerEvents="none">
+      <Ellipse cx={30} cy={38} rx={29} ry={2.5} fill="#0f172a" opacity={0.12} />
+      <Rect x={2} y={14} width={26} height={24} rx={2} fill="#dc2626" />
+      <Rect x={13} y={14} width={4} height={24} fill="#fbbf24" />
+      <Rect x={2} y={23} width={26} height={4} fill="#fbbf24" />
+      <Ellipse cx={11.5} cy={12} rx={4.5} ry={2.6} fill="#fbbf24" transform="rotate(-20 11.5 12)" />
+      <Ellipse cx={18.5} cy={12} rx={4.5} ry={2.6} fill="#fbbf24" transform="rotate(20 18.5 12)" />
+      <Rect x={30} y={22} width={22} height={16} rx={2} fill="#0d9488" />
+      <Rect x={39} y={22} width={4} height={16} fill="#ffffff" />
+      <Rect x={30} y={28} width={22} height={3.5} fill="#ffffff" />
+      <Rect x={20} y={1} width={15} height={13} rx={1.5} fill="#a855f7" />
+      <Rect x={26} y={1} width={3} height={13} fill="#fde047" />
+      <Rect x={40} y={10} width={14} height={12} rx={1.5} fill="#16a34a" />
+      <Rect x={45.5} y={10} width={3} height={12} fill="#fecaca" />
+    </Svg>
   );
 }
 
@@ -497,21 +662,22 @@ function Flake({ k, w, h, dark, run }: { k: number; w: number; h: number; dark: 
   const p = useMemo(() => {
     const r = rngSeq(k * 7919 + 101);
     const crystal = k % 3 === 0;
-    return { x: r() * w, size: crystal ? 13 + r() * 10 : 4 + r() * 5, crystal, phase: r(), dur: 11000 + r() * 9000, sway: 12 + r() * 22, spin: (r() > 0.5 ? 1 : -1) * (90 + r() * 180), alpha: 0.6 + r() * 0.4 };
+    return { x: r() * w, size: crystal ? 16 + r() * 10 : 5 + r() * 5, crystal, phase: r(), dur: 11000 + r() * 9000, sway: 12 + r() * 22, spin: (r() > 0.5 ? 1 : -1) * (90 + r() * 180), alpha: 0.6 + r() * 0.4 };
   }, [k, w]);
   const v = useLoop(p.dur, run);
   const t = Animated.modulo(Animated.add(v, p.phase), 1);
-  const color = dark ? '#ffffff' : '#8fb0d3';
+  // Light mode needs a deeper blue, or the flakes vanish into the pale sky.
+  const color = dark ? '#ffffff' : '#5b8cc6';
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-24, h + 24] });
   const translateX = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [p.x, p.x + p.sway, p.x, p.x - p.sway, p.x] });
   const rotate = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.spin}deg`] });
   return (
-    <Animated.View style={[s.abs, { opacity: p.alpha * (dark ? 0.85 : 1), transform: [{ translateX }, { translateY }, { rotate }] }]}>
+    <Animated.View style={[s.abs, { opacity: dark ? p.alpha * 0.9 : 0.7 + p.alpha * 0.3, transform: [{ translateX }, { translateY }, { rotate }] }]}>
       {p.crystal ? (
         <Svg width={p.size} height={p.size} viewBox="-10 -10 20 20">
           {[0, 60, 120].map((a) => (
             <G key={a} transform={`rotate(${a})`}>
-              <Path d="M0,-9 L0,9 M0,-6 L-2.4,-8.2 M0,-6 L2.4,-8.2 M0,6 L-2.4,8.2 M0,6 L2.4,8.2" stroke={color} strokeWidth={1.3} strokeLinecap="round" />
+              <Path d="M0,-9 L0,9 M0,-6 L-2.4,-8.2 M0,-6 L2.4,-8.2 M0,6 L-2.4,8.2 M0,6 L2.4,8.2" stroke={color} strokeWidth={dark ? 1.4 : 1.7} strokeLinecap="round" />
             </G>
           ))}
         </Svg>
@@ -525,7 +691,7 @@ function Flake({ k, w, h, dark, run }: { k: number; w: number; h: number; dark: 
 export function SnowBackdrop({ dark }: { dark: boolean }) {
   const reduce = useReduceMotion();
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  const n = box ? Math.round(Math.min(72, Math.max(30, box.w / 20))) : 0;
+  const n = box ? Math.round(Math.min(90, Math.max(48, box.w / 8))) : 0;
   return (
     <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

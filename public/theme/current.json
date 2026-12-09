@@ -51,6 +51,7 @@
       "flyby": "sleigh",
       "snowCaps": true,
       "snowman": true,
+      "tree": true,
       "backdrop": "snow"
     },
     {

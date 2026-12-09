@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Sparkles } from 'lucide-react-native';
+import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins, bookingBoost } from '../utils/bookingCoins';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
@@ -38,7 +38,7 @@ import { formatNumber } from '../utils/numberFormat';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { remoteImage } from '../utils/remoteImage';
 import { festiveHeaderColors, festiveEdge, hasFestiveHeader } from '../theme/festival';
-import { FestiveBackdrop, FestiveHeaderDecor, FestiveSnowman, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect } from '../components/festive/Festival';
+import { FestiveBackdrop, FestiveHeaderDecor, FestiveSnowman, FestiveTicker, BoostChip, FestiveHomeBanner, FestiveScreenEffect, FestiveWinterScene, FestiveCardCap } from '../components/festive/Festival';
 
 // Articles shown in the Home carousel; the full list is in Knowledge hub.
 const HOME_ARTICLES = 6;
@@ -173,31 +173,6 @@ export function DashboardScreen({ navigation, route }: any) {
   const [quizStreak, setQuizStreak] = useState(0);
   const [isOffline, setIsOffline] = useState(false);
   const offlineAnim = useRef(new Animated.Value(0)).current;
-  // Subtle shine sweep across the quiz "Play now" button.
-  const quizShine = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(quizShine, { toValue: 1, duration: 1100, delay: 900, useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(quizShine, { toValue: 0, duration: 0, useNativeDriver: Platform.OS !== 'web' }),
-        Animated.delay(1500),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, []);
-  // Ambient twinkle for the quiz card's sparkles (visible in every state).
-  const quizTwinkle = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const t = Animated.loop(
-      Animated.sequence([
-        Animated.timing(quizTwinkle, { toValue: 1, duration: 1200, useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(quizTwinkle, { toValue: 0, duration: 1200, useNativeDriver: Platform.OS !== 'web' }),
-      ])
-    );
-    t.start();
-    return () => t.stop();
-  }, []);
   const [quizHistory, setQuizHistory] = useState<string[]>([]);
   const [showQuizCal, setShowQuizCal] = useState(false);
   const [showStreak, setShowStreak] = useState(false);
@@ -628,51 +603,37 @@ export function DashboardScreen({ navigation, route }: any) {
         style={styles.section}
         onLayout={(e) => { sectionY.current.quiz = e.nativeEvent.layout.y; }}
       >
-        <LinearGradient colors={['#4c1d95', '#6d28d9', '#9333ea']} style={styles.quizCard} start={{x:0, y:0}} end={{x:1,y:1}}>
-          {/* Decorative background — coin + twinkling sparkles */}
-          <View pointerEvents="none" style={styles.quizDecor}>
-            <View style={{ position: 'absolute', top: 6, right: 14, opacity: 0.16 }}><KarmaCoin size={72} /></View>
-            <Animated.View style={{ position: 'absolute', top: 20, right: 92, opacity: quizTwinkle.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.95] }) }}>
-              <Sparkles size={16} color="#fcd34d" />
-            </Animated.View>
-            <Animated.View style={{ position: 'absolute', top: 54, right: 34, opacity: quizTwinkle.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0.25] }) }}>
-              <Sparkles size={11} color="#ffffff" />
-            </Animated.View>
-            <Animated.View style={{ position: 'absolute', bottom: 62, left: 26, opacity: quizTwinkle.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.8] }) }}>
-              <Sparkles size={13} color="#e9d5ff" />
-            </Animated.View>
-          </View>
-
-          <View style={styles.quizContent}>
-            <View style={styles.quizIconBg}>
-              <Gamepad2 size={24} color="#fbbf24" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.quizTitle}>Daily eco-quiz</Text>
-              <Text style={styles.quizSub}>Test your green IQ and earn KarmaCoins XP.</Text>
-              <View style={styles.quizChipsRow}>
-                <View style={styles.quizChip}><Text style={styles.quizChipText}>3 questions</Text></View>
-                <View style={styles.quizChip}><Text style={styles.quizChipText}>~1 min</Text></View>
+        <TouchableOpacity activeOpacity={0.88} onPress={() => navigation.navigate('Quiz')} style={styles.quizCard}>
+          <LinearGradient colors={['#3b0764', '#4c1d95', '#6b21a8']} style={styles.quizGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+            <View pointerEvents="none" style={styles.quizDecor} />
+            <FestiveCardCap height={16} />
+            <View style={styles.quizTop}>
+              <View style={styles.quizIconBg}>
+                <Gamepad2 size={28} color="#d8b4fe" />
+              </View>
+              <View style={styles.quizTopRight}>
+                <View style={styles.quizStreakChip}>
+                  <Flame size={14} color="#fb923c" />
+                  <Text style={styles.quizStreakChipText}>{quizStreak} streak</Text>
+                </View>
+                <ArrowRight size={22} color="#ffffff" />
               </View>
             </View>
-          </View>
-
-          {quizPlayedToday ? (
-            <View style={[styles.quizBtn, styles.quizBtnDone]}>
-              <BadgeCheck size={18} color="#6d28d9" />
-              <Text style={styles.quizBtnDoneText}>Played today · unlocks 12:00 AM</Text>
-            </View>
-          ) : (
-            <TouchableOpacity style={styles.quizBtn} onPress={() => navigation.navigate('Quiz')} activeOpacity={0.9}>
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.quizShine, { transform: [{ translateX: quizShine.interpolate({ inputRange: [0, 1], outputRange: [-70, 380] }) }, { skewX: '-20deg' }] }]}
-              />
-              <Text style={styles.quizBtnText}>Play now</Text>
-              <ArrowRight size={18} color="#78350f" />
-            </TouchableOpacity>
-          )}
-        </LinearGradient>
+            <Text style={styles.quizTitle}>Daily eco-quiz</Text>
+            <Text style={styles.quizSub}>Test your green IQ — earn KarmaCoins XP daily.</Text>
+            {quizPlayedToday ? (
+              <View style={styles.quizCta}>
+                <BadgeCheck size={16} color="#c084fc" />
+                <Text style={styles.quizCtaText}>Played today · unlocks 12:00 AM</Text>
+              </View>
+            ) : (
+              <View style={styles.quizCta}>
+                <Text style={styles.quizCtaText}>Play now</Text>
+                <ArrowRight size={16} color="#c084fc" />
+              </View>
+            )}
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
 
       {/* Smart Quick Actions — context-aware based on user state */}
@@ -852,6 +813,7 @@ export function DashboardScreen({ navigation, route }: any) {
         </View>
       </Modal>
 
+      <FestiveWinterScene />
     </ScrollView>
 
     <NotificationPrimerModal enabled={tourState === 'done'} />
@@ -942,20 +904,18 @@ const useStyles = makeStyles((c) => ({
   orderSub: { fontSize: 12, color: c.textFaint, fontWeight: '500' },
   orderCreditsBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   orderCreditsText: { fontSize: 13, color: '#d97706', fontWeight: '700' },
-  quizCard: { borderRadius: 24, padding: 20, overflow: 'hidden', elevation: 6, shadowColor: '#6d28d9', shadowOffset: {width: 0, height: 6}, shadowOpacity: 0.35, shadowRadius: 12, borderWidth: 1, borderColor: '#a855f7' },
-  quizDecor: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  quizContent: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
-  quizIconBg: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  quizTitle: { fontSize: 18, fontWeight: '900', color: 'white' },
-  quizSub: { fontSize: 13, color: '#e9d5ff', fontWeight: '600', lineHeight: 18, marginTop: 4 },
-  quizChipsRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  quizChip: { backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  quizChipText: { color: '#f3e8ff', fontSize: 11, fontWeight: '700' },
-  quizBtn: { backgroundColor: '#fbbf24', paddingVertical: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden', shadowColor: '#f59e0b', shadowOffset: {width: 0, height: 2}, shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 },
-  quizShine: { position: 'absolute', top: 0, bottom: 0, width: 40, backgroundColor: 'rgba(255,255,255,0.45)' },
-  quizBtnText: { color: '#78350f', fontSize: 15, fontWeight: '900' },
-  quizBtnDone: { backgroundColor: 'rgba(255,255,255,0.92)' },
-  quizBtnDoneText: { color: '#6d28d9', fontSize: 14, fontWeight: '800' },
+  quizCard: { borderRadius: 24, overflow: 'hidden', elevation: 6, shadowColor: '#4c1d95', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 16 },
+  quizGrad: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 24, minHeight: 186, position: 'relative', overflow: 'hidden' },
+  quizDecor: { position: 'absolute', top: -34, right: -34, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(168,85,247,0.22)' },
+  quizTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 },
+  quizTopRight: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  quizIconBg: { width: 52, height: 52, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  quizStreakChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 6 },
+  quizStreakChipText: { color: '#fcd34d', fontSize: 13, fontWeight: '800' },
+  quizTitle: { color: 'white', fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginBottom: 6 },
+  quizSub: { color: 'rgba(255,255,255,0.75)', fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 18 },
+  quizCta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quizCtaText: { color: '#c4a5ff', fontWeight: '800', fontSize: 16 },
   quizStreakRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14 },
   quizStreakLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   quizStreakCount: { fontSize: 18, fontWeight: '900', color: 'white' },
