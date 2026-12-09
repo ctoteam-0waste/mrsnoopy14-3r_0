@@ -75,6 +75,20 @@ export function FireworksBackdrop({ dark, colors }: { dark: boolean; colors?: st
   );
 }
 
+// Fireworks with no background of their own, for a header. Bursts stay in the top part.
+export function FireworksLayer({ colors, count }: { colors?: string[]; count?: number }) {
+  const reduce = useReduceMotion();
+  const [box, setBox] = useState<Box | null>(null);
+  const palette = colors?.length ? colors : FIREWORK_DARK;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height * 0.7 })}>
+      {box && Array.from({ length: count ?? Math.round(Math.min(6, Math.max(3, box.w / 220))) })
+        .map((_, k) => <Burst key={k} k={k + 20} box={box} colors={palette} run={reduce === false} />)}
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------------------------------
 // Falling particles: confetti, petals, gulal (soft clouds of colour) or coins.
 

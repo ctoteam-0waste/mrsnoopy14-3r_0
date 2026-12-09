@@ -64,6 +64,48 @@ function House({ x, y, c }: { x: number; y: number; c: string }) {
   );
 }
 
+// Gold and pink stars hanging on strings of different lengths from the top edge, swaying
+// and twinkling (New Year).
+const HANG_COLORS = ['#fde047', '#fbbf24', '#f9a8d4', '#fde68a'];
+
+function HangingStar({ x, len, size, color, i, run }: { x: number; len: number; size: number; color: string; i: number; run: boolean }) {
+  const sway = useLoop(2600 + (i % 4) * 500, run, (i % 5) * 300);
+  const tw = useLoop(1600 + (i % 3) * 400, run, (i % 4) * 200);
+  const r = size / 2;
+  const pts = Array.from({ length: 10 }).map((_, k) => {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const rr = k % 2 === 0 ? r : r * 0.45;
+    return `${r + rr * Math.cos(a)},${r + rr * Math.sin(a)}`;
+  }).join(' ');
+  return (
+    <Animated.View style={[s.abs, { left: x - size / 2, width: size, height: len + size, transformOrigin: '50% 0%',
+      transform: [{ rotate: sway.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-6deg', '6deg', '-6deg'] }) }] } as any]}>
+      <View style={{ position: 'absolute', left: size / 2 - 0.5, top: 0, width: 1, height: len, backgroundColor: 'rgba(253,230,138,0.45)' }} />
+      <Animated.View style={{ position: 'absolute', top: len - 1, opacity: tw.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.7, 1, 0.7] }) }}>
+        <Svg width={size} height={size}>
+          <Circle cx={r} cy={r} r={r} fill={color} opacity={0.18} />
+          <Path d={`M${pts.split(' ').join(' L')} Z`} fill={color} />
+        </Svg>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+// Only over the right part of the header, so the greeting on the left stays clear.
+function HangingStars({ width, run }: { width: number; run: boolean }) {
+  const gap = width < 600 ? 40 : 60;
+  const from = width * (width < 600 ? 0.5 : 0.56);
+  const n = Math.floor((width - from) / gap);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 110 }]}>
+      {Array.from({ length: n }).map((_, i) => (
+        <HangingStar key={i} i={i} run={run} x={from + (i + 0.5) * gap} len={8 + ((i * 37) % 5) * 9}
+          size={i % 3 === 0 ? 18 : 13} color={HANG_COLORS[i % HANG_COLORS.length]} />
+      ))}
+    </View>
+  );
+}
+
 function FairyLights({ width, run }: { width: number; run: boolean }) {
   const blink = useLoop(1400, run);
   const a = blink.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.4, 1] });
@@ -102,8 +144,8 @@ function FairyLights({ width, run }: { width: number; run: boolean }) {
 // clear. moonRight: distance from the right edge to the moon's centre (the app's bell).
 // Short headers (a title bar) get just the sky and stars: no village over the title.
 // ground: 'village' (snowy houses and trees), 'city' (a skyline with lit windows) or 'none'.
-export function NightScene({ moon = true, moonRight, ground = 'village', lights = true }:
-  { moon?: boolean; moonRight?: number; ground?: 'village' | 'city' | 'none'; lights?: boolean } = {}) {
+export function NightScene({ moon = true, moonRight, ground = 'village', lights = 'fairy' }:
+  { moon?: boolean; moonRight?: number; ground?: 'village' | 'city' | 'none'; lights?: 'fairy' | 'stars' | 'none' } = {}) {
   const reduce = useReduceMotion();
   const run = reduce === false;
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -209,7 +251,8 @@ export function NightScene({ moon = true, moonRight, ground = 'village', lights 
             <Path d="M0,350 C180,320 360,346 540,334 C720,322 880,354 1040,340 C1150,330 1220,334 1280,330 L1280,420 L0,420 Z" fill="#dbe4ee" opacity={0.28} />
           </Svg>}
 
-          {lights && h >= 160 && <FairyLights width={w} run={run} />}
+          {lights === 'fairy' && h >= 160 && <FairyLights width={w} run={run} />}
+          {lights === 'stars' && h >= 160 && <HangingStars width={w} run={run} />}
         </>
       )}
     </View>
@@ -227,7 +270,15 @@ const BUILDINGS: [number, number, number, number][] = [
 function CityGround({ vw, vh, left }: { vw: number; vh: number; left: number }) {
   const base = 396;
   return (
-    <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left, bottom: 0, opacity: 0.8 }}>
+    <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left, bottom: 0, opacity: 0.85 }}>
+      <Defs>
+        <SvgGradient id="cityglow" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#c084fc" stopOpacity="0" />
+          <Stop offset="0.7" stopColor="#e879f9" stopOpacity="0.28" />
+          <Stop offset="1" stopColor="#fbbf24" stopOpacity="0.45" />
+        </SvgGradient>
+      </Defs>
+      <Rect x={0} y={300} width={SW} height={base - 300} fill="url(#cityglow)" />
       {BUILDINGS.filter((b) => b[3] === 1).map(([x, bw, bh], i) => (
         <Rect key={`b${i}`} x={x} y={base - bh * 0.5} width={bw} height={bh * 0.5} fill="#1e1b4b" opacity={0.7} />
       ))}
