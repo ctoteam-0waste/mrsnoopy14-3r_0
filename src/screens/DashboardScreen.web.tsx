@@ -16,7 +16,7 @@ import { loadPickupStreak } from '../utils/pickupStreak';
 import { bookingStatusLabel } from '../utils/bookingStatus';
 import { useUserSocket } from '../context/UserSocketContext';
 import { getLocalDateStr } from '../utils/quizDate';
-import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
+import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
 import { CarbonImpactCard } from '../components/carbon/CarbonImpactCard';
 import { CARBON_API_READY } from '../services/carbon';
 import { getStableUserSuffix } from '../utils/userId';
@@ -133,6 +133,7 @@ function QuizLiveChip() {
 export function DashboardScreen({ navigation, route }: any) {
   const z = useStyles();
   const { colors, isDark, festival } = useTheme();
+  const redeemNote = useRedeemNotice();
   const { width } = useWindowDimensions();
   // 900 (not 768) so iPad portrait (~810px) uses the clean stacked layout —
   // the desktop row squeezes the redeem banner into a tall unreadable sliver.
@@ -323,11 +324,17 @@ export function DashboardScreen({ navigation, route }: any) {
                   <Text style={z.heroBalLabel}>KarmaCoins XP</Text>
                 </View>
               </View>
-              <View style={[z.redeemBanner, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, isMobile ? { maxWidth: '100%' } : { maxWidth: 420 }]}>
-                {isMobile && <FestiveHeaderFigures size={46} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />}
-                <KarmaCoin size={18} />
-                <Text style={[z.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
-              </View>
+              {redeemNote.show ? (
+                <View style={[z.redeemBanner, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, isMobile ? { maxWidth: '100%' } : { maxWidth: 420 }]}>
+                  {isMobile && <FestiveHeaderFigures size={46} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />}
+                  <KarmaCoin size={18} />
+                  <Text style={[z.redeemBannerText, { flex: 1 }]}>{redeemNote.banner}</Text>
+                </View>
+              ) : isMobile && (
+                <View>
+                  <FestiveHeaderFigures size={46} mound style={{ position: 'absolute', right: 12, bottom: 0 }} />
+                </View>
+              )}
             </View>
 
             {/* Stats grid */}

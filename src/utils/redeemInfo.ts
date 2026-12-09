@@ -1,8 +1,9 @@
+import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { showAlert } from './alert';
+import { remoteRedeemNotice, subscribeFestival, themeFileLoaded } from '../theme/festival';
 
-// Fixed copy for persistent banners (Wallet screen, Home wallet widget) — kept static
-// so the text doesn't visibly change on every re-render/focus.
+// The app's own copy, used when the theme file has no notices.redeem text.
 export const REDEEM_INFO_TITLE = 'Redemption opens 31 December 🎉';
 export const REDEEM_INFO_MESSAGE =
   'From 31 December, cash out your KarmaCoins XP — 10 XP = ₹1. Keep earning till then!';
@@ -14,29 +15,43 @@ export function isRedeemLive() {
   return true;
 }
 
-// One clean, consistent message — simple and not text-heavy. The blank line
-// between the two short paragraphs gives them room to breathe in the popup.
-function buildPopupContent() {
+const REDEEM_POPUP_MESSAGE =
+  'From 31 December, your KarmaCoins XP turn into real cash — 10 XP = ₹1.\n\nKeep earning with every sustainable action! ♻️';
+
+// The note and popup can be hidden or reworded from the theme file (notices.redeem) with no
+// app release. With nothing there, they show until the launch date.
+export function redeemNotice() {
+  const r = remoteRedeemNotice();
   return {
-    title: 'Redemption opens 31 December 🎉',
-    message: 'From 31 December, your KarmaCoins XP turn into real cash — 10 XP = ₹1.\n\nKeep earning with every sustainable action! ♻️',
+    show: r?.show ?? Date.now() < REDEEM_LAUNCH_DATE.getTime(),
+    title: r?.title ?? REDEEM_INFO_TITLE,
+    banner: r?.banner ?? REDEEM_INFO_MESSAGE,
+    popup: r?.popup ?? REDEEM_POPUP_MESSAGE,
   };
+}
+
+export function useRedeemNotice() {
+  const [notice, setNotice] = useState(redeemNotice);
+  useEffect(() => subscribeFestival(() => setNotice(redeemNotice())), []);
+  return notice;
 }
 
 // Shows the redeem-info popup once per flagKey, then never again. Returns whether it
 // showed; `onClosed` runs after it is closed (web), for a popup that should follow it.
 export async function showRedeemInfoOnce(flagKey: string, onClosed?: () => void): Promise<boolean> {
+  await themeFileLoaded();
+  const { show, title, popup } = redeemNotice();
+  if (!show) return false;
   const alreadyShown = await AsyncStorage.getItem(flagKey);
   if (alreadyShown) return false;
   await AsyncStorage.setItem(flagKey, 'true');
-  const { title, message } = buildPopupContent();
-  showAlert(title, message, undefined, onClosed);
+  showAlert(title, popup, undefined, onClosed);
   return true;
 }
 
 // Manual trigger (e.g. Wallet screen's Redeem/Transfer/Donate buttons) — same dynamic
 // flavor as the one-time popups, but can be shown repeatedly.
 export function showRedeemInfoNow() {
-  const { title, message } = buildPopupContent();
-  showAlert(title, message);
+  const { title, popup } = redeemNotice();
+  showAlert(title, popup);
 }

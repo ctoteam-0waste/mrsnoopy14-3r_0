@@ -9,7 +9,7 @@ import { redeemService } from '../services/redeem';
 import { profileService } from '../services/profile';
 import { streakService } from '../services/streak';
 import { showAlert } from '../utils/alert';
-import { REDEEM_INFO_MESSAGE } from '../utils/redeemInfo';
+import { useRedeemNotice } from '../utils/redeemInfo';
 import { trackEvent } from '../utils/analytics';
 import { LedgerType, PICKUP_RATE, rupeesFor, formatRupees } from '../utils/streakTiers';
 import { formatNumber } from '../utils/numberFormat';
@@ -57,6 +57,7 @@ export function RedeemScreen({ navigation, route }: any) {
 
   const styles = useStyles();
   const { colors } = useTheme();
+  const redeemNote = useRedeemNotice();
   const [balance, setBalance] = useState<number>(0);
   // Rate = coins per ₹1. Pickup is always fixed; reward comes from the live streak tier.
   const [rate, setRate] = useState<number>(isPickup ? PICKUP_RATE : 100);
@@ -161,9 +162,11 @@ export function RedeemScreen({ navigation, route }: any) {
           <Text style={styles.successSub}>
             Your redeem request for {formatRupees(placedRupees ?? rupees)} is pending admin approval.
           </Text>
-          <View style={styles.successInfoNote}>
-            <Text style={styles.successInfoText}>{REDEEM_INFO_MESSAGE}</Text>
-          </View>
+          {redeemNote.show && (
+            <View style={styles.successInfoNote}>
+              <Text style={styles.successInfoText}>{redeemNote.banner}</Text>
+            </View>
+          )}
           <TouchableOpacity
             style={styles.primaryActionBtn}
             onPress={() => navigation.navigate('RedeemHistory')}

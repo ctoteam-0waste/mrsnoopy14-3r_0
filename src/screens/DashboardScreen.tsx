@@ -28,7 +28,7 @@ import { getLocalDateStr } from '../utils/quizDate';
 import { bookingService } from '../services/booking';
 import { streakService } from '../services/streak';
 import { BACKEND_BASE } from '../services/api';
-import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
+import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
 import { CarbonImpactCard } from '../components/carbon/CarbonImpactCard';
 import { CARBON_API_READY } from '../services/carbon';
 import { getStableUserSuffix } from '../utils/userId';
@@ -172,6 +172,7 @@ function getGreeting(): string {
 export function DashboardScreen({ navigation, route }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const redeemNote = useRedeemNotice();
   const [userName, setUserName] = useState('Loading...');
   const [userGender, setUserGender] = useState<string | null>(null);
   const [avatarId, setAvatarId] = useState<string | null>(null);
@@ -530,11 +531,12 @@ export function DashboardScreen({ navigation, route }: any) {
             <Text style={styles.balanceText}>{formatNumber(balance)}</Text>
           </View>
 
-          {/* Redeem info banner */}
-          <View style={[styles.redeemBanner, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
-            <KarmaCoin size={18} />
-            <Text style={[styles.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
-          </View>
+          {redeemNote.show && (
+            <View style={[styles.redeemBanner, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+              <KarmaCoin size={18} />
+              <Text style={[styles.redeemBannerText, { flex: 1 }]}>{redeemNote.banner}</Text>
+            </View>
+          )}
         </View>
 
         {/* Stats grid — mirrors the web dashboard (Total Karma Coins / Pickup streak / Eco Quiz Streak / Eco Actions).
