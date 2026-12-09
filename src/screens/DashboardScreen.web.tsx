@@ -35,8 +35,9 @@ import { EARLY_BIRD_COINS } from '../utils/earlyBird';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins } from '../utils/bookingCoins';
 import { festiveEdge, festiveHeaderColors } from '../theme/festival';
-import { FestiveBackdrop, FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveSnowman, FestiveTicker } from '../components/festive/Festival';
+import { FestiveBackdrop, FestiveCardCap, FestiveHeaderDecor, FestiveHomeBanner, FestiveScreenEffect, FestiveSnowman, FestiveTicker, FestiveWinterScene } from '../components/festive/Festival';
 
+import { formatNumber } from '../utils/numberFormat';
 const MAX = 1200;
 
 const FEATURE_DETAILS = [
@@ -317,7 +318,7 @@ export function DashboardScreen({ navigation, route }: any) {
                   <KarmaCoin size={isMobile ? 52 : 64} glow animated />
                 </View>
                 <View>
-                  <Text style={[z.heroBalNum, isMobile && { fontSize: 32 }]}>{shownBalance.toLocaleString()}</Text>
+                  <Text style={[z.heroBalNum, isMobile && { fontSize: 32 }]}>{formatNumber(shownBalance)}</Text>
                   {balanceBurst && <DiwaliBurst />}
                   <Text style={z.heroBalLabel}>KarmaCoins XP</Text>
                 </View>
@@ -333,7 +334,7 @@ export function DashboardScreen({ navigation, route }: any) {
             {isMobile ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                 {[
-                  { icon: Coins, color: '#4ade80', val: balance.toLocaleString(), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
+                  { icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
                   { icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
                   { icon: Trophy, color: '#c084fc', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
                   { icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Sustainability Actions', onPress: () => navigation.navigate('Orders', { tab: 'History', at: Date.now() }) },
@@ -354,7 +355,7 @@ export function DashboardScreen({ navigation, route }: any) {
             ) : (
               <View style={z.heroRight}>
                 {[
-                  { icon: Coins, color: '#4ade80', val: balance.toLocaleString(), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
+                  { icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total Karma Coins', onPress: () => navigation.navigate('Wallet') },
                   { icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
                   { icon: Trophy, color: '#c084fc', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
                   { icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Sustainability Actions', onPress: () => navigation.navigate('Orders', { tab: 'History', at: Date.now() }) },
@@ -407,7 +408,7 @@ export function DashboardScreen({ navigation, route }: any) {
           <TouchableOpacity activeOpacity={0.9} onPress={() => setShowWelcomeBonusBanner(false)}>
             <LinearGradient colors={['#166534', '#15803d', '#22c55e']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={z.welcomeBonusBanner}>
               <KarmaCoin size={30} />
-              <Text style={z.welcomeBonusText}>🎁 Welcome, Early Bird! Your {EARLY_BIRD_COINS.toLocaleString()} Karma Coins have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
+              <Text style={z.welcomeBonusText}>🎁 Welcome, Early Bird! Your {formatNumber(EARLY_BIRD_COINS)} Karma Coins have been credited successfully. Schedule your first pickup today and unlock even more rewards, badges, and exclusive partner vouchers.</Text>
               <X size={16} color="rgba(255,255,255,0.7)" />
             </LinearGradient>
           </TouchableOpacity>
@@ -480,7 +481,7 @@ export function DashboardScreen({ navigation, route }: any) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   {quizPlayedToday === false && <QuizLiveChip />}
                   <View style={z.streakChip}>
-                    <Trophy size={12} color="#c084fc" />
+                    <Flame size={12} color="#fb923c" />
                     <Text style={z.streakChipText}>{quizStreak} streak</Text>
                   </View>
                   <ArrowRight size={20} color="rgba(255,255,255,0.4)" />
@@ -656,6 +657,7 @@ export function DashboardScreen({ navigation, route }: any) {
         )}
       </View>
 
+      <FestiveWinterScene />
       <View style={{ height: 60 }} />
       <WebFooter />
 

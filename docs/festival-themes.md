@@ -44,6 +44,7 @@ copy for offline use. To switch everything off at once, set the top-level `"enab
 | `flyby` | `sleigh`: Santa's sleigh crosses the Home header once a day. |
 | `snowCaps` | `true` puts snow on top of themed cards. |
 | `snowman` | `true` shows the built-in snowman on the Home header, the website landing hero and the pickup-booked screen. |
+| `tree` | `true` shows the built-in Christmas tree: a winter scene at the end of Home, beside the snowman on the pickup-booked screen and on the website landing hero (wide screens). |
 | `backdrop` | `snow`: falling snow behind the Home page, between the header and the footer. |
 | `banner.figure` | Cut-out picture on the right of a `card` banner. |
 | `logo` | In-app logo on the login screen. |

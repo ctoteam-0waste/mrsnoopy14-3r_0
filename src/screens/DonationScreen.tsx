@@ -11,6 +11,7 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 
+import { formatNumber } from '../utils/numberFormat';
 // UI-only for now — no backend donation endpoint exists yet. Wire this up to a real
 // API (deduct coins, record the donation) once the backend contract is available.
 const DONATION_OPTIONS = [
@@ -78,7 +79,7 @@ export function DonationScreen({ navigation }: any) {
 
           <View style={styles.balancePill}>
             <KarmaCoin size={22} />
-            <Text style={styles.balanceText}>{balance.toLocaleString()} available</Text>
+            <Text style={styles.balanceText}>{formatNumber(balance)} available</Text>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -118,10 +119,10 @@ export function DonationScreen({ navigation }: any) {
                   <Text style={styles.optionDesc}>{option.desc}</Text>
                   <View style={styles.optionCoinRow}>
                     <KarmaCoin size={16} />
-                    <Text style={styles.optionCoinText}>{option.coins.toLocaleString()} KarmaCoins XP</Text>
+                    <Text style={styles.optionCoinText}>{formatNumber(option.coins)} KarmaCoins XP</Text>
                   </View>
                   {!canAfford && (
-                    <Text style={styles.optionShortfall}>Need {shortfall.toLocaleString()} more to unlock</Text>
+                    <Text style={styles.optionShortfall}>Need {formatNumber(shortfall)} more to unlock</Text>
                   )}
                 </View>
                 <TouchableOpacity

@@ -11,6 +11,7 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveHeaderColors, festiveEdge, festiveStatusColor, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 
+import { formatNumber } from '../utils/numberFormat';
 export function ReferralScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -191,7 +192,7 @@ export function ReferralScreen({ navigation }: any) {
                 <Text style={styles.statsDataLabel}>Coins earned</Text>
                 <View style={styles.statsDataNumRow}>
                   <KarmaCoin size={18} />
-                  <Text style={[styles.statsDataNum, { color: '#d97706' }]}>+{totalEarned.toLocaleString()}</Text>
+                  <Text style={[styles.statsDataNum, { color: '#d97706' }]}>+{formatNumber(totalEarned)}</Text>
                 </View>
               </View>
             </View>
@@ -235,7 +236,7 @@ export function ReferralScreen({ navigation }: any) {
                   </View>
                   <View style={styles.referralCoins}>
                     <KarmaCoin size={14} />
-                    <Text style={styles.referralCoinsText}>+{(ref.coinsEarned || 1000).toLocaleString()}</Text>
+                    <Text style={styles.referralCoinsText}>+{formatNumber(ref.coinsEarned || 1000)}</Text>
                   </View>
                 </View>
               ))

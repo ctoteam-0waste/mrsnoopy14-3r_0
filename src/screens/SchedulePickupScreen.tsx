@@ -22,7 +22,7 @@ import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking, cachedBooking } from '../utils/bookingCache';
 import { festival, festiveHeaderColors, festiveEdge, festiveMultiplier, festiveStatusColor } from '../theme/festival';
-import { FestiveHeaderDecor, FestiveOfferChip, FestiveSnowman, FestiveStrip } from '../components/festive/Festival';
+import { FestiveHeaderDecor, FestiveOfferChip, FestiveSnowman, FestiveStrip, FestiveTree } from '../components/festive/Festival';
 
 const CARD_MARGIN = 8;
 const COLS = Platform.OS === 'web' && width > 768 ? 4 : 2;
@@ -779,7 +779,12 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   if (isSubmitted) {
     return (
       <View style={styles.successContainer}>
-        {festival()?.snowman ? <FestiveSnowman size={136} pose="thumbs" /> : <CheckCircle2 size={100} color="#16a34a" />}
+        {festival()?.snowman ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <FestiveTree size={140} style={{ marginRight: -8 }} />
+            <FestiveSnowman size={136} pose="thumbs" />
+          </View>
+        ) : <CheckCircle2 size={100} color="#16a34a" />}
         <Text style={styles.successTitle}>Pickup scheduled!</Text>
         <Text style={styles.successSub}>Thank you for giving {cartCalculations.itemsPhrase} a new life.</Text>
       </View>

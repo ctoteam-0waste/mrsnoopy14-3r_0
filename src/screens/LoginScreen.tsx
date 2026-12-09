@@ -30,6 +30,7 @@ import { ScheduledDeletionModal } from '../components/shared/ScheduledDeletionMo
 import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveLogo } from '../components/festive/Festival';
 
+import { formatNumber } from '../utils/numberFormat';
 // Why the user was signed out (forceLogout passes the backend code as `reason`).
 const SIGNED_OUT_REASONS: Record<string, [string, string]> = {
   ACCOUNT_DEACTIVATED: ['Account deactivated', 'Your account is deactivated. Sign in to turn it back on.'],
@@ -1691,8 +1692,8 @@ export function LoginScreen({ navigation, route }: any) {
           </Text>
           <Text style={{ fontSize: 15, color: colors.primary, fontWeight: '600', textAlign: 'center', marginBottom: 32 }}>
             {scratched
-              ? `✅ ${EARLY_BIRD_COINS.toLocaleString()} KarmaCoins XP Successfully Added!`
-              : `As a welcome reward, you've earned ${EARLY_BIRD_COINS.toLocaleString()} KarmaCoins XP. Scratch your reward card to reveal and claim your bonus.`}
+              ? `✅ ${formatNumber(EARLY_BIRD_COINS)} KarmaCoins XP Successfully Added!`
+              : `As a welcome reward, you've earned ${formatNumber(EARLY_BIRD_COINS)} KarmaCoins XP. Scratch your reward card to reveal and claim your bonus.`}
           </Text>
 
           <View style={{ width: '100%', maxWidth: 300, aspectRatio: 1.4, borderRadius: 24, overflow: 'hidden', marginBottom: 28, elevation: 6, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 16 }}>
@@ -1700,7 +1701,7 @@ export function LoginScreen({ navigation, route }: any) {
             <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <Animated.View style={{ alignItems: 'center', opacity: scratchRevealAnim, transform: [{ scale: revealScale }] }}>
                 <KarmaCoin size={48} glow />
-                <Text style={{ fontSize: 30, fontWeight: '900', color: 'white', marginTop: 10 }}>+{EARLY_BIRD_COINS.toLocaleString()}</Text>
+                <Text style={{ fontSize: 30, fontWeight: '900', color: 'white', marginTop: 10 }}>+{formatNumber(EARLY_BIRD_COINS)}</Text>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: '#86efac' }}>KarmaCoins XP</Text>
               </Animated.View>
             </LinearGradient>

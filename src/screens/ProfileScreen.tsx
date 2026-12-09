@@ -32,6 +32,7 @@ import { GENDER_OPTIONS, MARITAL_OPTIONS, EMPLOYMENT_OPTIONS, PRONOUN_OPTIONS, C
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
 
+import { formatNumber } from '../utils/numberFormat';
 // Reusable Components
 function InputField({ placeholder, value, onChange, keyboardType = 'default', maxLength }: any) {
   const styles = useStyles();
@@ -926,7 +927,7 @@ export function ProfileScreen({ navigation }: any) {
                   <View style={styles.statDivider} />
                   <View style={styles.statPill}>
                     <KarmaCoin size={14} />
-                    <Text style={styles.statText}>{(userProfile?.totalEarned || 0).toLocaleString()} earned</Text>
+                    <Text style={styles.statText}>{formatNumber(userProfile?.totalEarned || 0)} earned</Text>
                   </View>
                 </View>
 
@@ -956,23 +957,23 @@ export function ProfileScreen({ navigation }: any) {
               {/* Account Options */}
               <Text style={styles.sectionTitle}>My account</Text>
               <View style={styles.optionsBlock}>
-                <OptionRow onPress={openDemoModal} icon={<UserSquare2 size={18} color="#8b5cf6" />} bg="#f3e8ff" title="Personal details" sub="Age, gender, marital status..." />
+                <OptionRow onPress={openDemoModal} icon={<UserSquare2 size={18} color={TONE.purple.fg} />} bg={TONE.purple.bg} title="Personal details" sub="Age, gender, marital status..." />
                 <View style={styles.divider} />
-                <OptionRow icon={<MapPin size={18} color="#0284c7" />} bg="#f0f9ff" title="Saved addresses" sub="Manage home, work & other locations" onPress={openAddrMgr} />
+                <OptionRow icon={<MapPin size={18} color={TONE.blue.fg} />} bg={TONE.blue.bg} title="Saved addresses" sub="Manage home, work & other locations" onPress={openAddrMgr} />
                 <View style={styles.divider} />
                 <OptionRow
-                  icon={<Flame size={18} color="#ea580c" />}
-                  bg="#fff7ed"
+                  icon={<Flame size={18} color={TONE.orange.fg} />}
+                  bg={TONE.orange.bg}
                   title="Family impact tracker"
                   sub="LPG, fuel & diet metrics"
                   onPress={() => showAlert('Coming soon!', "We're building your Family Impact Tracker — check back soon.")}
                 />
                 <View style={styles.divider} />
-                <OptionRow icon={<Users size={18} color="#16a34a" />} bg="#f0fdf4" title="My network" sub="Referrals & downstream impact" onPress={() => navigation.navigate('Referral')} />
+                <OptionRow icon={<Users size={18} color={TONE.green.fg} />} bg={TONE.green.bg} title="My network" sub="Referrals & downstream impact" onPress={() => navigation.navigate('Referral')} />
                 {accountLifecycleLive && (
                   <>
                     <View style={styles.divider} />
-                    <OptionRow icon={<UserX size={18} color="#dc2626" />} bg="#fef2f2" title="Deactivate or delete account" sub="Take a break, or delete your account" onPress={() => navigation.navigate('ManageAccount')} />
+                    <OptionRow icon={<UserX size={18} color={TONE.red.fg} />} bg={TONE.red.bg} title="Deactivate or delete account" sub="Take a break, or delete your account" onPress={() => navigation.navigate('ManageAccount')} />
                   </>
                 )}
               </View>
@@ -989,8 +990,8 @@ export function ProfileScreen({ navigation }: any) {
                 {Platform.OS !== 'web' && (
                   <>
                     <OptionRow
-                      icon={pushEnabled === false ? <BellOff size={18} color="#b45309" /> : <Bell size={18} color="#16a34a" />}
-                      bg={pushEnabled === false ? '#fffbeb' : '#f0fdf4'}
+                      icon={pushEnabled === false ? <BellOff size={18} color={TONE.amber.fg} /> : <Bell size={18} color={TONE.green.fg} />}
+                      bg={pushEnabled === false ? TONE.amber.bg : TONE.green.bg}
                       title="Notifications"
                       sub={pushEnabled === true ? 'On' : pushEnabled === false ? 'Off — tap to turn on' : 'Manage in settings'}
                       onPress={() => (pushEnabled === false ? enablePush() : openNotificationSettings())}
@@ -1001,8 +1002,8 @@ export function ProfileScreen({ navigation }: any) {
                 {notificationPrefsLive && (
                   <>
                     <OptionRow
-                      icon={<SlidersHorizontal size={18} color="#0284c7" />}
-                      bg="#f0f9ff"
+                      icon={<SlidersHorizontal size={18} color={TONE.blue.fg} />}
+                      bg={TONE.blue.bg}
                       title="Notification preferences"
                       sub="Offers and updates by push, email and SMS"
                       onPress={() => navigation.navigate('NotificationSettings')}
@@ -1011,17 +1012,17 @@ export function ProfileScreen({ navigation }: any) {
                   </>
                 )}
                 <OptionRow
-                  icon={<HeartHandshake size={18} color={colors.textMuted} />}
-                  bg={colors.surfaceAlt}
+                  icon={<HeartHandshake size={18} color={TONE.green.fg} />}
+                  bg={TONE.green.bg}
                   title="Help & support"
                   onPress={showSupport}
                 />
                 <View style={styles.divider} />
-                <OptionRow icon={<FileText size={18} color={colors.textMuted} />} bg={colors.surfaceAlt} title="Terms & conditions" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
+                <OptionRow icon={<FileText size={18} color={TONE.amber.fg} />} bg={TONE.amber.bg} title="Terms & conditions" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
                 <View style={styles.divider} />
-                <OptionRow icon={<FileText size={18} color={colors.textMuted} />} bg={colors.surfaceAlt} title="Terms of use" onPress={() => navigation.navigate('Legal', { type: 'terms-of-use' })} />
+                <OptionRow icon={<FileText size={18} color={TONE.purple.fg} />} bg={TONE.purple.bg} title="Terms of use" onPress={() => navigation.navigate('Legal', { type: 'terms-of-use' })} />
                 <View style={styles.divider} />
-                <OptionRow icon={<ShieldCheck size={18} color={colors.textMuted} />} bg={colors.surfaceAlt} title="Privacy policy" onPress={() => navigation.navigate('Legal', { type: 'privacy' })} />
+                <OptionRow icon={<ShieldCheck size={18} color={TONE.red.fg} />} bg={TONE.red.bg} title="Privacy policy" onPress={() => navigation.navigate('Legal', { type: 'privacy' })} />
               </View>
 
               {/* Logout */}
@@ -1620,6 +1621,16 @@ export function ProfileScreen({ navigation }: any) {
     </View>
   );
 }
+
+// Settings icon colours (KAR-855): each kind of setting keeps its own colour, on a light pastel tile in both themes.
+const TONE = {
+  purple: { fg: '#A875F5', bg: '#F1E7FF' },
+  blue: { fg: '#159BD7', bg: '#E5F6FF' },
+  orange: { fg: '#F28A35', bg: '#FFF1DF' },
+  green: { fg: '#27A66A', bg: '#E5F9EE' },
+  red: { fg: '#E85B65', bg: '#FFE9EB' },
+  amber: { fg: '#D99A24', bg: '#FFF3D9' },
+};
 
 const OptionRow = ({ icon, bg, title, sub, onPress }: any) => {
   const styles = useStyles();

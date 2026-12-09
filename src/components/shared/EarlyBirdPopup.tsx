@@ -6,6 +6,7 @@ import { KarmaCoin } from './KarmaCoin';
 import { LaunchConfetti } from './LaunchConfetti';
 import { EARLY_BIRD_COINS } from '../../utils/earlyBird';
 
+import { formatNumber } from '../../utils/numberFormat';
 export function EarlyBirdPopup({ onGetStarted, onClose }: { onGetStarted: () => void; onClose: () => void }) {
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -31,13 +32,13 @@ export function EarlyBirdPopup({ onGetStarted, onClose }: { onGetStarted: () => 
             </View>
             <Text style={s.title}>🎉 Welcome to KarmaVerse!</Text>
             <Text style={s.sub}>
-              Become an Early Bird today and receive {EARLY_BIRD_COINS.toLocaleString()} Karma Coins instantly after registration.
+              Become an Early Bird today and receive {formatNumber(EARLY_BIRD_COINS)} Karma Coins instantly after registration.
               {'\n\n'}Complete your first eco action to unlock exclusive rewards and premium brand vouchers.
             </Text>
 
             <View style={s.bonusRow}>
               <KarmaCoin size={22} />
-              <Text style={s.bonusRowText}>+{EARLY_BIRD_COINS.toLocaleString()} KarmaCoins on signup</Text>
+              <Text style={s.bonusRowText}>+{formatNumber(EARLY_BIRD_COINS)} KarmaCoins on signup</Text>
             </View>
             <View style={s.bonusRow}>
               <Gift size={18} color="#fbbf24" />

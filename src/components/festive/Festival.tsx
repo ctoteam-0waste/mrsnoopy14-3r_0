@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../theme';
 import type { BannerTarget, Festival } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
-import { NightScene, SleighFlyby, SnowBackdrop, SnowCap, Snowman } from './ChristmasNight';
+import { ChristmasTree, GiftPile, NightScene, SleighFlyby, SnowBackdrop, SnowCap, Snowman } from './ChristmasNight';
 import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
@@ -88,6 +88,32 @@ export function FestiveSnowman({ size, pose, mound, style }: { size: number; pos
   const { festival: f } = useTheme();
   if (!f?.snowman) return null;
   return <View pointerEvents="none" aria-hidden style={style}><Snowman size={size} pose={pose} mound={mound} /></View>;
+}
+
+// The theme's Christmas tree, while the theme asks for it.
+export function FestiveTree({ size, style }: { size: number; style?: object }) {
+  const { festival: f } = useTheme();
+  if (!f?.tree) return null;
+  return <View pointerEvents="none" aria-hidden style={style}><ChristmasTree size={size} /></View>;
+}
+
+// End of Home: snowman, tree and gifts on a snow drift.
+export function FestiveWinterScene() {
+  const { festival: f, isDark } = useTheme();
+  if (!f?.tree) return null;
+  return (
+    <View pointerEvents="none" aria-hidden style={{ height: 196, marginTop: 24, justifyContent: 'flex-end' }}>
+      <Svg width="100%" height={46} viewBox="0 0 400 46" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <Path d="M0,22 C60,8 120,18 200,12 C280,6 340,18 400,10 L400,46 L0,46 Z" fill={isDark ? '#cbd5e1' : '#ffffff'} opacity={isDark ? 0.9 : 1} />
+        <Path d="M0,30 C80,22 160,34 240,26 C310,20 360,30 400,24 L400,46 L0,46 Z" fill={isDark ? '#94a3b8' : '#e2e8f0'} opacity={0.7} />
+      </Svg>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', marginBottom: 14 }}>
+        {f.snowman && <View style={{ marginRight: -6 }}><Snowman size={76} pose="wave" /></View>}
+        <ChristmasTree size={128} />
+        <View style={{ marginLeft: -14, marginBottom: 4 }}><GiftPile size={66} /></View>
+      </View>
+    </View>
+  );
 }
 
 const playedOnce = new Set<string>();
