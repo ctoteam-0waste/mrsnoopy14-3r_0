@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
@@ -10,7 +10,7 @@ const NATIVE = Platform.OS !== 'web';
 const SW = 1280;
 const SH = 420;
 
-function useReduceMotion() {
+export function useReduceMotion() {
   const [reduce, setReduce] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
@@ -21,7 +21,7 @@ function useReduceMotion() {
 }
 
 // 0 → 1 forever. Nothing moves while reduce motion is on (or not known yet).
-function useLoop(duration: number, run: boolean, delay = 0) {
+export function useLoop(duration: number, run: boolean, delay = 0) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!run) return;
@@ -101,7 +101,9 @@ function FairyLights({ width, run }: { width: number; run: boolean }) {
 // moon: only on Home, where it has a free corner; other headers keep their top-right buttons
 // clear. moonRight: distance from the right edge to the moon's centre (the app's bell).
 // Short headers (a title bar) get just the sky and stars: no village over the title.
-export function NightScene({ moon = true, moonRight }: { moon?: boolean; moonRight?: number } = {}) {
+// ground: 'village' (snowy houses and trees), 'city' (a skyline with lit windows) or 'none'.
+export function NightScene({ moon = true, moonRight, ground = 'village', lights = true }:
+  { moon?: boolean; moonRight?: number; ground?: 'village' | 'city' | 'none'; lights?: boolean } = {}) {
   const reduce = useReduceMotion();
   const run = reduce === false;
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -199,17 +201,49 @@ export function NightScene({ moon = true, moonRight }: { moon?: boolean; moonRig
             </Svg>
           </Animated.View>}
 
-          {!compact && <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left: (w - vw) / 2, bottom: 0 }}>
+          {!compact && ground === 'city' && <CityGround vw={vw} vh={vh} left={(w - vw) / 2} />}
+          {!compact && ground === 'village' && <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left: (w - vw) / 2, bottom: 0 }}>
             <Path d="M0,318 C140,286 300,300 430,292 C560,284 680,310 820,300 C960,290 1110,270 1280,296 L1280,420 L0,420 Z" fill="#9fb3c8" opacity={0.2} />
             {TREES.map(([x, y], i) => <Tree key={`t${i}`} x={x} y={y} o={0.85} />)}
             {HOUSES.map(([x, y, c], i) => <House key={`h${i}`} x={x} y={y} c={c} />)}
             <Path d="M0,350 C180,320 360,346 540,334 C720,322 880,354 1040,340 C1150,330 1220,334 1280,330 L1280,420 L0,420 Z" fill="#dbe4ee" opacity={0.28} />
           </Svg>}
 
-          {h >= 160 && <FairyLights width={w} run={run} />}
+          {lights && h >= 160 && <FairyLights width={w} run={run} />}
         </>
       )}
     </View>
+  );
+}
+
+// A city skyline with lit windows, for celebrations that aren't snowy (New Year). Same
+// 1280 × 200 strip as the village.
+const BUILDINGS: [number, number, number, number][] = [
+  [20, 70, 70, 0], [96, 54, 110, 1], [156, 80, 58, 0], [242, 46, 130, 1], [294, 92, 84, 0], [392, 60, 120, 1],
+  [458, 74, 66, 0], [538, 50, 150, 1], [594, 96, 92, 0], [696, 58, 124, 1], [760, 82, 70, 0], [848, 52, 140, 1],
+  [906, 90, 88, 0], [1002, 62, 116, 1], [1070, 78, 64, 0], [1154, 56, 132, 1], [1216, 64, 80, 0],
+];
+
+function CityGround({ vw, vh, left }: { vw: number; vh: number; left: number }) {
+  const base = 396;
+  return (
+    <Svg width={vw} height={vh} viewBox={`0 220 ${SW} 200`} style={{ position: 'absolute', left, bottom: 0, opacity: 0.8 }}>
+      {BUILDINGS.filter((b) => b[3] === 1).map(([x, bw, bh], i) => (
+        <Rect key={`b${i}`} x={x} y={base - bh * 0.5} width={bw} height={bh * 0.5} fill="#1e1b4b" opacity={0.7} />
+      ))}
+      {BUILDINGS.filter((b) => b[3] === 0).map(([x, bw, bh], i) => (
+        <G key={`f${i}`}>
+          <Rect x={x} y={base - bh * 0.5} width={bw} height={bh * 0.5} fill="#0f172a" opacity={0.9} />
+          {Array.from({ length: Math.floor((bh * 0.5 - 12) / 14) }).map((_, r) =>
+            Array.from({ length: Math.floor((bw - 10) / 14) }).map((__, c) => ((r * 7 + c * 3 + i) % 4 === 0 ? null : (
+              <Rect key={`w${r}-${c}`} x={x + 8 + c * 14} y={base - bh * 0.5 + 8 + r * 14} width={5} height={6}
+                fill={(r + c + i) % 5 === 0 ? '#fbbf24' : '#fde68a'} opacity={(r + c) % 3 === 0 ? 0.4 : 0.75} />
+            ))))}
+        </G>
+      ))}
+      <Rect x={0} y={base} width={SW} height={420 - base} fill="#0b1022" />
+      <Rect x={0} y={base} width={SW} height={3} fill="#fbbf24" opacity={0.35} />
+    </Svg>
   );
 }
 
@@ -341,7 +375,8 @@ const flownThisSession = new Set<string>();
 
 // Santa crosses the header once a day (every time while previewing a theme), climbing past
 // the moon with sparks streaming behind. Never shown with reduce motion on.
-export function SleighFlyby({ themeId, loop }: { themeId: string; loop: boolean }) {
+// image: a cut-out picture from the theme folder flies across instead of the sleigh.
+export function SleighFlyby({ themeId, loop, image }: { themeId: string; loop: boolean; image?: string }) {
   const reduce = useReduceMotion();
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [show, setShow] = useState<boolean | null>(loop ? true : null);
@@ -387,7 +422,9 @@ export function SleighFlyby({ themeId, loop }: { themeId: string; loop: boolean 
             { rotate: '-4deg' },
           ],
         }]}>
-          <SleighWithTrail width={width} run />
+          {image
+            ? <Image source={{ uri: image }} resizeMode="contain" style={{ width, height }} />
+            : <SleighWithTrail width={width} run />}
         </Animated.View>
       )}
     </View>
@@ -653,7 +690,7 @@ export function GiftPile({ size }: { size: number }) {
 // gently and a low snow drift along the bottom. Place it first inside a full-size parent;
 // it doesn't scroll. With reduce motion on the flakes stay still.
 
-function rngSeq(seed: number) {
+export function rngSeq(seed: number) {
   let v = seed % 2147483647 || 1;
   return () => (v = (v * 16807) % 2147483647) / 2147483647;
 }

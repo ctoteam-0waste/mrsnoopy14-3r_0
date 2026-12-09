@@ -43,8 +43,17 @@ export type FestivalLanding = {
 
 export type Gradient = [string, string, ...string[]];
 export type HeaderScene = 'night';
-export type Flyby = 'sleigh';
-export type Backdrop = 'snow';
+// Built-in fly-by ('sleigh'), or any cut-out picture from the theme folder.
+export type Flyby = 'sleigh' | { image: string };
+export type Backdrop = 'snow' | 'fireworks' | 'confetti' | 'petals' | 'gulal' | 'coins';
+export type SceneGround = 'village' | 'city' | 'none';
+// What stands in a figure slot: a built-in drawing, a cut-out picture, or a glowing sign.
+export type FestiveFigure =
+  | { kind: 'snowman' }
+  | { kind: 'tree' }
+  | { kind: 'image'; uri: string }
+  | { kind: 'sign'; text: string };
+export type FigureSlot = 'header' | 'success' | 'landing';
 
 export type Festival = {
   id: string;
@@ -53,7 +62,11 @@ export type Festival = {
   start: number;
   end: number;
   // scene: a built-in illustrated header ('night': moon, lights, snowy village).
-  header: { colors: Gradient; watermark?: string; image?: string; imageOpacity: number; scene?: HeaderScene } | null;
+  // ground: what stands along the bottom of the night scene; moon and lights can be switched off.
+  header: {
+    colors: Gradient; watermark?: string; image?: string; imageOpacity: number; scene?: HeaderScene;
+    ground: SceneGround; moon: boolean; lights: boolean;
+  } | null;
   accent: string | null;
   onAccent: string;
   darkColors: Partial<ThemeColors> | null;
@@ -70,8 +83,12 @@ export type Festival = {
   snowman: boolean;
   // Built-in Christmas tree: end of Home, landing hero and the pickup-booked screen.
   tree: boolean;
-  // Built-in page background on Home, between the header and the footer ('snow': falling snow).
+  // Built-in page background on Home, between the header and the footer.
   backdrop: Backdrop | null;
+  // Optional colours for the backdrop's particles (confetti, gulal, fireworks...).
+  backdropColors: string[];
+  // Figure slots: Home header, pickup-booked screen, website landing hero.
+  figures: Record<FigureSlot, FestiveFigure | null>;
   logo?: string;
   appIcon?: string;
   landing: FestivalLanding | null;
@@ -129,6 +146,27 @@ function time(v: unknown): number | null {
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s)) s += '+05:30';
   const t = Date.parse(s);
   return Number.isFinite(t) ? t : null;
+}
+
+const GROUNDS = ['village', 'city', 'none'];
+const BACKDROPS = ['snow', 'fireworks', 'confetti', 'petals', 'gulal', 'coins'];
+
+function parseFigure(v: any): FestiveFigure | null {
+  if (v === 'snowman') return { kind: 'snowman' };
+  if (v === 'tree') return { kind: 'tree' };
+  if (v && typeof v === 'object') {
+    const uri = assetUrl(v.image);
+    if (uri) return { kind: 'image', uri };
+    const text = str(v.text, 14);
+    if (text) return { kind: 'sign', text };
+  }
+  return null;
+}
+
+function parseFlyby(v: any): Flyby | null {
+  if (v === 'sleigh') return 'sleigh';
+  const image = v && typeof v === 'object' ? assetUrl(v.image) : undefined;
+  return image ? { image } : null;
 }
 
 function assetUrl(v: unknown): string | undefined {
@@ -198,6 +236,9 @@ export function parseFestival(t: any): Festival | null {
       image: assetUrl(t.header?.image),
       imageOpacity: typeof t.header?.imageOpacity === 'number' ? Math.min(1, Math.max(0, t.header.imageOpacity)) : 0.35,
       scene: t.header?.scene === 'night' ? ('night' as const) : undefined,
+      ground: GROUNDS.includes(t.header?.ground) ? t.header.ground as SceneGround : 'village',
+      moon: t.header?.moon !== false,
+      lights: t.header?.lights !== false,
     }
     : null;
 
@@ -229,11 +270,17 @@ export function parseFestival(t: any): Festival | null {
     effect: effectType
       ? { type: effectType, strength: STRENGTHS.includes(t.effect?.strength) ? t.effect.strength : 'normal' }
       : null,
-    flyby: t.flyby === 'sleigh' ? 'sleigh' : null,
+    flyby: parseFlyby(t.flyby),
     snowCaps: t.snowCaps === true,
     snowman: t.snowman === true,
     tree: t.tree === true,
-    backdrop: t.backdrop === 'snow' ? 'snow' : null,
+    backdrop: BACKDROPS.includes(t.backdrop) ? t.backdrop as Backdrop : null,
+    backdropColors: Array.isArray(t.backdropColors) ? t.backdropColors.filter(isColor).slice(0, 8) : [],
+    figures: {
+      header: parseFigure(t.figures?.header) ?? (t.snowman === true ? { kind: 'snowman' } : null),
+      success: parseFigure(t.figures?.success) ?? (t.snowman === true ? { kind: 'snowman' } : null),
+      landing: parseFigure(t.figures?.landing) ?? (t.snowman === true ? { kind: 'snowman' } : null),
+    },
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),
     landing: parseLanding(t.landing),

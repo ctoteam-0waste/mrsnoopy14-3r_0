@@ -40,12 +40,15 @@ copy for offline use. To switch everything off at once, set the top-level `"enab
 | `scheduleNote` | Strip on Schedule pickup. |
 | `coinMultiplier` | e.g. `2` shows 2X on estimates. Display only: the backend must turn on the real offer for the same dates. |
 | `effect` | `type`: snow, coins, confetti, petals, lights, fireworks. `strength`: light, normal, heavy. Plays once over Home and quietly in headers. |
-| `header.scene` | `night`: built-in moonlit sky, fairy lights and snowy village behind the header. |
-| `flyby` | `sleigh`: Santa's sleigh crosses the Home header once a day. |
+| `header.scene` | `night`: built-in night sky with stars behind the header. |
+| `header.ground` | Along the bottom of the night scene: `village` (snowy houses and trees, default), `city` (skyline with lit windows) or `none`. |
+| `header.moon`, `header.lights` | `false` hides the moon (Home only) or the fairy lights. Both on by default. |
+| `figures.header`, `figures.success`, `figures.landing` | What stands in each slot: on the Home header, on the "Pickup scheduled!" screen, beside the website landing headline. `"snowman"`, `"tree"`, `{ "image": "/theme/<id>/<file>.png" }` (transparent PNG, portrait 3:4) or `{ "text": "2027" }` (glowing gold sign, up to 14 characters). `"snowman": true` fills all three with the snowman. |
+| `backdrop` | Background behind Home, between the header and the footer: `snow`, `fireworks`, `confetti`, `petals`, `gulal` or `coins`. |
+| `backdropColors` | Up to 8 colours for the backdrop's particles. Leave out for the built-in palette. |
+| `flyby` | Crosses the Home header once a day: `sleigh` (built-in), or `{ "image": "/theme/<id>/<file>.png" }` (transparent PNG, landscape about 8:3). |
 | `snowCaps` | `true` puts snow on top of themed cards. |
-| `snowman` | `true` shows the built-in snowman on the Home header, the website landing hero and the pickup-booked screen. |
 | `tree` | `true` shows the built-in Christmas tree: a winter scene at the end of Home, beside the snowman on the pickup-booked screen and on the website landing hero (wide screens). |
-| `backdrop` | `snow`: falling snow behind the Home page, between the header and the footer. |
 | `banner.figure` | Cut-out picture on the right of a `card` banner. |
 | `logo` | In-app logo on the login screen. |
 | `appIcon` | Home-screen icon name; the icon must already be in the app build. |
