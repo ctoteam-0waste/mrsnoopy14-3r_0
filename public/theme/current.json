@@ -66,7 +66,9 @@
           "#1e1b4b",
           "#312e81"
         ],
-        "watermark": "Happy New Year"
+        "scene": "night",
+        "ground": "city",
+        "moon": false
       },
       "accent": "#fbbf24",
       "onAccent": "#111111",
@@ -89,6 +91,18 @@
       "effect": {
         "type": "fireworks",
         "strength": "normal"
+      },
+      "backdrop": "fireworks",
+      "figures": {
+        "header": {
+          "text": "2027"
+        },
+        "success": {
+          "text": "2027"
+        },
+        "landing": {
+          "text": "2027"
+        }
       },
       "appIcon": "newyear",
       "landing": {

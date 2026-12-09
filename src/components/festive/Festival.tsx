@@ -4,9 +4,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../theme';
-import type { BannerTarget, Festival } from '../../theme/festival';
+import type { BannerTarget, Festival, FigureSlot } from '../../theme/festival';
 import { FestiveEffect } from './FestiveEffect';
 import { ChristmasTree, GiftPile, NightScene, SleighFlyby, SnowBackdrop, SnowCap, Snowman } from './ChristmasNight';
+import { FireworksBackdrop, GlowSign, ParticleBackdrop, PictureFigure } from './FestiveArt';
 import { isFestivalPreview } from '../../theme/festival';
 
 const NATIVE = Platform.OS !== 'web';
@@ -58,14 +59,14 @@ export function FestiveHeaderDecor({ effect = true, flyby = false, moonRight }: 
   if (!f?.header) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden>
-      {f.header.scene === 'night' && <NightScene moon={flyby} moonRight={moonRight} />}
+      {f.header.scene === 'night' && <NightScene moon={flyby && f.header.moon} moonRight={moonRight} ground={f.header.ground} lights={f.header.lights} />}
       {f.header.image && !imgFailed && (
         <Image source={{ uri: f.header.image }} resizeMode="cover" onError={() => setImgFailed(true)}
           style={[StyleSheet.absoluteFill, { opacity: f.header.imageOpacity }]} />
       )}
       {f.header.watermark && <Watermark text={f.header.watermark} />}
       {effect && f.effect && <FestiveEffect type={f.effect.type} strength="light" accent={f.accent ?? undefined} />}
-      {flyby && f.flyby === 'sleigh' && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} />}
+      {flyby && f.flyby && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} image={f.flyby === 'sleigh' ? undefined : f.flyby.image} />}
     </View>
   );
 }
@@ -76,18 +77,29 @@ export function FestiveCardCap({ height }: { height?: number }) {
   return f?.snowCaps ? <SnowCap height={height} /> : null;
 }
 
-// The theme's page background (falling snow), while the theme asks for it. Place it first
-// inside a full-size parent and make the page's own background transparent.
+// The theme's page background (snow, fireworks, confetti, petals, gulal or coins), while the
+// theme asks for it. Place it first inside a full-size parent and make the page's own
+// background transparent.
 export function FestiveBackdrop() {
   const { festival: f, isDark } = useTheme();
-  return f?.backdrop === 'snow' ? <SnowBackdrop dark={isDark} /> : null;
+  if (!f?.backdrop) return null;
+  if (f.backdrop === 'snow') return <SnowBackdrop dark={isDark} />;
+  if (f.backdrop === 'fireworks') return <FireworksBackdrop dark={isDark} colors={f.backdropColors} />;
+  return <ParticleBackdrop kind={f.backdrop} dark={isDark} colors={f.backdropColors} />;
 }
 
-// The theme's snowman, while the theme asks for it.
-export function FestiveSnowman({ size, pose, mound, style }: { size: number; pose?: 'wave' | 'thumbs'; mound?: boolean; style?: object }) {
+// What the theme puts in a figure slot (Home header, pickup booked, landing hero): the
+// snowman, the tree, a cut-out picture or a glowing sign. Nothing when the slot is empty.
+export function FestiveFigure({ slot, size, pose, mound, style }: { slot: FigureSlot; size: number; pose?: 'wave' | 'thumbs'; mound?: boolean; style?: object }) {
   const { festival: f } = useTheme();
-  if (!f?.snowman) return null;
-  return <View pointerEvents="none" aria-hidden style={style}><Snowman size={size} pose={pose} mound={mound} /></View>;
+  const fig = f?.figures[slot];
+  if (!fig) return null;
+  let body: React.ReactNode;
+  if (fig.kind === 'snowman') body = <Snowman size={size} pose={pose} mound={mound} />;
+  else if (fig.kind === 'tree') body = <ChristmasTree size={size} />;
+  else if (fig.kind === 'image') body = <PictureFigure uri={fig.uri} size={size} />;
+  else body = <GlowSign text={fig.text} size={size} />;
+  return <View pointerEvents="none" aria-hidden style={style}>{body}</View>;
 }
 
 // The theme's Christmas tree, while the theme asks for it.
