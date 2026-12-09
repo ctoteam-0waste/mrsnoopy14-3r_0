@@ -11,7 +11,7 @@ import { profileService } from '../services/profile';
 import { bookingService } from '../services/booking';
 import { streakService } from '../services/streak';
 import { getLocalDateStr } from '../utils/quizDate';
-import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
+import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
 import { getStableUserSuffix } from '../utils/userId';
 import { loadQuizDays, QuizDays } from '../utils/quizHistory';
 import { isLaunchDay } from '../utils/launchDay';
@@ -92,6 +92,7 @@ const getGreeting = () => {
 export function DashboardScreen({ navigation, route }: any) {
   const z = useStyles();
   const { colors, isDark, festival } = useTheme();
+  const redeemNote = useRedeemNotice();
   const { width } = useWindowDimensions();
   // 900 (not 768) so iPad portrait (~810px) uses the clean stacked layout —
   // the desktop row squeezes the redeem banner into a tall unreadable sliver.
@@ -232,10 +233,12 @@ export function DashboardScreen({ navigation, route }: any) {
                   <Text style={z.heroBalLabel}>KarmaCoins XP</Text>
                 </View>
               </View>
-              <View style={[z.redeemBanner, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, isMobile ? { maxWidth: '100%' } : { maxWidth: 420 }]}>
-                <KarmaCoin size={18} />
-                <Text style={[z.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
-              </View>
+              {redeemNote.show && (
+                <View style={[z.redeemBanner, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, isMobile ? { maxWidth: '100%' } : { maxWidth: 420 }]}>
+                  <KarmaCoin size={18} />
+                  <Text style={[z.redeemBannerText, { flex: 1 }]}>{redeemNote.banner}</Text>
+                </View>
+              )}
             </View>
 
             {/* Stats grid */}

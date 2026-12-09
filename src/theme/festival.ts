@@ -295,7 +295,28 @@ export function parseThemeFile(raw: any): Festival[] {
   return raw.themes.slice(0, 50).map(parseFestival).filter(Boolean) as Festival[];
 }
 
+// Text and on/off switch for the "Redemption opens" note on Home and its popup, from
+// "notices": { "redeem": { ... } } in the theme file. Any field left out keeps the app's own.
+export type RedeemNotice = { show?: boolean; title?: string; banner?: string; popup?: string };
+
+function parseRedeemNotice(raw: any): RedeemNotice | null {
+  const n = raw?.notices?.redeem;
+  if (!n || typeof n !== 'object') return null;
+  const text = (v: any) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 300) : undefined);
+  return { show: typeof n.show === 'boolean' ? n.show : undefined, title: text(n.title), banner: text(n.banner), popup: text(n.popup) };
+}
+
 let themes: Festival[] = [];
+let redeemNotice: RedeemNotice | null = null;
+export const remoteRedeemNotice = () => redeemNotice;
+let loaded = false;
+const loadWaiters: (() => void)[] = [];
+
+// Resolves once the theme file (or its cached copy) is in, or after maxWait.
+export function themeFileLoaded(maxWait = 3000): Promise<void> {
+  if (loaded) return Promise.resolve();
+  return new Promise((resolve) => { loadWaiters.push(resolve); setTimeout(resolve, maxWait); });
+}
 let fresh = false;
 let lastFetch = 0;
 let started = false;
@@ -351,9 +372,12 @@ function prefetchImages(list: Festival[]) {
   }
 }
 
-function apply(list: Festival[]) {
-  themes = list;
-  prefetchImages(list);
+function apply(raw: any) {
+  themes = parseThemeFile(raw);
+  redeemNotice = parseRedeemNotice(raw);
+  prefetchImages(themes);
+  loaded = true;
+  loadWaiters.splice(0).forEach((fn) => fn());
   emit();
 }
 
@@ -405,7 +429,7 @@ export function refreshFestivalThemes(force = false) {
     })
     .then((raw) => {
       fresh = true;
-      apply(parseThemeFile(raw));
+      apply(raw);
       AsyncStorage.setItem(CACHE_KEY, JSON.stringify(raw)).catch(() => {});
     })
     .catch(() => { lastFetch = 0; })
@@ -421,7 +445,7 @@ export function startFestivalThemes() {
     Linking.addEventListener('url', ({ url }) => { const p = previewFromUrl(url); if (p !== undefined) setPreview(p); });
   }
   AsyncStorage.getItem(CACHE_KEY)
-    .then((raw) => { if (raw && !fresh) apply(parseThemeFile(JSON.parse(raw))); })
+    .then((raw) => { if (raw && !fresh) apply(JSON.parse(raw)); })
     .catch(() => {});
   refreshFestivalThemes(true);
 }

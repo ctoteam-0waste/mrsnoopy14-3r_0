@@ -28,7 +28,7 @@ import { getLocalDateStr } from '../utils/quizDate';
 import { bookingService } from '../services/booking';
 import { streakService } from '../services/streak';
 import { BACKEND_BASE } from '../services/api';
-import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
+import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
 import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
@@ -165,6 +165,7 @@ function getGreeting(): string {
 export function DashboardScreen({ navigation, route }: any) {
   const styles = useStyles();
   const { colors, festival } = useTheme();
+  const redeemNote = useRedeemNotice();
   const [userName, setUserName] = useState('Loading...');
   const [userGender, setUserGender] = useState<string | null>(null);
   const [avatarId, setAvatarId] = useState<string | null>(null);
@@ -499,12 +500,17 @@ export function DashboardScreen({ navigation, route }: any) {
             <Text style={styles.balanceText}>{formatNumber(balance)}</Text>
           </View>
 
-          {/* Redeem info banner */}
-          <View style={[styles.redeemBanner, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
-            <FestiveHeaderFigures size={42} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />
-            <KarmaCoin size={18} />
-            <Text style={[styles.redeemBannerText, { flex: 1 }]}>{REDEEM_INFO_MESSAGE}</Text>
-          </View>
+          {redeemNote.show ? (
+            <View style={[styles.redeemBanner, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+              <FestiveHeaderFigures size={42} mound style={{ position: 'absolute', right: 12, bottom: '100%', marginBottom: -5 }} />
+              <KarmaCoin size={18} />
+              <Text style={[styles.redeemBannerText, { flex: 1 }]}>{redeemNote.banner}</Text>
+            </View>
+          ) : (
+            <View>
+              <FestiveHeaderFigures size={42} mound style={{ position: 'absolute', right: 12, bottom: 0 }} />
+            </View>
+          )}
         </View>
 
         {/* Stats grid — mirrors the web dashboard (Total KarmaCoins XP / Pickup streak / Eco Quiz Streak / Eco Actions).

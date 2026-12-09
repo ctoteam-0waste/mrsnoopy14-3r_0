@@ -1,6 +1,14 @@
 {
   "version": 1,
   "enabled": true,
+  "notices": {
+    "redeem": {
+      "show": false,
+      "title": "Redemption opens 31 December 🎉",
+      "banner": "From 31 December, cash out your KarmaCoins XP — 10 XP = ₹1. Keep earning till then!",
+      "popup": "From 31 December, your KarmaCoins XP turn into real cash — 10 XP = ₹1.\n\nKeep earning with every sustainable action! ♻️"
+    }
+  },
   "themes": [
     {
       "id": "christmas-2026",

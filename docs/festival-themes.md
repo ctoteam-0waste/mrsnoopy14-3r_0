@@ -56,6 +56,19 @@ copy for offline use. To switch everything off at once, set the top-level `"enab
 
 Unknown fields are ignored. A broken file or a bad entry is skipped and the app looks normal.
 
+## Redeem note on Home
+
+`notices.redeem` at the top of the file controls the "Redemption opens 31 December" note on Home, its one-time popup and the note after a redeem request. No app release needed.
+
+| Field | What it does |
+|---|---|
+| `show` | `false` hides the note and the popup, `true` shows them. |
+| `title` | Popup title. |
+| `banner` | Text of the note on Home and on the redeem success screen. |
+| `popup` | Popup text. `\n\n` starts a new paragraph. |
+
+Any field left out keeps the app's own text. With no `notices.redeem` at all, the note shows until 31 December 2026.
+
 ## App icons
 
 The festival icons are built into the app (`assets/app-icons/`, `expo-alternate-app-icons` in
