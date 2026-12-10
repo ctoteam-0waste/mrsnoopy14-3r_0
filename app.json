@@ -2,7 +2,7 @@
   "expo": {
     "name": "KarmaVer$e",
     "slug": "KarmaCredits-RN",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "karmacoin",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.karmacredits.app",
-      "buildNumber": "17",
+      "buildNumber": "18",
       "usesAppleSignIn": true,
       "associatedDomains": ["applinks:karmaverse.earth"],
       "googleServicesFile": "./GoogleService-Info.plist",
