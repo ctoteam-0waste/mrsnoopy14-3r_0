@@ -14,8 +14,8 @@
       "id": "christmas-2026",
       "enabled": false,
       "name": "Christmas",
-      "start": "2026-12-20",
-      "end": "2026-12-27",
+      "start": "2026-12-16",
+      "end": "2026-12-26",
       "header": {
         "colors": [
           "#0b1a3a",
@@ -66,8 +66,8 @@
       "id": "new-year-2027",
       "enabled": false,
       "name": "New Year",
-      "start": "2026-12-31",
-      "end": "2027-01-03",
+      "start": "2026-12-26",
+      "end": "2027-01-04",
       "header": {
         "colors": [
           "#0f0326",
