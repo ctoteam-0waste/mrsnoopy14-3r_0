@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Snowflake } from 'lucide-react-native';
+import { Bell, ChevronRight, Truck, Camera, Clock, Users, Package, Flame, Gamepad2, Gift, Star, ShieldCheck, Coins, BadgeCheck, ArrowRight, X, WifiOff, RefreshCw, Trophy, Snowflake, Leaf } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { bookingCoins, formatBookingCoins, bookingBoost } from '../utils/bookingCoins';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
@@ -31,6 +31,8 @@ import { loadPickupStreak } from '../utils/pickupStreak';
 import { BACKEND_BASE } from '../services/api';
 import { showRedeemInfoOnce, useRedeemNotice } from '../utils/redeemInfo';
 import { useUserSocket } from '../context/UserSocketContext';
+import { CarbonImpactCard } from '../components/carbon/CarbonImpactCard';
+import { CARBON_API_READY } from '../services/carbon';
 import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
@@ -69,6 +71,20 @@ const FEATURES = [
     steps: ['Select item type', 'Choose time slot', 'Earn Credits ✅'],
     navTarget: 'SchedulePickup',
     ctaLabel: 'Schedule now',
+  },
+  {
+    id: 'carbon',
+    emoji: '🌱',
+    tag: 'CARBON',
+    title: 'Carbon footprint',
+    desc: 'Answer a few quick questions about your day to see your carbon footprint, where it comes from, and simple ways to cut it.',
+    benefit: 'Know & cut your CO₂',
+    benefitIcon: <Leaf size={16} color="#bef264" />,
+    bg: ['#365314', '#4d7c0f'] as [string, string],
+    accent: '#bef264',
+    steps: ['Tap your answers', 'See your footprint 🌍', 'Track it monthly'],
+    navTarget: 'CarbonFootprint',
+    ctaLabel: 'Calculate my footprint',
   },
   {
     id: 'earn',
@@ -616,6 +632,14 @@ export function DashboardScreen({ navigation, route }: any) {
         />
       </View>
 
+      {/* Impact — carbon footprint entry (reuses the Recent orders card styles). Hidden until the carbon API is live. */}
+      {CARBON_API_READY && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Your impact</Text>
+          <CarbonImpactCard onPress={() => navigation.navigate('CarbonFootprint')} />
+        </View>
+      )}
+
       {/* Impact Cards */}
       {/* Feature Discovery — Swipeable Cards */}
       <View
@@ -637,7 +661,7 @@ export function DashboardScreen({ navigation, route }: any) {
           snapToAlignment="start"
           contentContainerStyle={{ paddingHorizontal: 4, gap: 16, paddingBottom: 8 }}
         >
-          {FEATURES.map((feature) => (
+          {FEATURES.filter((f) => f.id !== 'carbon' || CARBON_API_READY).map((feature) => (
             <FeatureCard key={feature.id} feature={feature} onPress={() => setSelectedFeature(feature)} />
           ))}
         </ScrollView>

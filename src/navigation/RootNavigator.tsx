@@ -74,6 +74,10 @@ const RedeemScreen = lazyScreen(() => import('../screens/RedeemScreen'), (m) => 
 const RedeemHistoryScreen = lazyScreen(() => import('../screens/RedeemHistoryScreen'), (m) => m.RedeemHistoryScreen);
 const DonationScreen = lazyScreen(() => import('../screens/DonationScreen'), (m) => m.DonationScreen);
 const TransferScreen = lazyScreen(() => import('../screens/TransferScreen'), (m) => m.TransferScreen);
+const CarbonFootprintScreen = lazyScreen(() => import('../screens/CarbonFootprintScreen'), (m) => m.CarbonFootprintScreen);
+const CarbonAssessmentScreen = lazyScreen(() => import('../screens/CarbonAssessmentScreen'), (m) => m.CarbonAssessmentScreen);
+const CarbonJourneyScreen = lazyScreen(() => import('../screens/CarbonJourneyScreen'), (m) => m.CarbonJourneyScreen);
+const CarbonInsightsScreen = lazyScreen(() => import('../screens/CarbonInsightsScreen'), (m) => m.CarbonInsightsScreen);
 const ManageAccountScreen = lazyScreen(() => import('../screens/ManageAccountScreen'), (m) => m.ManageAccountScreen);
 const NotificationSettingsScreen = lazyScreen(() => import('../screens/NotificationSettingsScreen'), (m) => m.NotificationSettingsScreen);
 
@@ -183,6 +187,10 @@ export function RootNavigator() {
             RedeemHistory: 'RedeemHistory',
             Donation: 'Donation',
             Transfer: 'Transfer',
+            CarbonFootprint: 'CarbonFootprint',
+            CarbonAssessment: 'CarbonAssessment',
+            CarbonJourney: 'CarbonJourney',
+            CarbonInsights: 'CarbonInsights',
             // Public "delete my account" URL for the Play Store listing:
             // /ManageAccount?mode=delete (logged-out visitors sign in first).
             ManageAccount: 'ManageAccount',
@@ -266,6 +274,10 @@ export function RootNavigator() {
         <Stack.Screen name="RedeemHistory" component={RedeemHistoryScreen} />
         <Stack.Screen name="Donation" component={DonationScreen} />
         <Stack.Screen name="Transfer" component={TransferScreen} />
+        <Stack.Screen name="CarbonFootprint" component={CarbonFootprintScreen} />
+        <Stack.Screen name="CarbonAssessment" component={CarbonAssessmentScreen} />
+        <Stack.Screen name="CarbonJourney" component={CarbonJourneyScreen} />
+        <Stack.Screen name="CarbonInsights" component={CarbonInsightsScreen} />
         <Stack.Screen name="ManageAccount" component={ManageAccountScreen} />
         <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
         <Stack.Screen name="AboutUs" component={AboutUsScreen} />
