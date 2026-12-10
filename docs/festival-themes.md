@@ -73,9 +73,10 @@ Any field left out keeps the app's own text. With no `notices.redeem` at all, th
 
 The festival icons are built into the app (`assets/app-icons/`, `expo-alternate-app-icons` in
 `app.json`). Style: the normal icon with one festive touch (Santa hat, party hat), so it is still
-easy to recognise. The current ones are placeholders until the designer's icons arrive
-(1024×1024 PNG for iOS with no transparency; for Android a transparent foreground with the logo
-at the same size as `assets/adaptive-icon.png`).
+easy to recognise: Christmas (snowy night, Santa hat), NewYear (midnight fireworks), Holi (gulal on
+green). Use the name in the theme file's `appIcon`. Files: a 1024×1024 PNG for iOS with no
+transparency, and for Android a transparent foreground (`<name>-android.png`, logo at the size of
+`assets/adaptive-icon.png`) plus a background layer (`<name>-android-bg.png`).
 
 - iPhone changes the icon while the app is open and shows a system message; this can't be hidden.
 - Android changes it when the user leaves the app. Some launchers take a moment or move the icon.

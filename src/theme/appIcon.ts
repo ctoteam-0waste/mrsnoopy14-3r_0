@@ -19,7 +19,7 @@ if (Platform.OS !== 'web') {
 
 // Home-screen icons built into this release (app.json, expo-alternate-app-icons).
 // The theme file picks one with "appIcon"; a name not in this list keeps the default.
-export const BUILT_IN_APP_ICONS = ['Christmas', 'NewYear'] as const;
+export const BUILT_IN_APP_ICONS = ['Christmas', 'NewYear', 'Holi'] as const;
 
 export function appIconFor(f: Festival | null): string | null {
   const key = (f?.appIcon || '').replace(/[^a-z0-9]/gi, '').toLowerCase();

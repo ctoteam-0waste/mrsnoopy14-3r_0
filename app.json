@@ -113,7 +113,8 @@
             "ios": "./assets/app-icons/christmas.png",
             "android": {
               "foregroundImage": "./assets/app-icons/christmas-android.png",
-              "backgroundColor": "#052e16"
+              "backgroundImage": "./assets/app-icons/christmas-android-bg.png",
+              "backgroundColor": "#0a3a1f"
             }
           },
           {
@@ -121,7 +122,17 @@
             "ios": "./assets/app-icons/newyear.png",
             "android": {
               "foregroundImage": "./assets/app-icons/newyear-android.png",
-              "backgroundColor": "#052e16"
+              "backgroundImage": "./assets/app-icons/newyear-android-bg.png",
+              "backgroundColor": "#1e0b4b"
+            }
+          },
+          {
+            "name": "Holi",
+            "ios": "./assets/app-icons/holi.png",
+            "android": {
+              "foregroundImage": "./assets/app-icons/holi-android.png",
+              "backgroundImage": "./assets/app-icons/holi-android-bg.png",
+              "backgroundColor": "#0a3a1f"
             }
           }
         ]
