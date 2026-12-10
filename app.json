@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.karmacredits.app",
-      "buildNumber": "18",
+      "buildNumber": "19",
       "usesAppleSignIn": true,
       "associatedDomains": ["applinks:karmaverse.earth"],
       "googleServicesFile": "./GoogleService-Info.plist",
@@ -30,7 +30,7 @@
     },
     "android": {
       "package": "com.karmacredits.app",
-      "versionCode": 15,
+      "versionCode": 16,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
