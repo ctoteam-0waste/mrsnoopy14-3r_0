@@ -9,6 +9,16 @@ export interface StreakStatus {
   atRiskForDate: string | null; // YYYY-MM-DD (IST) or null
 }
 
+// Days in a row with at least one COMPLETED booking. Display only: no tier, no coins.
+export interface PickupStreak {
+  today: string;
+  pickedUpToday: boolean;
+  currentStreak: number;
+  longestStreak: number;
+  lastPickupDate: string | null;
+  totalPickups: number;
+}
+
 export const streakService = {
   // Live reward-streak status — the ONLY source of truth for the Reward Wallet rate
   // and freeze eligibility. (Not the quiz's own `currentStreak`, which is unrelated.)
@@ -22,6 +32,19 @@ export const streakService = {
       if (error?.response?.status !== 404) {
         console.error('Get Streak Status Error:', error);
       }
+      return null;
+    }
+  },
+
+  // Pickup streak (GET /streak/pickup). Null when the backend doesn't have it yet (404)
+  // or can't be reached; callers then work it out from the user's bookings.
+  getPickup: async (): Promise<PickupStreak | null> => {
+    try {
+      const response = await api.get('/api/v1/streak/pickup');
+      const d = response.data.data || response.data;
+      return d && typeof d.currentStreak === 'number' ? d : null;
+    } catch (error: any) {
+      if (error?.response?.status !== 404) console.error('Get Pickup Streak Error:', error);
       return null;
     }
   },

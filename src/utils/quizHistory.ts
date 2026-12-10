@@ -5,7 +5,9 @@ import { getLocalDateStr } from './quizDate';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export type QuizDays = { days: string[]; streak: number; playedToday: boolean };
+// days: completed quiz days (these make the streak). unfinished: days a quiz was
+// started but not finished; the calendar shows them, the streak skips them.
+export type QuizDays = { days: string[]; unfinished: string[]; streak: number; playedToday: boolean };
 
 // Days in a row up to today, or up to yesterday when today's quiz is still open.
 export function quizStreakFrom(days: string[], base: Date = new Date()): number {
@@ -73,7 +75,7 @@ export async function loadQuizDays(suffix: string, withServer = true): Promise<Q
       ...(latest ? [[dateKey, latest] as [string, string]] : []),
     ]).catch(() => {});
   }
-  return { days, streak, playedToday: latest === getLocalDateStr() };
+  return { days, unfinished: [], streak, playedToday: latest === getLocalDateStr() };
 }
 
 // GET /quiz/history, or null when it is unavailable (older backend, no connection).
@@ -81,16 +83,20 @@ async function serverQuizDays(): Promise<QuizDays | null> {
   try {
     const h: any = await quizService.history();
     if (!h || !Array.isArray(h.days)) return null;
-    const days = [...new Set(
-      h.days
-        .map((d: any) => String(typeof d === 'string' ? d : d?.date || d?.day || '').slice(0, 10))
-        .filter((d: string) => DAY.test(d)),
+    const dayOf = (d: any) => String(typeof d === 'string' ? d : d?.date || d?.day || '').slice(0, 10);
+    // Older responses have no `completed`; those days count as completed.
+    const isDone = (d: any) => typeof d === 'string' || d?.completed !== false;
+    const pick = (done: boolean) => [...new Set(
+      h.days.filter((d: any) => isDone(d) === done).map(dayOf).filter((d: string) => DAY.test(d)),
     )].sort() as string[];
+    const days = pick(true);
+    const unfinished = pick(false).filter((d) => !days.includes(d));
     const today = typeof h.today === 'string' && DAY.test(h.today) ? h.today : getLocalDateStr();
     return {
       days,
+      unfinished,
       streak: typeof h.currentStreak === 'number' ? h.currentStreak : quizStreakFrom(days),
-      playedToday: typeof h.playedToday === 'boolean' ? h.playedToday : days.includes(today),
+      playedToday: typeof h.playedToday === 'boolean' ? h.playedToday : days.includes(today) || unfinished.includes(today),
     };
   } catch {
     return null;

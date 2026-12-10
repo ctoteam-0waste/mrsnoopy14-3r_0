@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields, placeNameError } from '../components/shared/StateCityFields';
 import { profileService } from '../services/profile';
-import { streakService } from '../services/streak';
+import { loadPickupStreak } from '../utils/pickupStreak';
 import { accountService } from '../services/account';
 import { AddressSearch, AddressDetails } from '../components/shared/AddressSearch';
 import { authService } from '../services/auth';
@@ -120,10 +120,10 @@ export function ProfileScreen({ navigation }: any) {
   useFocusEffect(useCallback(() => {
     const fetchProfile = async () => {
       try {
-        // Pickup streak from the backend, the same number Home and the wallet show.
-        const [data, streakStatus] = await Promise.all([
+        // Pickup streak (completed bookings), the same number Home shows.
+        const [data, pickup] = await Promise.all([
           profileService.getProfile(),
-          streakService.getStatus().catch(() => null),
+          loadPickupStreak().catch(() => null),
         ]);
         setUserProfile({
           name: data.name || 'User',
@@ -131,7 +131,7 @@ export function ProfileScreen({ navigation }: any) {
           email: data.email || '',
           coins: data.karmaCoins || data.coins || 0,
           totalEarned: data.totalCoinsEarned ?? (data.karmaCoins || data.coins || 0),
-          streak: streakStatus?.currentStreak ?? 0,
+          streak: pickup?.streak ?? 0,
           address: data.address
             ? (typeof data.address === 'object' ? data.address.fullAddress : data.address)
             : '',

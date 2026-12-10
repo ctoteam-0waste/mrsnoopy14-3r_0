@@ -10,8 +10,11 @@ const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 // Celebration popup for the Pickup streak card. Shows the current streak, this
 // week's activity (last N consecutive days lit, derived from the streak count),
-// progress to the next milestone and how to keep the streak alive.
-export function StreakModal({ visible, onClose, streak }: { visible: boolean; onClose: () => void; streak: number; }) {
+// progress to the next milestone and how to keep the streak alive. When nothing was
+// completed today yet, the run ends yesterday, so today's dot stays unlit.
+export function StreakModal({ visible, onClose, streak, activeToday = true }: {
+  visible: boolean; onClose: () => void; streak: number; activeToday?: boolean;
+}) {
   const s = useStyles();
   const next = MILESTONES.find(m => m > streak) ?? null;
   const prev = [...MILESTONES].reverse().find(m => m <= streak) ?? 0;
@@ -23,7 +26,8 @@ export function StreakModal({ visible, onClose, streak }: { visible: boolean; on
     const offset = 6 - i;
     const d = new Date(today);
     d.setDate(today.getDate() - offset);
-    return { label: WD[d.getDay()], active: offset < streak, isToday: offset === 0 };
+    const run = activeToday ? offset : offset - 1;
+    return { label: WD[d.getDay()], active: run >= 0 && run < streak, isToday: offset === 0 };
   });
 
   return (
@@ -74,7 +78,7 @@ export function StreakModal({ visible, onClose, streak }: { visible: boolean; on
         })}
       </View>
 
-      <Text style={s.tip}>Complete a verified pickup every day to keep your streak alive. The quiz and referrals earn coins but do not add to this streak.</Text>
+      <Text style={s.tip}>A day counts when one of your pickups is completed. Several pickups on the same day count as one day. This streak is separate from your reward tier.</Text>
     </StatModal>
   );
 }
