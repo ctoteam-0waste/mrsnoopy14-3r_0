@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPin, ChevronDown, X, Search, Building2 } from 'lucide-react-native';
 import { INDIA_STATES, INDIA_STATES_CITIES } from '../../data/indiaStatesCities';
 import { useTheme, makeStyles } from '../../theme';
@@ -23,6 +24,7 @@ function Dropdown({ value, placeholder, options, onSelect, disabled }: {
   value: string; placeholder: string; options: string[]; onSelect: (v: string) => void; disabled?: boolean;
 }) {
   const s = useStyles();
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -47,7 +49,7 @@ function Dropdown({ value, placeholder, options, onSelect, disabled }: {
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={() => setOpen(false)}>
-          <TouchableOpacity style={s.sheet} activeOpacity={1}>
+          <TouchableOpacity style={[s.sheet, Platform.OS !== 'web' && { paddingBottom: Math.max(28, insets.bottom + 20) }]} activeOpacity={1}>
             <View style={s.sheetHead}>
               <Text style={s.sheetTitle}>{placeholder}</Text>
               <TouchableOpacity onPress={() => setOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

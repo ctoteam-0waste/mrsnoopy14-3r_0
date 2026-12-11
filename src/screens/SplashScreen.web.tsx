@@ -35,6 +35,7 @@ import { openCookieSettings } from '../utils/cookieConsent';
 import { useTheme } from '../theme';
 import { festiveAccent, festiveHeaderColors, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveHeroBadge, FestiveTicker } from '../components/festive/Festival';
+import { openEmail } from '../utils/email';
 
 const { width: W } = Dimensions.get('window');
 const isMobile = W < 768;
@@ -671,7 +672,7 @@ export function SplashScreen({ navigation, route }: any) {
 
               <View style={s.footerLinks}>
                 <Text style={s.footerLinkTitle}>Contact us</Text>
-                <TouchableOpacity style={s.footerContactRow} onPress={() => Linking.openURL('mailto:info@0waste.co.in')}>
+                <TouchableOpacity style={s.footerContactRow} onPress={() => openEmail({ to: 'info@0waste.co.in' })}>
                   <Mail size={14} color="#4ade80" />
                   <Text style={s.footerLink}>info@0waste.co.in</Text>
                 </TouchableOpacity>

@@ -299,8 +299,8 @@ function ItemImage({ image, Icon, color }: { image?: any; Icon: any; color: stri
 
 
 // The stepper's number doubles as a text field, so a large quantity can be typed
-// instead of tapping + many times. An empty field on leaving puts the last value back;
-// more than MAX_QTY becomes MAX_QTY at once.
+// instead of tapping + many times. Clearing the field and confirming removes the item
+// (KAR-1027), the same as 0; more than MAX_QTY becomes MAX_QTY at once.
 function QtyInput({ value, unit, label, onChange, style }: {
   value: number; unit: string; label: string; onChange: (v: number, final: boolean) => void; style: any;
 }) {
@@ -320,8 +320,7 @@ function QtyInput({ value, unit, label, onChange, style }: {
     const d = draftRef.current;
     if (d === null) return;
     const n = Number(d);
-    if (d.trim() !== '' && Number.isFinite(n)) onChange(n, true);
-    else onChange(value, true);
+    onChange(d.trim() !== '' && Number.isFinite(n) ? n : 0, true);
     setDraft(null);
   };
   return (
@@ -332,7 +331,6 @@ function QtyInput({ value, unit, label, onChange, style }: {
       onSubmitEditing={commit}
       keyboardType={isKg ? 'decimal-pad' : 'number-pad'}
       returnKeyType="done"
-      selectTextOnFocus
       maxLength={isKg ? 6 : 4}
       accessibilityLabel={`${label} quantity in ${isKg ? 'kg' : 'pieces'}`}
       style={style}

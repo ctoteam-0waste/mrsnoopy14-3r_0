@@ -506,7 +506,10 @@ export function DashboardScreen({ navigation, route }: any) {
             </TouchableOpacity>
             <View style={styles.greetBlock}>
               <Text style={styles.greetingText}>{getGreeting()},</Text>
-              <Text style={styles.nameText} numberOfLines={1} ellipsizeMode="tail">{userName.split(' ')[0]} 👋</Text>
+              <View style={styles.nameRow}>
+                <Text style={[styles.nameText, styles.nameShrink]} numberOfLines={1} ellipsizeMode="tail">{userName.split(' ')[0]}</Text>
+                <Text style={styles.nameText}> 👋</Text>
+              </View>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -924,6 +927,8 @@ const useStyles = makeStyles((c) => ({
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   greetingText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: '500' },
   nameText: { color: 'white', fontSize: 16, fontWeight: '700' },
+  nameRow: { flexDirection: 'row', alignItems: 'center' },
+  nameShrink: { flexShrink: 1 },
   bellButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   bellBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ef4444', borderWidth: 2, borderColor: '#052e16', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   bellBadgeText: { fontSize: 10, fontWeight: '800', color: 'white' },

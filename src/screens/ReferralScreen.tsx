@@ -12,6 +12,7 @@ import { festiveHeaderColors, festiveEdge, festiveStatusColor, hasFestiveHeader 
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 import { formatNumber } from '../utils/numberFormat';
+import { openEmail } from '../utils/email';
 export function ReferralScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -84,6 +85,7 @@ export function ReferralScreen({ navigation }: any) {
     setShareOpen(false);
     if (t.key === 'copy') { copyLink(); showAlert('Link copied', 'Your referral link is copied — paste it anywhere!'); return; }
     if (t.key === 'instagram') { copyLink(); showAlert('Link copied', 'Instagram has no direct share — paste the copied link in your story or DM'); return; }
+    if (t.key === 'email') { openEmail({ subject: emailSubject, body: emailBody }); return; }
     if (Platform.OS === 'web') { (window as any).open(t.url, '_blank'); }
     else Linking.openURL(t.url).catch(() => {});
   };

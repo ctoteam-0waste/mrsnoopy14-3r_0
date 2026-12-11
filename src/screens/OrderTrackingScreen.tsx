@@ -1,7 +1,7 @@
 ﻿import React, { useRef, useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
-  Animated, Dimensions, StatusBar, ActivityIndicator, Linking, Platform
+  Animated, Dimensions, StatusBar, ActivityIndicator, Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,6 +21,7 @@ import { useTheme, makeStyles } from '../theme';
 import { festivePlainHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 import { formatNumber } from '../utils/numberFormat';
+import { emailSupport } from '../utils/support';
 
 const { height } = Dimensions.get('window');
 
@@ -176,7 +177,7 @@ export function OrderTrackingScreen({ route, navigation }: any) {
       'Need help?',
       'Our support team is here for you — reach us and we’ll sort it out.',
       [
-        { text: 'Email us', onPress: () => Linking.openURL('mailto:info@0waste.co.in') },
+        { text: 'Email us', onPress: emailSupport },
         { text: 'Call us', onPress: () => callPhone('+917093198828', 'support') },
         { text: 'Close', style: 'cancel' },
       ]

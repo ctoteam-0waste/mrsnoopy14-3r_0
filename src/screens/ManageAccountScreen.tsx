@@ -138,6 +138,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
   const [surveyFailed, setSurveyFailed] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const [surveyText, setSurveyText] = useState('');
+  const scrollRef = useRef<ScrollView>(null);
 
   const [eligibility, setEligibility] = useState<DeletionEligibility | null>(null);
   const [eligLoading, setEligLoading] = useState(false);
@@ -215,9 +216,13 @@ export function ManageAccountScreen({ navigation, route }: any) {
     return sub;
   }, [navigation, step, kind]);
 
+  // Switching between deactivate and delete starts the new flow from its defaults
+  // (KAR-1030), including "Deactivate instead" from the delete flow.
   const switchKind = (next: AccountAction) => {
     if (next === kind) return;
     setKind(next);
+    setDurationKey('1m');
+    setAutoReactivate(true);
     setAnswer(null);
     setSurveyText('');
     setAcceptForfeit(false);
@@ -558,7 +563,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         );
       })}
       <View style={styles.actions}>
-        <PrimaryButton label="Continue" onPress={() => setStep(kind === 'deactivate' ? 'duration' : 'survey')} />
+        <PrimaryButton label="Continue" onPress={() => { setDurationKey('1m'); setAutoReactivate(true); resetSurvey(); setStep(kind === 'deactivate' ? 'duration' : 'survey'); }} />
       </View>
     </>
   );
@@ -656,6 +661,8 @@ export function ManageAccountScreen({ navigation, route }: any) {
               maxLength={SURVEY_TEXT_MAX}
               multiline
               textAlignVertical="top"
+              // Keep the box above the keyboard once it opens (KAR-1031).
+              onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
             />
             <View style={styles.counterRow}>
               <Text style={[styles.textHint, surveyTextShort && surveyText.length > 0 && styles.textHintError]}>
@@ -918,7 +925,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.body}>
           {gate !== 'ready' ? renderGate()
             : step === 'choose' ? renderChoose()
