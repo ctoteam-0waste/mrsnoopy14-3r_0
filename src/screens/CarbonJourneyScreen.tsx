@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator,
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, LineChart, TrendingDown, TrendingUp, Minus, History, Clock, Share2 } from 'lucide-react-native';
 import { WebFooter } from '../components/shared/WebFooter';
+import { StatusBarCover } from '../components/shared/StatusBarCover';
 import { useTheme, makeStyles } from '../theme';
 import { carbonService, CarbonResult } from '../services/carbon';
 import { formatKg, formatAssessed, chartDateLines } from '../utils/carbon';
@@ -227,6 +228,7 @@ export function CarbonJourneyScreen({ navigation }: any) {
         <View style={{ height: Platform.OS === 'web' ? 48 : 32 }} />
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
+      <StatusBarCover color="#052e16" />
 
       <ShareSheet
         result={shareFor}

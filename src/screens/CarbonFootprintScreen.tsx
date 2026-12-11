@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Platform, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Platform, Modal, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Leaf, History, ChevronLeft, ChevronRight, Target, Lightbulb, Calculator, LineChart, TrendingDown, TrendingUp, Award, BarChart3, CheckCircle2, CalendarClock, Share2, X, Mail } from 'lucide-react-native';
 import { WebFooter } from '../components/shared/WebFooter';
+import { StatusBarCover } from '../components/shared/StatusBarCover';
 import { useTheme, makeStyles, lightColors } from '../theme';
 import {
   carbonService, CarbonResult, CarbonComparison, CarbonSummary, CarbonGoalState, CARBON_CATEGORY_ORDER, CarbonCategoryKey,
@@ -38,6 +39,11 @@ const insightText = (key: CarbonCategoryKey, share: string) =>
 export function CarbonFootprintScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors, isDark } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  // The category table is laid out by its own width: on a phone the bar goes under
+  // the name and the kg column drops "CO₂e", so the row fits inside the card.
+  const [tableWidth, setTableWidth] = useState(0);
+  const compactTable = tableWidth ? tableWidth < 380 : windowWidth < 600;
   // Pastel category tiles read as glare on dark surfaces; use the raised surface there.
   const tint = (bg: string) => (isDark ? colors.surfaceAlt : bg);
   const [latest, setLatest] = useState<CarbonResult | null>(null);
@@ -272,7 +278,7 @@ export function CarbonFootprintScreen({ navigation }: any) {
         {/* Tip banner — for the biggest category of the latest result */}
         {!isLoading && tip && (
           <View style={styles.tipBanner}>
-            <Lightbulb size={20} color="#0ea5e9" />
+            <Lightbulb size={20} color="#0ea5e9" style={styles.tipIcon} />
             <View style={{ flex: 1 }}>
               <Text style={styles.tipTitle}>{tip.title}</Text>
               {tip.items.length > 1 ? (
@@ -381,17 +387,17 @@ export function CarbonFootprintScreen({ navigation }: any) {
             <View style={styles.list}>
               {/* One card like the design (KAR-651): donut with the total, a table of
                   categories (bar, share, kg CO₂e), and a key insight for the biggest source. */}
-              <View style={styles.breakdownCard}>
+              <View style={[styles.breakdownCard, compactTable && styles.breakdownCardCompact]}>
                 <View style={styles.breakdownTop}>
                   <View style={styles.donutWrap}>
                     <CarbonDonut breakdown={latest.breakdown ?? {}} total={total} size={200} />
                   </View>
-                  <View style={styles.table}>
-                    <View style={styles.tableHead}>
+                  <View style={styles.table} onLayout={(e) => setTableWidth(e.nativeEvent.layout.width)}>
+                    <View style={[styles.tableHead, compactTable && styles.tableHeadCompact]}>
                       <Text style={[styles.th, { flex: 1 }]}>Category</Text>
-                      <Text style={[styles.th, styles.colShare]}>Share</Text>
-                      <View style={[styles.colKg, styles.thKgRow]}>
-                        <Text style={styles.th}>Emissions</Text>
+                      <Text style={[styles.th, styles.colShare, compactTable && styles.colShareCompact]}>Share</Text>
+                      <View style={[styles.colKg, compactTable && styles.colKgCompact, styles.thKgRow]}>
+                        <Text style={styles.th} numberOfLines={1}>{compactTable ? 'kg CO₂e' : 'Emissions'}</Text>
                         {/* What CO₂e means: the same pop-up as the (?) icon (KAR-586) */}
                         <CarbonInfoButton size={15} color={colors.textMuted} style={styles.thInfo} />
                       </View>
@@ -402,16 +408,29 @@ export function CarbonFootprintScreen({ navigation }: any) {
                       // Bar length is the category's share of the whole footprint.
                       const width = total > 0 ? `${Math.max((r.kg / total) * 100, r.kg > 0 ? 2 : 0)}%` : '0%';
                       return (
-                        <View key={r.key} style={styles.tr} accessible accessibilityLabel={`${cat.label}, ${share.replace('<', 'under ').replace('%', ' percent')}, ${formatKg(r.kg)} kilograms CO2e a month`}>
+                        <View key={r.key} style={[styles.tr, compactTable && styles.trCompact]} accessible accessibilityLabel={`${cat.label}, ${share.replace('<', 'under ').replace('%', ' percent')}, ${formatKg(r.kg)} kilograms CO2e a month`}>
                           <View style={[styles.catIcon, { backgroundColor: cat.color }]}>
                             <cat.Icon size={16} color="white" />
                           </View>
-                          <Text style={styles.catLabel} numberOfLines={1}>{cat.label}</Text>
-                          <View style={styles.tBarTrack}>
-                            <View style={[styles.tBarFill, { width: width as any, backgroundColor: cat.color }]} />
-                          </View>
-                          <Text style={[styles.td, styles.colShare]}>{share}</Text>
-                          <Text style={[styles.tdKg, styles.colKg]}>{formatKg(r.kg)} kg CO₂e</Text>
+                          {compactTable ? (
+                            <View style={styles.catCompact}>
+                              <Text style={styles.catLabelCompact} numberOfLines={1}>{cat.label}</Text>
+                              <View style={[styles.tBarTrack, styles.tBarTrackCompact]}>
+                                <View style={[styles.tBarFill, { width: width as any, backgroundColor: cat.color }]} />
+                              </View>
+                            </View>
+                          ) : (
+                            <>
+                              <Text style={styles.catLabel} numberOfLines={1}>{cat.label}</Text>
+                              <View style={styles.tBarTrack}>
+                                <View style={[styles.tBarFill, { width: width as any, backgroundColor: cat.color }]} />
+                              </View>
+                            </>
+                          )}
+                          <Text style={[styles.td, styles.colShare, compactTable && styles.colShareCompact]}>{share}</Text>
+                          <Text style={[styles.tdKg, styles.colKg, compactTable && styles.colKgCompact]} numberOfLines={1}>
+                            {compactTable ? `${formatKg(r.kg)} kg` : `${formatKg(r.kg)} kg CO₂e`}
+                          </Text>
                         </View>
                       );
                     })}
@@ -421,7 +440,7 @@ export function CarbonFootprintScreen({ navigation }: any) {
                   <View style={styles.insight} accessible accessibilityLabel={`Key insight. ${insightText(top.key, shortShare(top.kg, total))}`}>
                     <View style={styles.insightIcon}><Leaf size={18} color="white" /></View>
                     <Text style={styles.insightTitle}>Key insight</Text>
-                    <View style={styles.insightDivider} />
+                    {!compactTable && <View style={styles.insightDivider} />}
                     <Text style={styles.insightText}>
                       <Text style={styles.insightStrong}>{CARBON_CATEGORIES[top.key].label}</Text>
                       {` ${top.key === 'flights' ? 'contribute' : 'contributes'} the most to your footprint (`}
@@ -454,6 +473,7 @@ export function CarbonFootprintScreen({ navigation }: any) {
         <View style={{ height: Platform.OS === 'web' ? 48 : 32 }} />
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
+      <StatusBarCover color="#052e16" />
 
       <ShareSheet result={latest} visible={shareOpen} onClose={() => setShareOpen(false)} reducedKg={typeof delta === 'number' && delta < 0 ? -delta : null} />
 
@@ -537,12 +557,16 @@ const useStyles = makeStyles((c) => ({
   resumeTitle: { color: c.text, fontSize: 13, fontWeight: '900', marginBottom: 2 },
   resumeText: { color: c.textMuted, fontSize: 12, fontWeight: '600' },
 
+  // Light: pale sky card. Dark: a tinted card that sits with the other dark surfaces.
   tipBanner: {
-    marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#f0f9ff', borderWidth: 1, borderColor: '#bae6fd', maxWidth: 800, width: '100%', alignSelf: 'center',
+    marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12,
+    backgroundColor: c === lightColors ? '#f0f9ff' : 'rgba(14,165,233,0.10)',
+    borderWidth: 1, borderColor: c === lightColors ? '#bae6fd' : 'rgba(56,189,248,0.35)',
+    maxWidth: 800, width: '100%', alignSelf: 'center',
   },
-  tipTitle: { color: '#0369a1', fontSize: 13, fontWeight: '900', marginBottom: 2 },
-  tipText: { color: '#0c4a6e', fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  tipIcon: { marginTop: 1 },
+  tipTitle: { color: c === lightColors ? '#0369a1' : '#7dd3fc', fontSize: 13, fontWeight: '900', marginBottom: 2 },
+  tipText: { color: c === lightColors ? '#0c4a6e' : c.text, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6 },
   tipNum: { width: 18, height: 18, borderRadius: 9, overflow: 'hidden', textAlign: 'center', lineHeight: 18, fontSize: 11, fontWeight: '900', color: 'white', backgroundColor: '#0369a1' },
   tipBtn: { backgroundColor: c === lightColors ? '#0369a1' : '#0ea5e9', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 100, minWidth: 76, alignItems: 'center' },
@@ -566,6 +590,7 @@ const useStyles = makeStyles((c) => ({
   emptyHint: { color: c.textMuted, fontSize: 12, marginTop: 4, textAlign: 'center' },
 
   list: { gap: 10 },
+  breakdownCardCompact: { padding: 12 },
   breakdownCard: { padding: 18, backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: c.border, gap: 16 },
   breakdownTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 20 },
   donutWrap: { flexBasis: 220, flexGrow: 0, alignItems: 'center' },
@@ -576,6 +601,13 @@ const useStyles = makeStyles((c) => ({
   thInfo: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'transparent' },
   colShare: { width: 52, textAlign: 'right' },
   colKg: { width: 118, textAlign: 'right' },
+  colShareCompact: { width: 44 },
+  colKgCompact: { width: 86 },
+  tableHeadCompact: { paddingHorizontal: 8 },
+  trCompact: { paddingHorizontal: 8, gap: 10 },
+  catCompact: { flex: 1, minWidth: 0, gap: 6 },
+  catLabelCompact: { fontSize: 14, fontWeight: '800', color: c.text },
+  tBarTrackCompact: { flex: 0, alignSelf: 'stretch', height: 6 },
   tr: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, paddingHorizontal: 10 },
   catIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   catLabel: { width: 100, fontSize: 14, fontWeight: '800', color: c.text },
