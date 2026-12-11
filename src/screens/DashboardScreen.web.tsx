@@ -449,11 +449,11 @@ export function DashboardScreen({ navigation, route }: any) {
               return (
                 <TouchableOpacity key={i} style={z.mobileOrderCard} onPress={() => nav('BookingDetails', { booking: order.raw })} activeOpacity={0.7}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, marginRight: 8 }}>
                       <View style={z.orderDot}><Package size={14} color="#15803d" /></View>
-                      <Text style={z.orderItemText}>{order.type}</Text>
+                      <Text style={[z.orderItemText, { flexShrink: 1 }]} numberOfLines={1}>{order.type}</Text>
                     </View>
-                    <View style={[z.statusPill, { backgroundColor: sc.bg }]}>
+                    <View style={[z.statusPill, { backgroundColor: sc.bg, flexShrink: 0 }]}>
                       <Text style={[z.statusPillText, { color: sc.text }]}>{order.status}</Text>
                     </View>
                   </View>

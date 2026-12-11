@@ -783,14 +783,14 @@ export function DashboardScreen({ navigation, route }: any) {
                 </View>
                 <View style={styles.orderContent}>
                   <View style={styles.orderRowJustify}>
-                    <Text style={styles.orderTitle}>{order.type}</Text>
+                    <Text style={styles.orderTitle} numberOfLines={1}>{order.type}</Text>
                     <View style={[styles.orderStatusBadge, { backgroundColor: sc.bg }]}>
                       <View style={[styles.orderStatusDot, { backgroundColor: sc.dot }]} />
                       <Text style={[styles.orderStatusText, { color: sc.text }]}>{order.status}</Text>
                     </View>
                   </View>
                   <View style={styles.orderRowJustify}>
-                    <Text style={styles.orderSub}>{order.id} • {order.date}</Text>
+                    <Text style={styles.orderSub} numberOfLines={1}>{order.id} • {order.date}</Text>
                     <View style={styles.orderCreditsBadge}>
                       <KarmaCoin size={14} />
                       <Text style={styles.orderCreditsText}>{formatBookingCoins(order.credits)}</Text>
@@ -962,14 +962,14 @@ const useStyles = makeStyles((c) => ({
   ordersList: { gap: 12 },
   orderCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: c.surface, borderRadius: 16, elevation: 2, borderWidth: 1, borderColor: c.border },
   orderIconBg: { width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  orderContent: { flex: 1 },
+  orderContent: { flex: 1, minWidth: 0 },
   orderRowJustify: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  orderTitle: { fontSize: 14, fontWeight: '700', color: c.text },
-  orderStatusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
+  orderTitle: { flex: 1, minWidth: 0, marginRight: 8, fontSize: 14, fontWeight: '700', color: c.text },
+  orderStatusBadge: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
   orderStatusDot: { width: 6, height: 6, borderRadius: 3 },
   orderStatusText: { fontSize: 11, fontWeight: '600' },
-  orderSub: { fontSize: 12, color: c.textFaint, fontWeight: '500' },
-  orderCreditsBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  orderSub: { flex: 1, minWidth: 0, marginRight: 8, fontSize: 12, color: c.textFaint, fontWeight: '500' },
+  orderCreditsBadge: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   orderCreditsText: { fontSize: 13, color: '#d97706', fontWeight: '700' },
   quizCard: { borderRadius: 24, overflow: 'hidden', elevation: 6, shadowColor: '#4c1d95', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 16 },
   quizGrad: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 24, minHeight: 186, position: 'relative', overflow: 'hidden' },
