@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { X, Trophy, Timer, Flame, CheckCircle2, XCircle, ArrowRight, WifiOff, Leaf } from 'lucide-react-native';
+import { X, Trophy, Timer, CheckCircle2, XCircle, ArrowRight, WifiOff, Leaf } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
@@ -502,7 +502,7 @@ export function QuizScreen({ navigation }: any) {
               {totalCoins > 0 ? 'Coins added to your KarmaCoins XP wallet!' : 'Keep practicing — try again tomorrow!'}
             </Text>
             <View style={styles.streakPill}>
-              <Flame size={16} color="#f97316" fill="#f97316" />
+              <Trophy size={16} color="#9333ea" />
               <Text style={styles.streakPillText}>{streak} day streak</Text>
             </View>
           </View>
@@ -536,7 +536,7 @@ export function QuizScreen({ navigation }: any) {
 
           {storedStreak > 0 && (
             <View style={styles.lobbyStreakPill}>
-              <Flame size={16} color="#f97316" fill="#f97316" />
+              <Trophy size={16} color="#e9d5ff" />
               <Text style={styles.lobbyStreakText}>{storedStreak} day streak</Text>
             </View>
           )}
@@ -792,10 +792,10 @@ const useStyles = makeStyles((c) => ({
   bonusBreakdown: { backgroundColor: '#fff7ed', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, marginBottom: 12 },
   bonusBreakdownText: { fontSize: 12, fontWeight: '800', color: '#ea580c' },
   resultsCardNote: { fontSize: 13, color: c.textMuted, fontWeight: '600', textAlign: 'center', marginBottom: 16 },
-  streakPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff7ed', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
-  streakPillText: { fontSize: 13, fontWeight: '800', color: '#ea580c' },
+  streakPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#faf5ff', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
+  streakPillText: { fontSize: 13, fontWeight: '800', color: '#9333ea' },
   lobbyStreakPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, alignSelf: 'center', marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  lobbyStreakText: { fontSize: 14, fontWeight: '800', color: 'white' },
+  lobbyStreakText: { fontSize: 14, fontWeight: '800', color: '#e9d5ff' },
 
   homeBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fcd34d', paddingVertical: 18, paddingHorizontal: 40, borderRadius: 18, elevation: 4, shadowColor: '#f59e0b', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
   homeBtnText: { fontSize: 16, fontWeight: '900', color: '#78350f' },

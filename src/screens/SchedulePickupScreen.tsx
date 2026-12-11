@@ -24,6 +24,7 @@ import { rememberBooking, cachedBooking } from '../utils/bookingCache';
 import { festival, festiveHeaderColors, festiveEdge, festiveMultiplier, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveOfferChip, FestiveFigure, FestiveStrip, FestiveTree } from '../components/festive/Festival';
 import { remoteImage } from '../utils/remoteImage';
+import { formatNumber } from '../utils/numberFormat';
 
 const CARD_MARGIN = 8;
 // Longest special instruction a booking can carry.
@@ -628,7 +629,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       } else if (code === 'EDIT_WINDOW_CLOSED') {
         showAlert('Too close to pickup time', 'Changes close 1 hour before your pickup slot starts.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
       } else if (code === 'BELOW_MIN_ORDER') {
-        showAlert('Add a few more items', data?.message || `The minimum order is ${MIN_ORDER_VALUE.toLocaleString('en-IN')} KarmaCoins XP worth of items.`);
+        showAlert('Add a few more items', data?.message || `The minimum order is ${formatNumber(MIN_ORDER_VALUE)} KarmaCoins XP worth of items.`);
       } else if (status === 403) {
         showAlert('Could not save changes', 'This pickup can\'t be changed from your account.');
       } else if (!error?.response) {
@@ -871,7 +872,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
 
                   <View style={styles.coinPill}>
                     <KarmaCoin size={12} />
-                    <Text style={styles.coinValue}>+{rateFor(item, activeCond).toLocaleString('en-IN')}</Text>
+                    <Text style={styles.coinValue}>+{formatNumber(rateFor(item, activeCond))}</Text>
                   </View>
 
                   {qty === 0 ? (
@@ -916,13 +917,13 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <View style={styles.cartInfo}>
             <Text style={styles.cartItemText}>{cartCalculations.itemsLabel} added</Text>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
-              <Text style={styles.cartRewardText}>Est. Reward: +{(cartCalculations.totalCoins * festiveMultiplier()).toLocaleString('en-IN')}</Text>
+              <Text style={styles.cartRewardText}>Est. Reward: +{formatNumber(cartCalculations.totalCoins * festiveMultiplier())}</Text>
               <KarmaCoin size={12} />
               <FestiveOfferChip style={{ marginLeft: 2 }} />
             </View>
             {cartCalculations.totalCoins < MIN_ORDER_VALUE && (
               <Text style={styles.minOrderHint}>
-                Add {(MIN_ORDER_VALUE - cartCalculations.totalCoins).toLocaleString('en-IN')} more KarmaCoins XP worth of items to schedule pickup
+                Add {formatNumber(MIN_ORDER_VALUE - cartCalculations.totalCoins)} more KarmaCoins XP worth of items to schedule pickup
               </Text>
             )}
           </View>
@@ -1033,6 +1034,9 @@ export function SchedulePickupScreen({ navigation, route }: any) {
               <Text style={styles.addrText} numberOfLines={2}>
                 {[addr.houseNo, addr.apartment, addr.fullAddress].filter(Boolean).join(', ')}
               </Text>
+              {!!addr.landmark && (
+                <Text style={styles.addrReceiver} numberOfLines={1}>Landmark: {addr.landmark}</Text>
+              )}
               {!!addr.receiverName && (
                 <Text style={styles.addrReceiver}>{addr.receiverName} · {addr.receiverPhone}</Text>
               )}
@@ -1075,7 +1079,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <Text style={styles.estimateLabel}>Estimated earnings</Text>
           <View style={styles.estimateValueRow}>
             <KarmaCoin size={24} />
-            <Text style={styles.estimateValue}>+{(cartCalculations.totalCoins * festiveMultiplier()).toLocaleString('en-IN')}</Text>
+            <Text style={styles.estimateValue}>+{formatNumber(cartCalculations.totalCoins * festiveMultiplier())}</Text>
             <FestiveOfferChip style={{ marginLeft: 6, alignSelf: 'center' }} />
           </View>
           <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{festiveMultiplier() > 1 ? `, including the ${festival()?.name} ${festiveMultiplier()}X bonus` : ''}. Final value credited after verification.</Text>

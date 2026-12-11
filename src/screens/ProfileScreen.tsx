@@ -1541,6 +1541,9 @@ export function ProfileScreen({ navigation }: any) {
                       <Text style={styles.addrMgrText} numberOfLines={2}>
                         {[addr.houseNo, addr.apartment, addr.fullAddress].filter(Boolean).join(', ')}
                       </Text>
+                      {!!addr.landmark && (
+                        <Text style={styles.addrMgrReceiver} numberOfLines={1}>Landmark: {addr.landmark}</Text>
+                      )}
                       {!!addr.receiverName && (
                         <Text style={styles.addrMgrReceiver}>{addr.receiverName} · {addr.receiverPhone}</Text>
                       )}

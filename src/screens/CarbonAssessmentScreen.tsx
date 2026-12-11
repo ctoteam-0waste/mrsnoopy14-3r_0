@@ -586,7 +586,7 @@ export function CarbonAssessmentScreen({ navigation }: any) {
         <TopicStepper answered={phase === 'result' ? CARBON_CATEGORY_ORDER : ticked} current={inProgress && !lastTopicAnswered ? category : null} />
       </LinearGradient>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.thread}

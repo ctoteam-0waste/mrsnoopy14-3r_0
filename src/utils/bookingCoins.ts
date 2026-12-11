@@ -1,4 +1,5 @@
 import { festivalMultiplierAt } from '../theme/festival';
+import { formatNumber } from './numberFormat';
 
 // Black Friday 2026 (27 Nov to 1 Dec IST) ran before festival themes came from the theme
 // file, so its 2X window is kept here for bookings made then.
@@ -28,4 +29,4 @@ export function bookingBoost(booking: any): number {
 }
 
 export const formatBookingCoins = (coins: number | null) =>
-  coins == null ? '—' : `+${coins.toLocaleString('en-IN')}`;
+  coins == null ? '—' : `+${formatNumber(coins)}`;

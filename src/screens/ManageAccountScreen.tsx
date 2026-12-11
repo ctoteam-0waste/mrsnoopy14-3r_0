@@ -223,6 +223,12 @@ export function ManageAccountScreen({ navigation, route }: any) {
     setAcceptForfeit(false);
   };
 
+  // A changed deactivation choice starts the reason step fresh (KAR-919).
+  const resetSurvey = () => {
+    setAnswer(null);
+    setSurveyText('');
+  };
+
   // ── Survey ────────────────────────────────────────────────────────────────
   const loadSurvey = useCallback(async (path: AccountAction) => {
     setSurveyLoading(true);
@@ -564,7 +570,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
         {DURATIONS.map((d) => {
           const selected = durationKey === d.key;
           return (
-            <TouchableOpacity key={d.key} style={[styles.chip, selected && styles.chipActive]} onPress={() => setDurationKey(d.key)} activeOpacity={0.8}>
+            <TouchableOpacity key={d.key} style={[styles.chip, selected && styles.chipActive]} onPress={() => { if (d.key !== durationKey) { setDurationKey(d.key); resetSurvey(); } }} activeOpacity={0.8}>
               <Text style={[styles.chipText, selected && styles.chipTextActive]}>{d.label}</Text>
             </TouchableOpacity>
           );
@@ -590,7 +596,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
           <TouchableOpacity
             key={o.label}
             style={[styles.optionRow, i > 0 && styles.optionRowBorder]}
-            onPress={() => setAutoReactivate(o.value)}
+            onPress={() => { if (o.value !== autoReactivate) { setAutoReactivate(o.value); resetSurvey(); } }}
             activeOpacity={0.8}
           >
             <Radio selected={autoReactivate === o.value} />
@@ -894,7 +900,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
   );
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
       <StatusBarFiller color={festiveStatusColor('#064e3b')} />
       <LinearGradient colors={festiveHeaderColors(['#064e3b', '#15803d'])} style={[styles.header, festiveEdge()]}>

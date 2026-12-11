@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator, Platform, useWindowDimensions, StatusBar } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, useWindowDimensions, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Clock, RefreshCw, TrendingUp } from 'lucide-react-native';
@@ -12,6 +12,7 @@ import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
+import { RemoteImage } from '../components/shared/RemoteImage';
 
 // karmaverse.earth/blog — the same posts as 0waste.co.in/blog, read live from its feed.
 export function BlogScreen({ navigation }: any) {
@@ -103,11 +104,7 @@ export function BlogScreen({ navigation }: any) {
 
               {featured && (
                 <TouchableOpacity style={styles.featuredCard} activeOpacity={0.9} onPress={() => open(featured)}>
-                  {featured.image ? (
-                    <Image source={{ uri: featured.image }} style={[styles.featuredImg, { height: width >= 640 ? 360 : 240 }]} resizeMode="cover" />
-                  ) : (
-                    <View style={[styles.featuredImg, { height: 240, backgroundColor: colors.primaryDeep }]} />
-                  )}
+                  <RemoteImage uri={featured.image} style={[styles.featuredImg, { height: featured.image && width >= 640 ? 360 : 240 }]} fallbackColor={colors.primaryDeep} />
                   <LinearGradient colors={['transparent', 'rgba(2,6,23,0.6)', 'rgba(2,6,23,0.94)']} style={styles.featuredOverlay} />
                   <View style={styles.featuredContent}>
                     <View style={[styles.categoryChip, { backgroundColor: categoryColor(featured.category) }]}>
@@ -131,11 +128,7 @@ export function BlogScreen({ navigation }: any) {
                     activeOpacity={0.88}
                     onPress={() => open(p)}
                   >
-                    {p.image ? (
-                      <Image source={{ uri: p.image }} style={styles.cardImg} resizeMode="cover" />
-                    ) : (
-                      <View style={[styles.cardImg, { backgroundColor: colors.primarySoft }]} />
-                    )}
+                    <RemoteImage uri={p.image} style={styles.cardImg} fallbackColor={colors.primarySoft} />
                     <View style={styles.cardBody}>
                       <Text style={[styles.categoryLabel, { color: categoryColor(p.category) }]}>{p.category.toUpperCase()}</Text>
                       <Text style={styles.cardTitle} numberOfLines={3}>{p.title}</Text>

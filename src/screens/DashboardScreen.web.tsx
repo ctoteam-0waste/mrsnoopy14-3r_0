@@ -139,7 +139,7 @@ export function DashboardScreen({ navigation, route }: any) {
           (navigation.getParent() ?? navigation).reset({ index: 0, routes: [{ name: 'Login', params: { verifyPhone: true } }] });
           return;
         }
-      if (prof.name) { const first = prof.name.trim().split(/\s+/)[0]; setUserName(first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()); }
+      if (prof.name) setUserName(prof.name.trim().split(/\s+/)[0]);
       setBalance(prof.karmaCoins || prof.coins || 0);
       if (Array.isArray(orders)) {
         setPickupDays(orders.filter((o: any) => o.status !== 'CANCELLED' && o.createdAt).map((o: any) => getLocalDateStr(new Date(o.createdAt))));
@@ -221,7 +221,7 @@ export function DashboardScreen({ navigation, route }: any) {
             {/* Left: Greeting + Balance */}
             <View style={z.heroLeft}>
               <Text style={z.heroGreet}>{diwali ? <DiwaliShimmerText text="Happy Diwali" /> : getGreeting()},</Text>
-              <Text style={[z.heroName, isMobile && { fontSize: 20 }]}>{userName || '...'}</Text>
+              <Text style={[z.heroName, isMobile && { fontSize: 20 }]} numberOfLines={1}>{userName || '...'}</Text>
               <View style={[z.heroBalance, diwali && { gap: 28 }]}>
                 <View style={z.heroCoinGlow}>
                   {diwali && <DiwaliCoinRangoli size={isMobile ? 84 : 100} />}
@@ -354,7 +354,7 @@ export function DashboardScreen({ navigation, route }: any) {
                   <Gamepad2 size={28} color="#c084fc" />
                 </View>
                 <View style={z.streakChip}>
-                  <Flame size={12} color="#f97316" />
+                  <Trophy size={12} color="#e9d5ff" />
                   <Text style={z.streakChipText}>{quizStreak} streak</Text>
                 </View>
               </View>
@@ -586,7 +586,7 @@ const useStyles = makeStyles((c) => ({
   actionCardCTA: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actionCardCTAText: { color: '#4ade80', fontWeight: '800', fontSize: 14 },
   streakChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  streakChipText: { color: '#fbbf24', fontSize: 12, fontWeight: '700' },
+  streakChipText: { color: '#e9d5ff', fontSize: 12, fontWeight: '700' },
 
   // Section headers
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 },

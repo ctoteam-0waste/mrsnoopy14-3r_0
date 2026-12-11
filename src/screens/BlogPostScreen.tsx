@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator, Platform, Share, Linking, StatusBar } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, Share, Linking, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, Check, ChevronLeft, Clock, ExternalLink, Facebook, Link2, Linkedin, MessageCircle, Share2, Twitter } from 'lucide-react-native';
 import {
@@ -15,6 +15,7 @@ import { useTheme, makeStyles, ThemeColors } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
+import { RemoteImage } from '../components/shared/RemoteImage';
 
 // karmaverse.earth/blog/<slug> — the full article, read live from 0waste.co.in.
 // The canonical URL points at 0waste.co.in so search engines credit the original.
@@ -213,7 +214,7 @@ export function BlogPostScreen({ route, navigation }: any) {
                   {formatBlogDate(head.date)} • {head.readTime} read{head.author ? ` • ${head.author}` : ''}
                 </Text>
               </View>
-              {!!head.image && <Image source={{ uri: head.image }} style={styles.hero} resizeMode="cover" accessibilityIgnoresInvertColors />}
+              {!!head.image && <RemoteImage uri={head.image} style={styles.hero} fallbackColor={colors.primarySoft} />}
               {!!head.imageCredit && <Text style={styles.credit}>{head.imageCredit}</Text>}
             </>
           )}
@@ -266,7 +267,7 @@ export function BlogPostScreen({ route, navigation }: any) {
               <Text style={styles.moreTitle}>Keep reading</Text>
               {more.map((p) => (
                 <TouchableOpacity key={p.slug} style={styles.moreRow} activeOpacity={0.85} onPress={() => openPost(p.slug)}>
-                  {p.image ? <Image source={{ uri: p.image }} style={styles.moreThumb} resizeMode="cover" /> : <View style={[styles.moreThumb, { backgroundColor: colors.primarySoft }]} />}
+                  <RemoteImage uri={p.image} style={styles.moreThumb} fallbackColor={colors.primarySoft} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.moreCat, { color: categoryColor(p.category) }]}>{p.category.toUpperCase()}</Text>
                     <Text style={styles.moreItemTitle} numberOfLines={2}>{p.title}</Text>

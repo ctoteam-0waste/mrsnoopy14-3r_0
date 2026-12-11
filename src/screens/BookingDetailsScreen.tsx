@@ -17,6 +17,7 @@ import { agentPhone, callPhone } from '../utils/phoneCall';
 import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 import { festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor, BoostChip } from '../components/festive/Festival';
+import { formatNumber } from '../utils/numberFormat';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -167,7 +168,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
             <View style={styles.gridItem}>
               <Text style={styles.gridLabel}>Est. coins</Text>
               <View style={styles.coinsRow}>
-                <Text style={styles.gridValue}>{booking.estCoins == null ? '—' : booking.estCoins.toLocaleString('en-IN')} </Text>
+                <Text style={styles.gridValue}>{booking.estCoins == null ? '—' : formatNumber(booking.estCoins)} </Text>
                 <KarmaCoin size={14} />
                 <BoostChip multiplier={booking.boosted} style={{ marginLeft: 6 }} />
               </View>

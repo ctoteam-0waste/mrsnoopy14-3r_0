@@ -371,7 +371,7 @@ export function AddressSearch({ visible, onSelect, onCancel, onDismiss, userCoor
     return (
       <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={handleCancel} onDismiss={onDismiss}>
         <StatusBar backgroundColor={colors.bg} barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.screen}>
           <View style={styles.topBar}>
             <TouchableOpacity onPress={editing ? handleCancel : () => setStep('map')} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <ArrowLeft size={22} color={colors.text} />

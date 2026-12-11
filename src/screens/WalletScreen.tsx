@@ -219,7 +219,7 @@ export function WalletScreen({ navigation, route }: any) {
               <View style={styles.walletDivider} />
               <View style={styles.walletCol}>
                 <View style={styles.walletLabelRow}>
-                  <Gift size={13} color="#fcd34d" />
+                  <Gift size={13} color="#facc15" />
                   <Text style={styles.walletLabel}>Reward coins</Text>
                   <TouchableOpacity onPress={() => setCoinInfo('reward')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="About reward coins">
                     <Info size={13} color="rgba(255,255,255,0.7)" />
@@ -344,7 +344,7 @@ export function WalletScreen({ navigation, route }: any) {
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.ledgerOption} onPress={() => goRedeem('reward')} activeOpacity={0.85} disabled={rewardCoins < 10}>
-              <View style={[styles.ledgerIcon, { backgroundColor: colors.surfaceAlt }]}><Gift size={22} color="#d97706" /></View>
+              <View style={[styles.ledgerIcon, { backgroundColor: colors.surfaceAlt }]}><Gift size={22} color="#facc15" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ledgerName}>Reward coins</Text>
                 <Text style={styles.ledgerMeta}>{formatNumber(rewardCoins)} · {tierMeta.name} {rewardRate}:1 · {formatRupees(rupeesFor(rewardCoins, rewardRate))}</Text>
@@ -373,7 +373,7 @@ export function WalletScreen({ navigation, route }: any) {
                 return (
                   <View key={l} style={[styles.coinInfoCard, focused && styles.coinInfoCardActive]}>
                     <View style={styles.coinInfoHead}>
-                      {isPickup ? <Recycle size={16} color="#16a34a" /> : <Gift size={16} color="#d97706" />}
+                      {isPickup ? <Recycle size={16} color="#16a34a" /> : <Gift size={16} color="#facc15" />}
                       <Text style={styles.coinInfoTitle}>{isPickup ? 'Pickup coins' : 'Reward coins'}</Text>
                     </View>
                     {isPickup ? (

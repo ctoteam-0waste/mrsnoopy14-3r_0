@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, StatusBar, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Clock } from 'lucide-react-native';
 import { ARTICLES, articleThumb } from '../data/articles';
 import { BlogPost, categoryColor, fetchBlogPosts, formatBlogDate } from '../services/blog';
-import { remoteImage } from '../utils/remoteImage';
+import { RemoteImage } from '../components/shared/RemoteImage';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
@@ -35,7 +35,7 @@ export function KnowledgeHubScreen({ navigation }: any) {
     // so a built-in article can be moved to the admin and edited there.
     const slugs = new Set(posts.map((p) => p.slug));
     const blog: HubItem[] = posts.map((p) => {
-      const img = p.image && (Platform.OS === 'web' || !/\.svg($|\?)/i.test(p.image)) ? p.image : null;
+      const img = p.image || null;
       return {
         key: `b:${p.slug}`, title: p.title, category: p.category.toUpperCase(), color: categoryColor(p.category),
         readTime: /read/i.test(p.readTime) ? p.readTime : `${p.readTime} read`, date: formatBlogDate(p.date),
@@ -69,11 +69,7 @@ export function KnowledgeHubScreen({ navigation }: any) {
           activeOpacity={0.9}
           onPress={() => go(featured)}
         >
-          {featured.image ? (
-            <Image source={remoteImage(featured.image)} style={styles.featuredImg} resizeMode="cover" />
-          ) : (
-            <View style={[styles.featuredImg, { backgroundColor: featured.color }]} />
-          )}
+          <RemoteImage uri={featured.image} style={styles.featuredImg} fallbackColor={featured.color} />
           <LinearGradient
             colors={['transparent', 'rgba(2,6,23,0.55)', 'rgba(2,6,23,0.92)']}
             style={styles.featuredOverlay}
@@ -101,11 +97,7 @@ export function KnowledgeHubScreen({ navigation }: any) {
               activeOpacity={0.85}
               onPress={() => go(article)}
             >
-              {article.thumb ? (
-                <Image source={remoteImage(article.thumb)} style={styles.articleThumbnail} resizeMode="cover" />
-              ) : (
-                <View style={[styles.articleThumbnail, { backgroundColor: article.color }]} />
-              )}
+              <RemoteImage uri={article.thumb} style={styles.articleThumbnail} fallbackColor={article.color} />
               <View style={styles.articleInfo}>
                 <Text style={[styles.categoryLabel, { color: article.color }]}>{article.category}</Text>
                 <Text style={styles.articleTitle} numberOfLines={2}>{article.title}</Text>

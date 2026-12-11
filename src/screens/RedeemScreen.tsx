@@ -146,7 +146,7 @@ export function RedeemScreen({ navigation, route }: any) {
       const data = error?.response?.data;
       const minimum = Number(data?.data?.minimum ?? data?.minimum);
       if (data?.code === 'BELOW_MINIMUM_REDEEM' && minimum > 0) {
-        showAlert('Amount too low', `The minimum withdrawal is ${minimum.toLocaleString('en-IN')} coins.`);
+        showAlert('Amount too low', `The minimum withdrawal is ${formatNumber(minimum)} coins.`);
         return;
       }
       if (!error?.response) {
@@ -192,7 +192,7 @@ export function RedeemScreen({ navigation, route }: any) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
       <StatusBarFiller color={festiveStatusColor('#064e3b')} />
 

@@ -98,7 +98,7 @@ export function PhoneVerificationModal({
   return (
     <Modal transparent visible={visible} animationType="fade" statusBarTranslucent onRequestClose={close}>
       <View style={styles.overlay}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.center}>
           <View style={styles.card}>
             <TouchableOpacity style={styles.closeBtn} onPress={close} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={20} color={colors.textFaint} />

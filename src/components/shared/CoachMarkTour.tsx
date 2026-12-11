@@ -26,6 +26,7 @@ const PAD = 8;
 const RADIUS = 16;
 const CARD_GAP = 14;
 const CARD_MARGIN = 16;
+const ARROW = 14;
 
 // Full-screen dim with a rounded-rect hole cut out around the target (even-odd fill).
 function holePath(screenW: number, screenH: number, r: Rect) {
@@ -129,12 +130,21 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
 
   // Prefer placing the card below the spotlight; flip above when it wouldn't fit.
   let cardTop = 0;
+  let cardBelow = true;
   if (rect) {
     const below = rect.y + rect.height + PAD + CARD_GAP;
     const above = rect.y - PAD - CARD_GAP - cardH;
-    cardTop = below + cardH <= screenH - CARD_MARGIN || above < CARD_MARGIN ? below : above;
+    cardBelow = below + cardH <= screenH - CARD_MARGIN || above < CARD_MARGIN;
+    cardTop = cardBelow ? below : above;
     cardTop = Math.min(Math.max(cardTop, CARD_MARGIN), screenH - cardH - CARD_MARGIN);
   }
+  // The arrow on the card's edge points at the middle of the highlighted target,
+  // only when the card actually sits next to it (not pushed over it by the clamp).
+  const cardW = screenW - CARD_MARGIN * 2;
+  const arrowLeft = rect ? Math.min(Math.max(rect.x + rect.width / 2 - CARD_MARGIN - ARROW / 2, RADIUS), cardW - RADIUS - ARROW) : 0;
+  const showArrow = !!rect && !!cardH && (cardBelow
+    ? cardTop >= rect.y + rect.height + PAD
+    : cardTop + cardH <= rect.y - PAD);
 
   return (
     // First-time users go through every step: no Skip, the Android back button is
@@ -155,6 +165,9 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
             style={[styles.card, { top: cardTop, opacity: fade }]}
             onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
           >
+            {showArrow && (
+              <View pointerEvents="none" style={[styles.arrow, { left: arrowLeft }, cardBelow ? { top: -ARROW / 2 } : { bottom: -ARROW / 2 }]} />
+            )}
             <Text style={styles.title}>{step.title}</Text>
             <Text style={styles.body}>{step.body}</Text>
             <View style={styles.footer}>
@@ -192,6 +205,7 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
+  arrow: { position: 'absolute', width: ARROW, height: ARROW, backgroundColor: c.surface, transform: [{ rotate: '45deg' }] },
   title: { fontSize: 17, fontWeight: '800', color: c.text, marginBottom: 6 },
   body: { fontSize: 14, lineHeight: 20, color: c.textMuted },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 12 },

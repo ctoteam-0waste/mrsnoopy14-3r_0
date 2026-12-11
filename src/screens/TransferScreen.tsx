@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator, Modal } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Phone, Coins, CheckCircle2, Info, Recycle, Gift, ArrowDown } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,6 +41,7 @@ function mapTransferError(error: any, coinLabel: string): FieldErrors | 'unautho
 export function TransferScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [pickupCoins, setPickupCoins] = useState<number>(0);
   const [rewardCoins, setRewardCoins] = useState<number>(0);
 
@@ -183,7 +184,7 @@ export function TransferScreen({ navigation }: any) {
 
   // ---------- Form ----------
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
       <StatusBarFiller color={festiveStatusColor('#064e3b')} />
 
@@ -255,7 +256,7 @@ export function TransferScreen({ navigation }: any) {
               <TextInput
                 style={styles.input}
                 // Shown with Indian separators (1,00,000); kept as plain digits underneath.
-                value={amountInput ? formatNumber(Number(amountInput)) : ''}
+                value={amountInput ? Number(amountInput).toLocaleString('en-IN') : ''}
                 onChangeText={(t) => setAmountInput(t.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 9))}
                 keyboardType="number-pad"
                 placeholder="e.g. 500"
@@ -345,8 +346,7 @@ export function TransferScreen({ navigation }: any) {
       {/* Confirm sheet */}
       <Modal visible={confirmVisible} transparent animationType="fade" onRequestClose={() => setConfirmVisible(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => !submitting && setConfirmVisible(false)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
-            <View style={styles.sheetHandle} />
+          <TouchableOpacity style={[styles.sheet, Platform.OS !== 'web' && { paddingBottom: Math.max(34, insets.bottom + 24) }]} activeOpacity={1}>
             <Text style={styles.sheetTitle}>Confirm transfer</Text>
 
             {quote && (
@@ -458,7 +458,6 @@ const useStyles = makeStyles((c) => ({
   // Confirm sheet
   modalOverlay: { flex: 1, backgroundColor: c.overlay, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', padding: Platform.OS === 'web' ? 20 : 0 },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: Platform.OS === 'web' ? 24 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 24 : 0, padding: 22, paddingBottom: Platform.OS === 'web' ? 22 : 34, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: c.border, alignSelf: 'center', marginBottom: 16 },
   sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text, marginBottom: 10 },
   confirmBlock: { marginTop: 6 },
   confirmRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },

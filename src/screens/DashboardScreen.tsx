@@ -326,12 +326,7 @@ export function DashboardScreen({ navigation, route }: any) {
           (navigation.getParent() ?? navigation).reset({ index: 0, routes: [{ name: 'Login', params: { verifyPhone: true } }] });
           return;
         }
-        if (profileData.name) setUserName(
-          profileData.name
-            .split(' ')
-            .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-            .join(' ')
-        );
+        if (profileData.name) setUserName(String(profileData.name).trim());
         setUserGender(profileData.demographics?.gender || profileData.gender || null);
         setAvatarId(await resolveAvatar(profileData, profileService.updateAvatar));
         setBalance(profileData.karmaCoins || profileData.coins || 0);
@@ -509,9 +504,9 @@ export function DashboardScreen({ navigation, route }: any) {
                 <UserAvatar gender={userGender} size={40} ring />
               )}
             </TouchableOpacity>
-            <View>
+            <View style={styles.greetBlock}>
               <Text style={styles.greetingText}>{getGreeting()},</Text>
-              <Text style={styles.nameText}>{userName.split(' ')[0]} 👋</Text>
+              <Text style={styles.nameText} numberOfLines={1} ellipsizeMode="tail">{userName.split(' ')[0]} 👋</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -559,7 +554,7 @@ export function DashboardScreen({ navigation, route }: any) {
           {[
             { Icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total KarmaCoins XP', onPress: () => navigation.navigate('Wallet') },
             { Icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
-            { Icon: Trophy, color: '#fde68a', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
+            { Icon: Trophy, color: '#c084fc', val: `${quizStreak}`, label: 'Eco Quiz Streak', onPress: () => setShowQuizCal(true) },
             { Icon: Package, color: '#22d3ee', val: `${totalPickups}`, label: 'Eco Actions', onPress: () => navigation.navigate('Orders', { tab: 'History', at: Date.now() }) },
           ].map((st, i) => (
             <TouchableOpacity key={i} style={styles.statTile} activeOpacity={0.7} onPress={st.onPress}>
@@ -684,7 +679,7 @@ export function DashboardScreen({ navigation, route }: any) {
               </View>
               <View style={styles.quizTopRight}>
                 <View style={styles.quizStreakChip}>
-                  <Flame size={14} color="#fb923c" />
+                  <Trophy size={14} color="#e9d5ff" />
                   <Text style={styles.quizStreakChipText}>{quizStreak} streak</Text>
                 </View>
                 <ArrowRight size={22} color="#ffffff" />
@@ -835,7 +830,7 @@ export function DashboardScreen({ navigation, route }: any) {
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setSelectedFeature(null)} />
           {selectedFeature && (
-            <View style={styles.modalContent}>
+            <View style={[styles.modalContent, { paddingBottom: Math.max(40, insets.bottom + 28) }]}>
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
                   {selectedFeature.id === 'earn'
@@ -924,7 +919,8 @@ const useStyles = makeStyles((c) => ({
   offlineText: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '700', color: 'white' },
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  userInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  userInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, marginRight: 12 },
+  greetBlock: { flex: 1, minWidth: 0 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   greetingText: { color: 'rgba(255,255,255,0.6)', fontSize: 12, fontWeight: '500' },
   nameText: { color: 'white', fontSize: 16, fontWeight: '700' },
@@ -982,7 +978,7 @@ const useStyles = makeStyles((c) => ({
   quizTopRight: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   quizIconBg: { width: 52, height: 52, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   quizStreakChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 6 },
-  quizStreakChipText: { color: '#fcd34d', fontSize: 13, fontWeight: '800' },
+  quizStreakChipText: { color: '#e9d5ff', fontSize: 13, fontWeight: '800' },
   quizTitle: { color: 'white', fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginBottom: 6 },
   quizSub: { color: 'rgba(255,255,255,0.75)', fontSize: 14, fontWeight: '500', lineHeight: 20, marginBottom: 18 },
   quizCta: { flexDirection: 'row', alignItems: 'center', gap: 8 },

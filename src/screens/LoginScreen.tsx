@@ -1318,7 +1318,7 @@ export function LoginScreen({ navigation, route }: any) {
             <InputField
               placeholder="Mobile number or email"
               value={forgotPhone}
-              onChange={(v: string) => setForgotPhone(v.replace(/\s/g, ''))}
+              onChange={(v: string) => { const cleaned = v.replace(/\s/g, '').replace(EMOJI_REGEX_GLOBAL, ''); setForgotPhone(/^\d+$/.test(cleaned) ? cleaned.slice(0, 10) : cleaned); }}
               keyboardType="email-address"
               maxLength={254}
               icon={<User size={18} color={colors.textFaint} />}
@@ -1948,7 +1948,7 @@ const useStyles = makeStyles((c) => ({
   journeyArrow: { fontSize: 11, fontWeight: '700', color: c.borderStrong },
   offlineBanner: { backgroundColor: c.dangerSoft, borderWidth: 1, borderColor: c.danger, borderRadius: 12, padding: 12, marginBottom: 8 },
   offlineBannerText: { color: c.danger, fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  fieldError: { color: c.danger, fontSize: 12, fontWeight: '600', marginTop: -16, paddingLeft: 4 },
+  fieldError: { color: c.danger, fontSize: 12, fontWeight: '600', marginTop: -6, paddingLeft: 4 },
   referralApplied: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.primarySoft },
   referralAppliedText: { flex: 1, fontSize: 13, fontWeight: '600', color: c.success, lineHeight: 18 },
   referralHint: { fontSize: 12, fontWeight: '600', marginTop: -16, paddingLeft: 4, color: c.textMuted },
