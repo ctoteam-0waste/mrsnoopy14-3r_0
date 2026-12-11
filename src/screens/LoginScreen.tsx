@@ -910,13 +910,25 @@ export function LoginScreen({ navigation, route }: any) {
 
     setIsLoading(true);
     try {
-      const res = await authService.sendOtp(phone.trim(), 'registration');
+      // KAR-890/891/772: the email is sent too, so an email or mobile number that is
+      // already registered is caught here, before any SMS or email code is sent.
+      const res = await authService.sendOtp(phone.trim(), 'registration', email.trim());
       setResendTimer(res?.data?.retryAfter || res?.retryAfter || 60);
       setSignupOtp(['', '', '', '', '', '']);
       setStep('verify_signup_otp');
     } catch (error: any) {
       const isNetworkError = !error?.response;
       const d = error?.response?.data;
+      if (d?.code === 'ALREADY_REGISTERED') {
+        // Shown under the field (both fields when both are taken); the user stays on the form.
+        const taken: string[] = Array.isArray(d?.data?.taken) ? d.data.taken : [];
+        setSignupErrors({
+          ...(taken.includes('email') ? { email: 'This email address is already registered. Please use a different email or log in.' } : {}),
+          ...(taken.includes('phone') ? { phone: 'This mobile number is already registered. Please use a different number or log in.' } : {}),
+          ...(taken.length ? {} : { general: d?.message || 'This account already exists. Please log in.' }),
+        });
+        return;
+      }
       const serverMsg = d?.message || d?.error || d?.msg || (typeof d === 'string' ? d : null);
       setSignupErrors({
         general: isNetworkError
@@ -1310,8 +1322,9 @@ export function LoginScreen({ navigation, route }: any) {
 
   // Step 4: the new password. The backend logs out every device afterwards.
   const handleResetPassword = async () => {
-    if (!newPassword || newPassword.length < 6) {
-      showAlert('Invalid password', 'Password must be at least 6 characters.');
+    // KAR-898: the password rule (team decision 11 Dec): at least 8 characters, with a number.
+    if (!newPassword || newPassword.length < 8 || !/\d/.test(newPassword)) {
+      showAlert('Invalid password', 'Password must be at least 8 characters and include at least 1 number.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -1729,7 +1742,7 @@ export function LoginScreen({ navigation, route }: any) {
             </View>
             <InputField
               inputRef={newPasswordRef}
-              placeholder="New password (min 6 chars)"
+              placeholder="New password"
               value={newPassword}
               onChange={setNewPassword}
               secureTextEntry

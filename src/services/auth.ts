@@ -216,8 +216,10 @@ export const authService = {
     return response.data;
   },
 
-  sendOtp: async (phone: string, purpose: string) => {
-    const response = await api.post('/api/v1/auth/send-otp', { phone, purpose });
+  // KAR-890/891: at sign-up the email goes with the phone, so the backend checks
+  // both before any code is sent (400 ALREADY_REGISTERED, data.taken: ['email', 'phone']).
+  sendOtp: async (phone: string, purpose: string, email?: string) => {
+    const response = await api.post('/api/v1/auth/send-otp', { phone, purpose, ...(email ? { email } : {}) });
     return response.data;
   },
 
