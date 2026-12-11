@@ -177,7 +177,7 @@ export function OrdersScreen({ navigation, route }: any) {
               const isOrderRated = order.isRated || ratedOrders.has(order.originalId);
               return (
                 <TouchableOpacity 
-                  key={order.id} 
+                  key={order.originalId || order.id} 
                   style={styles.orderCard} 
                   activeOpacity={0.7}
                   onPress={() => {

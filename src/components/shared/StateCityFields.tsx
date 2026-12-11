@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, Platform, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPin, ChevronDown, X, Search, Building2 } from 'lucide-react-native';
 import { INDIA_STATES, INDIA_STATES_CITIES } from '../../data/indiaStatesCities';
@@ -48,6 +48,7 @@ function Dropdown({ value, placeholder, options, onSelect, disabled }: {
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={() => setOpen(false)}>
           <TouchableOpacity style={[s.sheet, Platform.OS !== 'web' && { paddingBottom: Math.max(28, insets.bottom + 20) }]} activeOpacity={1}>
             <View style={s.sheetHead}>
@@ -85,6 +86,7 @@ function Dropdown({ value, placeholder, options, onSelect, disabled }: {
             </ScrollView>
           </TouchableOpacity>
         </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );

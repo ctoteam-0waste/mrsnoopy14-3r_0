@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, useWindowDimensions, StatusBar } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { View, Text, ScrollView, KeyboardAvoidingView, TouchableOpacity, ActivityIndicator, Platform, useWindowDimensions, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Clock, RefreshCw, TrendingUp } from 'lucide-react-native';
@@ -13,9 +13,11 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 import { RemoteImage } from '../components/shared/RemoteImage';
+import { scrollToEndAfterKeyboard } from '../utils/keyboard';
 
 // karmaverse.earth/blog — the same posts as 0waste.co.in/blog, read live from its feed.
 export function BlogScreen({ navigation }: any) {
+  const scrollRef = useRef<ScrollView>(null);
   const styles = useStyles();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -65,7 +67,8 @@ export function BlogScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       {hasFestiveHeader() && <StatusBar barStyle="light-content" />}
       {hasFestiveHeader() && <StatusBarFiller color={festiveStatusColor('#000000')} />}
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.header, festivePlainHeader()]}>
           <FestiveHeaderDecor />
           <TouchableOpacity style={[styles.backBtn, festiveGhostBtn()]} onPress={goHome} accessibilityLabel="Back">
@@ -163,13 +166,14 @@ export function BlogScreen({ navigation }: any) {
                 </View>
               )}
 
-              <NewsletterBox />
+              <NewsletterBox onFocus={() => scrollToEndAfterKeyboard(scrollRef)} />
             </>
           )}
         </View>
 
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

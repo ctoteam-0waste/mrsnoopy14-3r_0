@@ -762,7 +762,7 @@ export function DashboardScreen({ navigation, route }: any) {
           ) : recentOrders.map((order) => {
             const sc = STATUS_COLOR[order.status] || STATUS_COLOR['Scheduled'];
             return (
-              <TouchableOpacity key={order.id} style={styles.orderCard} activeOpacity={0.7}
+              <TouchableOpacity key={order.raw?._id || order.id} style={styles.orderCard} activeOpacity={0.7}
                 onPress={() => {
                   if (order.status === 'Completed' || order.status === 'Cancelled') {
                     navigation.navigate('BookingDetails', { booking: order.raw });

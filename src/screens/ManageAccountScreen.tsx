@@ -18,6 +18,7 @@ import { formatNumber } from '../utils/numberFormat';
 import { useTheme, makeStyles } from '../theme';
 import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
+import { scrollToEndAfterKeyboard } from '../utils/keyboard';
 
 type Step = 'choose' | 'duration' | 'survey' | 'eligibility' | 'otp' | 'done';
 
@@ -662,7 +663,7 @@ export function ManageAccountScreen({ navigation, route }: any) {
               multiline
               textAlignVertical="top"
               // Keep the box above the keyboard once it opens (KAR-1031).
-              onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
+              onFocus={() => scrollToEndAfterKeyboard(scrollRef)}
             />
             <View style={styles.counterRow}>
               <Text style={[styles.textHint, surveyTextShort && surveyText.length > 0 && styles.textHintError]}>

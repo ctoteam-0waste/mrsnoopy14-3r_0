@@ -1,17 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Mail } from 'lucide-react-native';
 import { BLOG_SOURCE } from '../../services/blog';
 import { useTheme, makeStyles } from '../../theme';
 
 // Newsletter sign-up for the blog. Saved on 0waste.co.in (its /api/newsletter endpoint),
-// in the same list as sign-ups there; the team sees it in the 0waste admin.
-export function NewsletterBox() {
+// in the same list as sign-ups there; the team sees it in the 0waste admin. The signed-up
+// email is remembered on the device, so coming back shows "subscribed", not an empty form
+// (KAR-1055). onFocus lets the screen scroll the box above the keyboard (KAR-1056).
+const SUBSCRIBED_KEY = 'newsletterSubscribedEmail';
+
+export function NewsletterBox({ onFocus }: { onFocus?: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
+  const [subscribedAs, setSubscribedAs] = useState('');
+
+  useEffect(() => {
+    AsyncStorage.getItem(SUBSCRIBED_KEY).then((saved) => {
+      if (saved) { setSubscribedAs(saved); setState('done'); }
+    }).catch(() => {});
+  }, []);
+
+  const markDone = (address: string) => {
+    setSubscribedAs(address);
+    setState('done');
+    AsyncStorage.setItem(SUBSCRIBED_KEY, address).catch(() => {});
+  };
 
   const submit = async () => {
     setError('');
@@ -24,8 +42,11 @@ export function NewsletterBox() {
         body: JSON.stringify({ email: email.trim(), source: 'karmaverse.earth' }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? "Couldn't sign you up right now. Please try again later.");
-      setState('done');
+      // An address already on the list is a success for the user, not an error.
+      if (!res.ok && !(res.status === 409 || /already/i.test(String(json.error ?? '')))) {
+        throw new Error(json.error ?? "Couldn't sign you up right now. Please try again later.");
+      }
+      markDone(email.trim());
     } catch (e: any) {
       setError(e?.message ?? "Couldn't sign you up right now.");
       setState('idle');
@@ -40,7 +61,7 @@ export function NewsletterBox() {
       <Text style={styles.title}>Get new posts in your inbox</Text>
       <Text style={styles.text}>Practical recycling and zero-waste tips, event invites and KarmaVerse updates. No spam. Unsubscribe anytime.</Text>
       {state === 'done' ? (
-        <Text style={styles.done}>Thanks — you're on the list!</Text>
+        <Text style={styles.done}>{subscribedAs ? `You're subscribed as ${subscribedAs}.` : "Thanks, you're on the list!"}</Text>
       ) : (
         <View style={styles.row}>
           <TextInput
@@ -52,6 +73,7 @@ export function NewsletterBox() {
             autoCapitalize="none"
             autoComplete="email"
             onSubmitEditing={submit}
+            onFocus={onFocus}
             style={styles.input}
             accessibilityLabel="Email address"
           />

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, Share, Linking, StatusBar } from 'react-native';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { View, Text, ScrollView, KeyboardAvoidingView, TouchableOpacity, ActivityIndicator, Platform, Share, Linking, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, Check, ChevronLeft, Clock, ExternalLink, Facebook, Link2, Linkedin, MessageCircle, Share2, Twitter } from 'lucide-react-native';
 import {
@@ -16,6 +16,7 @@ import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { festiveStatusColor, festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 import { RemoteImage } from '../components/shared/RemoteImage';
+import { scrollToEndAfterKeyboard } from '../utils/keyboard';
 
 // karmaverse.earth/blog/<slug> — the full article, read live from 0waste.co.in.
 // The canonical URL points at 0waste.co.in so search engines credit the original.
@@ -70,6 +71,7 @@ function ArticleHtml({ html, colors, onOpenPost }: { html: string; colors: Theme
 }
 
 export function BlogPostScreen({ route, navigation }: any) {
+  const scrollRef = useRef<ScrollView>(null);
   const styles = useStyles();
   const { colors } = useTheme();
   const slug: string = route.params?.slug ?? '';
@@ -191,7 +193,8 @@ export function BlogPostScreen({ route, navigation }: any) {
       <View pointerEvents="none" style={styles.progressTrack}>
         <View style={[styles.progressBar, { width: `${progress * 100}%` as any }]} />
       </View>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
         <View style={[styles.header, festivePlainHeader()]}>
           <FestiveHeaderDecor />
           <TouchableOpacity style={[styles.iconBtn, festiveGhostBtn()]} onPress={back} accessibilityLabel="All posts">
@@ -278,11 +281,12 @@ export function BlogPostScreen({ route, navigation }: any) {
             </View>
           )}
 
-          {state === 'ready' && <NewsletterBox />}
+          {state === 'ready' && <NewsletterBox onFocus={() => scrollToEndAfterKeyboard(scrollRef)} />}
         </View>
 
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

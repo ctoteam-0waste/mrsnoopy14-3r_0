@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, ActivityIndicator, Platform } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MessageSquareHeart, Check, AlertCircle } from 'lucide-react-native';
@@ -8,6 +8,7 @@ import { BACKEND_BASE } from '../services/api';
 import { useTheme, makeStyles } from '../theme';
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
+import { scrollToEndAfterKeyboard } from '../utils/keyboard';
 
 const SUPPORT = 'info@0waste.co.in';
 
@@ -26,6 +27,7 @@ export function FeedbackScreen({ route, navigation }: any) {
   const token: string | undefined = route?.params?.token;
   const [score, setScore] = useState<number | null>(null);
   const [comment, setComment] = useState('');
+  const scrollRef = useRef<ScrollView>(null);
   const [state, setState] = useState<'form' | 'sending' | 'done' | 'error'>('form');
 
   const send = async () => {
@@ -40,7 +42,7 @@ export function FeedbackScreen({ route, navigation }: any) {
   };
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <StatusBar barStyle="light-content" />
       <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
         <FestiveHeaderDecor />
@@ -55,7 +57,7 @@ export function FeedbackScreen({ route, navigation }: any) {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {state === 'done' ? (
           <View style={styles.centerCard}>
             <View style={styles.tick}><Check size={30} color="#16a34a" /></View>
@@ -109,6 +111,7 @@ export function FeedbackScreen({ route, navigation }: any) {
               multiline
               maxLength={1000}
               textAlignVertical="top"
+              onFocus={() => scrollToEndAfterKeyboard(scrollRef)}
             />
 
             <TouchableOpacity
@@ -125,7 +128,7 @@ export function FeedbackScreen({ route, navigation }: any) {
           </>
         )}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
