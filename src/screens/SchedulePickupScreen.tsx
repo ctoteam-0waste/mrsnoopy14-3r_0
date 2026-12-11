@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, StatusBar, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, Image, Animated, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StatusBar, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, Image, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { getToken } from '../utils/tokenStore';
 import { showAlert } from '../utils/alert';
 import { showRedeemInfoOnce } from '../utils/redeemInfo';
@@ -17,7 +17,6 @@ import { addressService, SavedAddress, AddressLabel } from '../services/address'
 import { catalogueService } from '../services/catalogue';
 import { bookingService } from '../services/booking';
 import * as Location from 'expo-location';
-import { SCREEN_WIDTH as width } from '../utils/layout';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
 import { rememberBooking, cachedBooking } from '../utils/bookingCache';
@@ -29,8 +28,15 @@ import { formatNumber } from '../utils/numberFormat';
 const CARD_MARGIN = 8;
 // Longest special instruction a booking can carry.
 const INSTRUCTIONS_MAX = 250;
-const COLS = Platform.OS === 'web' && width > 768 ? 4 : 2;
-const CARD_WIDTH = (Math.min(width, 900) - 40 - (CARD_MARGIN * 2 * COLS)) / COLS;
+const GRID_PAD = 12;
+// Columns and card width come from the grid's measured width, not the screen width read
+// once at start-up: on iPad the window can change (rotation, Split View) and fixed-width
+// cards then wrapped into one narrow column. 2 on phones, 3–4 on tablets and desktop.
+function gridLayout(gridWidth: number) {
+  const inner = Math.max(0, gridWidth - GRID_PAD * 2);
+  const cols = inner >= 760 ? 4 : inner >= 540 ? 3 : 2;
+  return { cols, cardWidth: Math.floor(inner / cols - CARD_MARGIN * 2) };
+}
 
 // Waste catalogue — 10 categories. category/subCategory strings are sent to the
 // backend exactly as written here and are matched there by exact string
@@ -340,6 +346,9 @@ function QtyInput({ value, unit, label, onChange, style }: {
 
 export function SchedulePickupScreen({ navigation, route }: any) {
   const styles = useStyles();
+  const { width: windowWidth } = useWindowDimensions();
+  const [gridWidth, setGridWidth] = useState(0);
+  const { cardWidth } = gridLayout(gridWidth || Math.min(windowWidth, 900));
   const { colors } = useTheme();
   const insets = useSafeAreaInsets(); // bottom inset so the cart bar / Confirm button clear the Android gesture pill
   // Edit mode (KAR-533): opened with an existing booking. Only the items and the
@@ -835,7 +844,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
             <Text style={styles.glassNoteText}>Please note: broken or shattered glass is not accepted for safety reasons. Only intact bottles and jars.</Text>
           </View>
         )}
-        <View style={styles.gridContainer}>
+        <View style={styles.gridContainer} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
           {displayedItems.map((item) => {
             const hasCond = !!item.hasCondition;
             const activeCond: Condition = itemCondition[item.id] || 'Working';
@@ -848,7 +857,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
             const catColor = activeCatData?.color || '#16a34a';
 
             return (
-              <View key={item.id} style={[styles.cardContainer, addedAny && styles.cardContainerActive]}>
+              <View key={item.id} style={[styles.cardContainer, { width: cardWidth }, addedAny && styles.cardContainerActive]}>
                 <View style={[styles.cardImageArea, { backgroundColor: catColor + '15' }]}>
                   <ItemImage image={item.image} Icon={CatIcon} color={catColor} />
                 </View>
@@ -1182,9 +1191,9 @@ const useStyles = makeStyles((c) => ({
   gridContent: { paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
   glassNote: { marginHorizontal: 16, marginTop: 12, backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
   glassNoteText: { color: '#92400e', fontSize: 12.5, fontWeight: '600', lineHeight: 18 },
-  gridContainer: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, marginTop: 10, maxWidth: 900, alignSelf: 'center', width: '100%', justifyContent: 'center' },
+  gridContainer: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: GRID_PAD, marginTop: 10, maxWidth: 900, alignSelf: 'center', width: '100%', justifyContent: 'center' },
 
-  cardContainer: { width: CARD_WIDTH, backgroundColor: c.surface, borderRadius: 18, marginBottom: 10, marginHorizontal: CARD_MARGIN, overflow: 'hidden', elevation: 2, borderWidth: 2, borderColor: 'transparent' },
+  cardContainer: { backgroundColor: c.surface, borderRadius: 18, marginBottom: 10, marginHorizontal: CARD_MARGIN, overflow: 'hidden', elevation: 2, borderWidth: 2, borderColor: 'transparent' },
   cardContainerActive: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
   cardImageArea: { height: 92, width: '100%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: c.surfaceAlt, padding: 10 },
   cardImage: { width: '100%', height: '100%' },
