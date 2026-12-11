@@ -1,18 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
-import { Mail, X, CheckCircle2 } from 'lucide-react-native';
+import { Mail, X, CheckCircle2, Phone, Lock, UserCheck } from 'lucide-react-native';
 import { profileService } from '../../services/profile';
 import { OtpInput } from './OtpInput';
+import { PhoneVerificationModal } from './PhoneVerificationModal';
+import { PasswordModal } from './PasswordModal';
+import { setToken } from '../../utils/tokenStore';
+import { useUserSocket } from '../../context/UserSocketContext';
 import { useTheme, makeStyles } from '../../theme';
 
-// P-04 (7.3): "Verify your email" for logged-in users whose email is not verified
-// yet (mostly accounts made before P-04). Never required (team answer Q13), so the
-// banner can be hidden with X until the app is opened again. "Verify" sends a code
-// to the email on the account and opens the code screen; a right code marks the
-// email verified and the banner goes away.
+// Jira KAR-899 (replaces the P-04 7.3 "Verify your email" banner): one
+// "Complete your profile" banner on Home and Profile. It lists only what the
+// account is missing, each with its own button:
+//   Verify your email     the email is not verified (P-04 7.3, code to the email)
+//   Add your mobile number no phone on the account (older Google, Facebook and
+//                          Apple accounts); SMS code, the same window as booking
+//   Set a password        no password (Google, Facebook and Apple accounts);
+//                          the P-04 7.6 "Set a password" window
+// A line goes away once it is done; the banner goes once nothing is missing.
+// Never required (team answer Q13): X hides it until the app is opened again.
 
 // Hidden with X: stays hidden on every screen until the app is opened again.
 let hiddenThisSession = false;
+
+// What the banner needs from GET /users/profile. null or undefined = not loaded
+// yet, and nothing is shown until it is.
+export type ProfileGaps = {
+  email?: string;
+  isEmailVerified?: boolean;
+  phone?: string;
+  hasPassword?: boolean;
+};
+
+export const profileGaps = (p: any): ProfileGaps => ({
+  email: p?.email,
+  isEmailVerified: p?.isEmailVerified,
+  phone: p?.phone,
+  hasPassword: p?.hasPassword,
+});
 
 const formatWait = (s: number) => {
   if (s < 60) return `${s}s`;
@@ -22,55 +47,107 @@ const formatWait = (s: number) => {
   return m ? `${h} h ${m} min` : `${h} h`;
 };
 
-export function VerifyEmailBanner({
-  email,
-  isEmailVerified,
-  onVerified,
+export function CompleteProfileBanner({
+  profile,
+  onChange,
   containerStyle,
 }: {
-  email?: string;
-  isEmailVerified?: boolean;
-  // Called with the updated profile (or null if it wasn't returned) once verified.
-  onVerified?: (profile: any) => void;
+  profile?: ProfileGaps | null;
+  // Called with the fresh profile after any step is finished, so the screen can update.
+  onChange?: (profile: any) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const socket = useUserSocket();
   const [hidden, setHidden] = useState(hiddenThisSession);
-  const [open, setOpen] = useState(false);
-  const [verified, setVerified] = useState(false);
+  const [open, setOpen] = useState<'email' | 'phone' | 'password' | null>(null);
 
-  // Shown only when the profile says the email is NOT verified (false), never
-  // while the profile is still loading (undefined).
-  if (!email || isEmailVerified !== false || verified || (hidden && !open)) return null;
+  // Strict checks, so nothing shows while the profile is loading, or for a field
+  // an older backend doesn't send (hasPassword).
+  const needsEmail = Boolean(profile?.email) && profile?.isEmailVerified === false;
+  const needsPhone = Boolean(profile) && !profile?.phone;
+  const needsPassword = profile?.hasPassword === false;
+
+  // After a step: read the profile again, so every line shows the real state.
+  const refresh = async (fallback: Partial<ProfileGaps>) => {
+    try {
+      const res = await profileService.getProfile();
+      const fresh = res?.data ?? res;
+      onChange?.(fresh && typeof fresh === 'object' && '_id' in fresh ? fresh : { ...profile, ...fallback });
+    } catch {
+      onChange?.({ ...profile, ...fallback });
+    }
+  };
+
+  const modals = (
+    <>
+      <VerifyEmailModal
+        visible={open === 'email'}
+        email={profile?.email || ''}
+        onClose={() => setOpen(null)}
+        onVerified={() => { setOpen(null); refresh({ isEmailVerified: true }); }}
+      />
+      <PhoneVerificationModal
+        visible={open === 'phone'}
+        reason="Add your mobile number to secure your KarmaVerse account. We'll send a code to check it."
+        onClose={() => setOpen(null)}
+        onVerified={() => { setOpen(null); refresh({}); }}
+      />
+      <PasswordModal
+        visible={open === 'password'}
+        phone={profile?.phone}
+        onClose={() => setOpen(null)}
+        onSaved={async (token?: string) => {
+          // Saving a password logs out other devices and returns a new token for this one.
+          if (token) { await setToken(token); socket?.reconnect?.(); }
+          setOpen(null);
+          refresh({ hasPassword: true });
+        }}
+      />
+    </>
+  );
+
+  if (!needsEmail && !needsPhone && !needsPassword) return open ? modals : null;
+  if (hidden && !open) return null;
+
+  const row = (key: 'email' | 'phone' | 'password', icon: React.ReactNode, title: string, sub: string, button: string) => (
+    <View style={styles.row} key={key}>
+      <View style={styles.rowIcon}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={styles.rowSub}>{sub}</Text>
+      </View>
+      <TouchableOpacity style={styles.verifyBtn} onPress={() => setOpen(key)} activeOpacity={0.85} accessibilityRole="button">
+        <Text style={styles.verifyBtnText}>{button}</Text>
+      </TouchableOpacity>
+    </View>
+  );
 
   return (
     <View style={containerStyle}>
-      <View style={styles.banner}>
-        <View style={styles.iconWrap}>
-          <Mail size={20} color={colors.warning} />
+      <View style={styles.box}>
+        <View style={styles.header}>
+          <View style={styles.iconWrap}>
+            <UserCheck size={20} color={colors.warning} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>Complete your profile</Text>
+            <Text style={styles.sub}>Secure your KarmaVerse account by finishing these steps.</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => { hiddenThisSession = true; setHidden(true); }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Hide for now"
+          >
+            <X size={16} color={colors.textFaint} />
+          </TouchableOpacity>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Verify your email</Text>
-          <Text style={styles.sub}>Confirm {email} so you can use it to reset your password.</Text>
-        </View>
-        <TouchableOpacity style={styles.verifyBtn} onPress={() => setOpen(true)} activeOpacity={0.85} accessibilityRole="button">
-          <Text style={styles.verifyBtnText}>Verify</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => { hiddenThisSession = true; setHidden(true); }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityLabel="Hide for now"
-        >
-          <X size={16} color={colors.textFaint} />
-        </TouchableOpacity>
+        {needsEmail && row('email', <Mail size={18} color={colors.primary} />, 'Verify your email', `Confirm ${profile?.email} so you can use it to reset your password.`, 'Verify')}
+        {needsPhone && row('phone', <Phone size={18} color={colors.primary} />, 'Add your mobile number', 'So you can log in and get pickup updates by SMS.', 'Add')}
+        {needsPassword && row('password', <Lock size={18} color={colors.primary} />, 'Set a password', 'So you can also log in with your email or mobile number.', 'Set')}
       </View>
-      <VerifyEmailModal
-        visible={open}
-        email={email}
-        onClose={() => setOpen(false)}
-        onVerified={(profile) => { setOpen(false); setVerified(true); onVerified?.(profile); }}
-      />
+      {modals}
     </View>
   );
 }
@@ -212,6 +289,12 @@ function VerifyEmailModal({
 }
 
 const useStyles = makeStyles((c) => ({
+  box: { padding: 14, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.warning, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.border },
+  rowIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
+  rowTitle: { fontSize: 13.5, fontWeight: '800', color: c.text },
+  rowSub: { fontSize: 12, color: c.textMuted, marginTop: 2, lineHeight: 16 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.warning },
   iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceAlt },
   title: { fontSize: 14.5, fontWeight: '800', color: c.text },

@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal,
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
 import { showHelpAndSupport } from '../utils/support';
-import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, Trophy, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Gift, Trash2, Bell, BellOff, Camera, UserX, SlidersHorizontal } from 'lucide-react-native';
+import { Eye, EyeOff, ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, Trophy, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Gift, Trash2, Bell, BellOff, Camera, UserX, SlidersHorizontal } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { openNotificationSettings } from '../utils/notifications';
 import { UserAvatar } from '../components/shared/UserAvatar';
@@ -15,7 +15,7 @@ import { getStoredAvatarId, setStoredAvatarId } from '../utils/avatar';
 import { addressService, SavedAddress, AddressLabel } from '../services/address';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
-import { VerifyEmailBanner } from '../components/shared/VerifyEmailBanner';
+import { CompleteProfileBanner, profileGaps } from '../components/shared/CompleteProfileBanner';
 import { StateCityFields } from '../components/shared/StateCityFields';
 import { INDIA_STATES_CITIES } from '../data/indiaStatesCities';
 import { profileService } from '../services/profile';
@@ -202,6 +202,8 @@ export function ProfileScreen({ navigation, route }: any) {
   const [ownerMode, setOwnerMode] = useState<'password' | 'sms' | 'current-email' | null>(null);
   const [ownerCanUsePassword, setOwnerCanUsePassword] = useState(false);
   const [ownerPassword, setOwnerPassword] = useState('');
+  // KAR-892: the eye button on the "Confirm it's you" password; hidden by default
+  const [ownerPasswordShown, setOwnerPasswordShown] = useState(false);
   const [ownerToken, setOwnerToken] = useState('');
   // When the "it's you" pass was received: it lasts 10 minutes and can send codes to
   // several new addresses, so a taken address doesn't mean typing the password again.
@@ -638,7 +640,7 @@ export function ProfileScreen({ navigation, route }: any) {
       await sendNewEmailCode(ownerToken);
       return;
     }
-    setOwnerMode(null); setOwnerCanUsePassword(false); setOwnerPassword(''); setOwnerToken('');
+    setOwnerMode(null); setOwnerCanUsePassword(false); setOwnerPassword(''); setOwnerPasswordShown(false); setOwnerToken('');
     setEmailFlowCode(''); setEmailFlowWait(0); clearEmailFlowMessages();
     try {
       const res = await profileService.changeEmailVerifyOwner({});
@@ -941,11 +943,10 @@ export function ProfileScreen({ navigation, route }: any) {
                 </TouchableOpacity>
               </View>
 
-              {/* P-04 (7.3): only when the profile says the email is not verified */}
-              <VerifyEmailBanner
-                email={userProfile?.email}
-                isEmailVerified={userProfile?.isEmailVerified}
-                onVerified={() => setUserProfile((p: any) => ({ ...p, isEmailVerified: true }))}
+              {/* KAR-899: only when the email is unverified, or there is no phone or password */}
+              <CompleteProfileBanner
+                profile={userProfile ? profileGaps(userProfile) : null}
+                onChange={(p: any) => setUserProfile((prev: any) => ({ ...prev, ...p }))}
                 containerStyle={{ marginBottom: 24 }}
               />
 
@@ -1375,12 +1376,21 @@ export function ProfileScreen({ navigation, route }: any) {
                       style={styles.input}
                       value={ownerPassword}
                       onChangeText={(t) => { setOwnerPassword(t); clearEmailFlowMessages(); }}
-                      secureTextEntry
+                      secureTextEntry={!ownerPasswordShown}
                       placeholder="Password"
                       placeholderTextColor={colors.textFaint}
                       autoFocus
                       onSubmitEditing={handleOwnerContinue}
                     />
+                    <TouchableOpacity
+                      onPress={() => setOwnerPasswordShown((s) => !s)}
+                      style={{ paddingLeft: 10, paddingVertical: 8 }}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={ownerPasswordShown ? 'Hide password' : 'Show password'}
+                    >
+                      {ownerPasswordShown ? <Eye size={18} color={colors.textFaint} /> : <EyeOff size={18} color={colors.textFaint} />}
+                    </TouchableOpacity>
                   </View>
                 ) : (
                   <OtpInput value={emailFlowCode} onChange={(v) => { setEmailFlowCode(v); clearEmailFlowMessages(); }} disabled={emailFlowBusy} />
