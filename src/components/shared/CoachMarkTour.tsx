@@ -127,6 +127,8 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
   const step = steps[index];
   const isLast = index === steps.length - 1;
   const next = () => (isLast ? onFinish(true) : setIndex(index + 1));
+  const back = () => index > 0 && setIndex(index - 1);
+  const skip = () => onFinish(false);
 
   // Prefer placing the card below the spotlight; flip above when it wouldn't fit.
   let cardTop = 0;
@@ -147,10 +149,9 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
     : cardTop + cardH <= rect.y - PAD);
 
   return (
-    // First-time users go through every step: no Skip, the Android back button is
-    // ignored, and the full-screen layer swallows taps so nothing behind it
-    // (including the highlighted element) can be pressed until "Got it".
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+    // Skip (or the Android back button) ends the tour for good, like finishing it.
+    // The full-screen layer swallows taps, so nothing behind it can be pressed.
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={skip}>
       <View ref={rootRef} collapsable={false} style={styles.root} onStartShouldSetResponder={() => true}>
         {rect ? (
           <Svg width={screenW} height={screenH} style={styles.fill} pointerEvents="none">
@@ -168,16 +169,29 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
             {showArrow && (
               <View pointerEvents="none" style={[styles.arrow, { left: arrowLeft }, cardBelow ? { top: -ARROW / 2 } : { bottom: -ARROW / 2 }]} />
             )}
-            <Text style={styles.title}>{step.title}</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{step.title}</Text>
+              {steps.length > 1 && (
+                <TouchableOpacity onPress={skip} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Skip the tour">
+                  <Text style={styles.skipText}>Skip</Text>
+                </TouchableOpacity>
+              )}
+            </View>
             <Text style={styles.body}>{step.body}</Text>
             <View style={styles.footer}>
-              <View style={styles.dots}>
-                {steps.map((_, i) => (
-                  <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
-                ))}
-              </View>
-              <Text style={styles.counter}>{index + 1} of {steps.length}</Text>
+              {steps.length > 1 && (
+                <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${steps.length}`}>
+                  {steps.map((_, i) => (
+                    <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
+                  ))}
+                </View>
+              )}
               <View style={{ flex: 1 }} />
+              {index > 0 && (
+                <TouchableOpacity style={styles.backBtn} onPress={back} activeOpacity={0.85}>
+                  <Text style={styles.backText}>Back</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={styles.nextBtn} onPress={next} activeOpacity={0.85}>
                 <Text style={styles.nextText}>{isLast ? 'Got it' : 'Next'}</Text>
               </TouchableOpacity>
@@ -206,13 +220,16 @@ const useStyles = makeStyles((c) => ({
     elevation: 8,
   },
   arrow: { position: 'absolute', width: ARROW, height: ARROW, backgroundColor: c.surface, transform: [{ rotate: '45deg' }] },
-  title: { fontSize: 17, fontWeight: '800', color: c.text, marginBottom: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
+  title: { flex: 1, fontSize: 17, fontWeight: '800', color: c.text },
+  skipText: { fontSize: 14, fontWeight: '700', color: c.textMuted, paddingTop: 1 },
   body: { fontSize: 14, lineHeight: 20, color: c.textMuted },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 12 },
   dots: { flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.border },
   dotActive: { width: 16, backgroundColor: c.primary },
-  counter: { fontSize: 12, color: c.textFaint, fontWeight: '600' },
+  backBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: c.border },
+  backText: { fontSize: 14, fontWeight: '700', color: c.text },
   nextBtn: { backgroundColor: c.primary, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999 },
   nextText: { fontSize: 14, fontWeight: '800', color: c.onPrimary },
 }));

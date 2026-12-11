@@ -20,7 +20,7 @@ import { loadQuizDays, QuizDays } from '../utils/quizHistory';
 import { StreakModal } from '../components/shared/StreakModal';
 import { LaunchDayPopup } from '../components/shared/LaunchDayPopup';
 import { CoachMarkTour, CoachMarkStep } from '../components/shared/CoachMarkTour';
-import { hasSeenTour, markTourSeen } from '../utils/coachMarks';
+import { hasSeenTour, markTourSeen, TourId } from '../utils/coachMarks';
 import { tabBarHeight } from '../utils/layout';
 import { useNotifications } from '../context/NotificationContext';
 import { profileService } from '../services/profile';
@@ -213,28 +213,20 @@ export function DashboardScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
   const { width: windowW, height: windowH } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
-  const avatarRef = useRef<View>(null);
-  const bellRef = useRef<View>(null);
   const balanceRef = useRef<View>(null);
-  const statsRef = useRef<View>(null);
   const pickupRef = useRef<View>(null);
-  const discoverRef = useRef<View>(null);
   const quizRef = useRef<View>(null);
-  const actionsRef = useRef<View>(null);
-  const sectionY = useRef({ pickup: 0, discover: 0, quiz: 0, actions: 0 });
+  const impactRef = useRef<View>(null);
+  const sectionY = useRef({ pickup: 0, impact: 0, quiz: 0 });
   type TourScroll = keyof typeof sectionY.current | 'top' | 'stay';
+  // Four steps (KAR-961): Skip or Back on every card, and a user who has seen it
+  // once never gets it again on any device (see utils/coachMarks).
   const tourSteps: (CoachMarkStep & { scroll: TourScroll })[] = [
     {
-      targetRef: avatarRef,
-      scroll: 'top',
-      title: 'Your profile',
-      body: 'Tap your photo to update your details, manage saved pickup addresses and change app settings.',
-    },
-    {
-      targetRef: bellRef,
-      scroll: 'top',
-      title: 'Notifications',
-      body: 'Pickup updates, coins credited and new offers show up here. The red badge shows how many are unread.',
+      targetRef: pickupRef,
+      scroll: 'pickup',
+      title: 'Schedule a pickup',
+      body: 'Choose your recyclables and a time slot. A pickup partner collects them from your address, and you earn coins for every kg.',
     },
     {
       targetRef: balanceRef,
@@ -243,34 +235,10 @@ export function DashboardScreen({ navigation, route }: any) {
       body: 'Every pickup and daily quiz adds coins here. Tap Wallet to see your history and redeem coins for cash (10 XP = ₹1).',
     },
     {
-      targetRef: statsRef,
-      scroll: 'top',
-      title: 'Streaks and impact',
-      body: 'Track your coins, pickup streak, quiz streak and completed pickups. Complete a pickup every day to grow your pickup streak, and tap any tile for details.',
-    },
-    {
-      targetRef: pickupRef,
-      scroll: 'pickup',
-      title: 'Schedule a pickup',
-      body: 'Choose your recyclables and a time slot. A pickup partner collects them from your address, and you earn coins for every kg.',
-    },
-    {
-      targetRef: discoverRef,
-      scroll: 'discover',
-      title: 'Discover features',
-      body: 'Swipe through these cards to learn about rewards, your green impact and inviting friends.',
-    },
-    {
       targetRef: quizRef,
       scroll: 'quiz',
       title: 'Daily eco-quiz',
       body: 'Answer 3 quick questions each day to earn bonus coins and grow your quiz streak.',
-    },
-    {
-      targetRef: actionsRef,
-      scroll: 'actions',
-      title: 'Quick actions',
-      body: 'Shortcuts to the things you use most. They change with what you are doing, like tracking a live pickup.',
     },
     {
       getRect: () => {
@@ -279,11 +247,27 @@ export function DashboardScreen({ navigation, route }: any) {
       },
       scroll: 'stay',
       title: 'Move around the app',
-      body: 'Use these tabs to switch between Home, Orders, Wallet and Store.',
+      body: 'Use these tabs to switch between Home, Orders, Wallet and Store. You can watch this tour again from Profile.',
     },
   ];
-  const scrollToTourStep = async (index: number) => {
-    const target = tourSteps[index].scroll;
+  // One-step "new feature" spotlights, each shown once to users who already know the app.
+  const [spotlight, setSpotlight] = useState<TourId | null>(null);
+  const spotlightSteps: Partial<Record<TourId, (CoachMarkStep & { scroll: TourScroll })[]>> = {
+    'feature:carbon': [{
+      targetRef: impactRef,
+      scroll: 'impact',
+      title: 'New: your carbon footprint',
+      body: 'Answer 6 quick questions to see your monthly carbon footprint, where it comes from and how to bring it down.',
+    }],
+  };
+  const finishSpotlight = async () => {
+    const id = spotlight;
+    setSpotlight(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    if (id) await markTourSeen(id);
+  };
+  const scrollToStep = (steps: { scroll: TourScroll }[]) => async (index: number) => {
+    const target = steps[index].scroll;
     if (target === 'stay') return;
     const y = target === 'top' ? 0 : sectionY.current[target];
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 140), animated: true });
@@ -296,6 +280,15 @@ export function DashboardScreen({ navigation, route }: any) {
     const token = await getToken();
     showRedeemInfoOnce(`firstHomeRedeemInfo_${getStableUserSuffix(token)}`);
   };
+
+  // Profile > App tour opens Home with replayTour set, to watch the tour again.
+  useEffect(() => {
+    if (!route?.params?.replayTour) return;
+    setSpotlight(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    const t = setTimeout(() => setTourState('running'), 600);
+    return () => clearTimeout(t);
+  }, [route?.params?.replayTour]);
 
   // New signup arriving straight from the Welcome Celebration scratch card —
   // show the "coins added" banner once, then clear the param so it doesn't
@@ -401,7 +394,8 @@ export function DashboardScreen({ navigation, route }: any) {
     (async () => {
       // Home redirects a user without a verified phone to the OTP page; don't start
       // its pop-ups (redeem info, tour, greetings) over that page.
-      if ((await profileService.getProfile().catch(() => null))?.isPhoneVerified === false) return;
+      const prof = await profileService.getProfile().catch(() => null);
+      if (prof?.isPhoneVerified === false) return;
       const token = await getToken();
       let launchPopup = false;
 
@@ -417,9 +411,12 @@ export function DashboardScreen({ navigation, route }: any) {
         }
       }
 
-      if (await hasSeenTour('dashboard')) {
+      if (await hasSeenTour('dashboard', prof?.seenTours)) {
         setTourState('done');
-        showRedeemInfoOnce(`firstHomeRedeemInfo_${getStableUserSuffix(token)}`);
+        const redeemShown = await showRedeemInfoOnce(`firstHomeRedeemInfo_${getStableUserSuffix(token)}`);
+        if (!redeemShown && !launchPopup && CARBON_API_READY && !(await hasSeenTour('feature:carbon', prof?.seenTours))) {
+          setTimeout(() => setSpotlight('feature:carbon'), 1200);
+        }
       } else if (launchPopup) {
         setTourState('pending');
       } else {
@@ -497,7 +494,7 @@ export function DashboardScreen({ navigation, route }: any) {
         {/* Top bar */}
         <View style={styles.topBar}>
           <View style={styles.userInfo}>
-            <TouchableOpacity ref={avatarRef} style={styles.avatar} onPress={() => navigation.navigate('Profile')}>
+            <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('Profile')}>
               {avatarId ? (
                 <Avatar avatarId={avatarId} size={40} ring />
               ) : (
@@ -513,7 +510,7 @@ export function DashboardScreen({ navigation, route }: any) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <TouchableOpacity ref={bellRef} style={styles.bellButton} onPress={() => setShowNotifications(true)}>
+            <TouchableOpacity style={styles.bellButton} onPress={() => setShowNotifications(true)}>
               <Bell size={20} color="white" />
               {unreadCount > 0 && (
                 <View style={styles.bellBadge}>
@@ -553,7 +550,7 @@ export function DashboardScreen({ navigation, route }: any) {
 
         {/* Stats grid — mirrors the web dashboard (Total KarmaCoins XP / Pickup streak / Eco Quiz Streak / Eco Actions).
             "Sustainability Actions" didn't fit a phone-width tile and was cut off. */}
-        <View ref={statsRef} collapsable={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
           {[
             { Icon: Coins, color: '#4ade80', val: formatNumber(balance), label: 'Total KarmaCoins XP', onPress: () => navigation.navigate('Wallet') },
             { Icon: Flame, color: '#fb923c', val: `${streak}`, label: 'Pickup streak', onPress: () => setShowStreak(true) },
@@ -632,20 +629,17 @@ export function DashboardScreen({ navigation, route }: any) {
 
       {/* Impact — carbon footprint entry (reuses the Recent orders card styles). Hidden until the carbon API is live. */}
       {CARBON_API_READY && (
-        <View style={styles.section}>
+        <View style={styles.section} onLayout={(e) => { sectionY.current.impact = e.nativeEvent.layout.y; }}>
           <Text style={styles.sectionTitle}>Your impact</Text>
-          <CarbonImpactCard onPress={() => navigation.navigate('CarbonFootprint')} />
+          <View ref={impactRef} collapsable={false}>
+            <CarbonImpactCard onPress={() => navigation.navigate('CarbonFootprint')} />
+          </View>
         </View>
       )}
 
       {/* Impact Cards */}
       {/* Feature Discovery — Swipeable Cards */}
-      <View
-        ref={discoverRef}
-        collapsable={false}
-        style={styles.section}
-        onLayout={(e) => { sectionY.current.discover = e.nativeEvent.layout.y; }}
-      >
+      <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <Text numberOfLines={1} style={[styles.sectionTitle, { marginBottom: 0, flexShrink: 0 }]}>Discover the feature ✨</Text>
           <Text numberOfLines={1} style={styles.discoverSub}>Swipe to explore →</Text>
@@ -730,12 +724,7 @@ export function DashboardScreen({ navigation, route }: any) {
         const actions = picked.slice(0, 4);
 
         return (
-          <View
-            ref={actionsRef}
-            collapsable={false}
-            style={styles.section}
-            onLayout={(e) => { sectionY.current.actions = e.nativeEvent.layout.y; }}
-          >
+          <View style={styles.section}>
             <Text style={styles.sectionTitle}>Quick actions</Text>
             <View style={styles.actionsGrid}>
               {actions.map((action) => (
@@ -885,13 +874,21 @@ export function DashboardScreen({ navigation, route }: any) {
       <FestiveWinterScene />
     </ScrollView>
 
-    <NotificationPrimerModal enabled={tourState === 'done'} />
+    <NotificationPrimerModal enabled={tourState === 'done' && !spotlight} />
     <CoachMarkTour
       visible={tourState === 'running'}
       steps={tourSteps}
-      onBeforeStep={scrollToTourStep}
+      onBeforeStep={scrollToStep(tourSteps)}
       onFinish={finishTour}
     />
+    {spotlight && spotlightSteps[spotlight] && (
+      <CoachMarkTour
+        visible
+        steps={spotlightSteps[spotlight]!}
+        onBeforeStep={scrollToStep(spotlightSteps[spotlight]!)}
+        onFinish={finishSpotlight}
+      />
+    )}
 
     <NotificationPanel
       visible={showNotifications}

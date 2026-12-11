@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Modal, TextInput, KeyboardAvoidingView, Platform, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { showAlert } from '../utils/alert';
-import { ChevronLeft, User, MapPin, Flame, HeartHandshake, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem, Tag } from 'lucide-react-native';
+import { ChevronLeft, User, MapPin, Flame, HeartHandshake, Compass, LogOut, FileText, X, Mail, Phone, ShieldCheck, CheckCircle, CalendarDays, UserSquare2, Heart, Briefcase, Users, ArrowRight, Trash2, Bell, BellOff, Camera, Pencil, UserX, SlidersHorizontal, Cake, Gem, Tag } from 'lucide-react-native';
 import { useNotifications } from '../context/NotificationContext';
 import { openNotificationSettings } from '../utils/notifications';
 import { UserAvatar } from '../components/shared/UserAvatar';
@@ -161,12 +161,17 @@ export function ProfileScreen({ navigation }: any) {
     fetchProfile();
   }, []));
 
-  // Save the chosen avatar (null = default): reflect it instantly, cache locally,
-  // and push to the backend.
+  // Save the chosen avatar (null = default): show it at once, then keep it only if the
+  // account saved it, so every device shows the same one (KAR-915).
   const chooseAvatar = (id: string | null) => {
+    const previous = avatarId;
     setAvatarId(id);
     setStoredAvatarId(id);
-    profileService.updateAvatar(id).catch(() => {});
+    profileService.updateAvatar(id).catch(() => {
+      setAvatarId(previous);
+      setStoredAvatarId(previous);
+      showAlert('Avatar not saved', 'We could not save your new avatar. Please check your connection and try again.');
+    });
   };
 
   // Modal State
@@ -1003,6 +1008,18 @@ export function ProfileScreen({ navigation }: any) {
                       title="Notification preferences"
                       sub="Offers and updates by push, email and SMS"
                       onPress={() => navigation.navigate('NotificationSettings')}
+                    />
+                    <View style={styles.divider} />
+                  </>
+                )}
+                {Platform.OS !== 'web' && (
+                  <>
+                    <OptionRow
+                      icon={<Compass size={18} color={TONE.blue.fg} />}
+                      bg={TONE.blue.bg}
+                      title="App tour"
+                      sub="See how KarmaVerse works again"
+                      onPress={() => navigation.navigate('App', { screen: 'Dashboard', params: { replayTour: Date.now() } })}
                     />
                     <View style={styles.divider} />
                   </>
