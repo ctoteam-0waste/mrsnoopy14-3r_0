@@ -7,6 +7,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { transferService, CoinType, TransferQuote } from '../services/transfer';
 import { profileService } from '../services/profile';
+import { walletService } from '../services/wallet';
+import { earliestValidLabel } from '../utils/expiryDate';
 import { showAlert } from '../utils/alert';
 import { formatRupees } from '../utils/streakTiers';
 import { formatNumber } from '../utils/numberFormat';
@@ -65,12 +67,13 @@ export function TransferScreen({ navigation }: any) {
   // Balances come from the API, never the URL. They are only used for local
   // pre-checks; the backend is the source of truth on submit.
   useEffect(() => {
-    profileService.getProfile()
-      .then((p) => {
-        setPickupCoins(p.pickupCoins ?? 0);
-        setRewardCoins(p.rewardCoins ?? p.coins ?? 0);
-      })
-      .catch(() => {});
+    // The wallet summary's `available` leaves out coins already past their expiry
+    // date, so it is preferred; the profile is the fallback.
+    Promise.all([profileService.getProfile().catch(() => null), walletService.getSummary().catch(() => null)])
+      .then(([p, w]) => {
+        setPickupCoins(w ? w.available.pickup : (p?.pickupCoins ?? 0));
+        setRewardCoins(w ? w.available.reward : (p?.rewardCoins ?? p?.coins ?? 0));
+      });
   }, []);
 
   // Local, instant validation before we ever hit the network.
@@ -153,6 +156,9 @@ export function TransferScreen({ navigation }: any) {
           <Text style={styles.successSub}>
             {formatNumber(receipt.received.coins)} {coinLabel} coins are now in {receipt.recipient.name}'s wallet.
           </Text>
+          {!!earliestValidLabel(receipt.received.earliestExpiry) && (
+            <Text style={styles.expiryNote}>{earliestValidLabel(receipt.received.earliestExpiry)}</Text>
+          )}
           <View style={styles.receiptCard}>
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>You sent</Text>
@@ -365,6 +371,9 @@ export function TransferScreen({ navigation }: any) {
                   <View>
                     <Text style={styles.confirmLabel}>{quote.recipient.name} receives</Text>
                     <Text style={styles.confirmSub}>{formatNumber(quote.received.coins)} {coinLabel} coins</Text>
+                    {!!earliestValidLabel(quote.received.earliestExpiry) && (
+                      <Text style={styles.confirmExpiry}>{earliestValidLabel(quote.received.earliestExpiry)}</Text>
+                    )}
                   </View>
                   {isReward
                     ? <Text style={[styles.confirmAmount, { color: colors.primary }]}>{formatRupees(quote.received.value)}</Text>
@@ -463,6 +472,8 @@ const useStyles = makeStyles((c) => ({
   confirmBlock: { marginTop: 6 },
   confirmRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
   confirmLabel: { fontSize: 14, fontWeight: '800', color: c.text },
+  confirmExpiry: { fontSize: 12, fontWeight: '700', color: '#b45309', marginTop: 2 },
+  expiryNote: { fontSize: 13, fontWeight: '700', color: '#b45309', textAlign: 'center', marginTop: -8, marginBottom: 16 },
   confirmSub: { fontSize: 12, fontWeight: '600', color: c.textFaint, marginTop: 2 },
   confirmAmount: { fontSize: 22, fontWeight: '900', color: c.text, letterSpacing: -0.5 },
   confirmDivider: { height: 1, backgroundColor: c.border },

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Medal, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info, Truck, Trophy, Users } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Medal, Snowflake, Recycle, Gift, Award, X, ChevronRight, Info, Truck, Trophy, Users, Hourglass, RotateCcw, CalendarClock } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CoinShower } from '../components/shared/CoinShower';
 import { isDiwaliSeason } from '../utils/festive';
@@ -16,18 +16,26 @@ import { showAlert } from '../utils/alert';
 import { PICKUP_RATE, STREAK_FREEZE_COST, STREAK_TIERS, tierByName, rupeesFor, formatRupees, LedgerType } from '../utils/streakTiers';
 import { formatNumber } from '../utils/numberFormat';
 import { RewardStreakCalendarModal } from '../components/shared/RewardStreakCalendarModal';
+import { CoinBatchesModal } from '../components/shared/CoinBatchesModal';
+import { walletService, WalletSummary, expiringWindow } from '../services/wallet';
+import { formatExpiryDate, validTillLabel } from '../utils/expiryDate';
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
 
 const showWithdrawInfo = () => showRedeemInfoNow();
 
 // Per-source icon for the transaction list. Historical rows have no `source`.
+const TX_LABEL: Record<string, string> = { EXPIRY: 'Coins expired', REVERSAL: 'Coins reversed' };
+const coinWord = (n: number) => (n === 1 ? 'coin' : 'coins');
+
 function txSourceIcon(source?: string, isCredit?: boolean) {
   switch (source) {
     case 'PICKUP': return <Recycle size={20} color="#16a34a" />;
     case 'QUIZ': return <Award size={20} color="#7c3aed" />;
     case 'REFERRAL': case 'WELCOME_BONUS': return <Gift size={20} color="#d97706" />;
     case 'STREAK_FREEZE': return <Snowflake size={20} color="#0ea5e9" />;
+    case 'EXPIRY': return <Hourglass size={20} color="#94a3b8" />;
+    case 'REVERSAL': return <RotateCcw size={20} color="#e11d48" />;
     case 'TRANSFER': return isCredit ? <ArrowDownLeft size={20} color="#16a34a" /> : <ArrowUpRight size={20} color="#d97706" />;
     default: return isCredit ? <ArrowDownLeft size={20} color="#16a34a" /> : <ArrowUpRight size={20} color="#e11d48" />;
   }
@@ -56,18 +64,35 @@ export function WalletScreen({ navigation, route }: any) {
   const [tierModalVisible, setTierModalVisible] = useState(false);
   const [rewardCalVisible, setRewardCalVisible] = useState(false);
   const [coinInfo, setCoinInfo] = useState<LedgerType | null>(null);
+  // Coin expiry. null (or onCoinBatches false) = no expiry UI, today's wallet.
+  const [summary, setSummary] = useState<WalletSummary | null>(null);
+  const [batchesVisible, setBatchesVisible] = useState(false);
+
+  // The latest good summary survives a failed refetch, and only the newest
+  // fetch may update the screen (focus and mount can overlap).
+  const summaryRef = useRef<WalletSummary | null>(null);
+  const fetchSeq = useRef(0);
 
   const fetchWalletData = async () => {
+    const seq = ++fetchSeq.current;
     try {
-      const [profileData, txData, streakData]: [any, any, StreakStatus | null] = await Promise.all([
+      const [profileData, txData, streakData, walletData]: [any, any, StreakStatus | null, WalletSummary | null] = await Promise.all([
         profileService.getProfile().catch(() => ({})),
         profileService.getTransactionHistory().catch(() => []),
         streakService.getStatus().catch(() => null),
+        walletService.getSummary().catch(() => summaryRef.current),
       ]);
+      if (seq !== fetchSeq.current) return;
+      summaryRef.current = walletData;
       const reward = profileData.rewardCoins ?? profileData.coins ?? profileData.balance ?? 0;
-      setPickupCoins(profileData.pickupCoins ?? 0);
-      setRewardCoins(reward);
-      setLifetime(profileData.totalCoinsEarned ?? (profileData.pickupCoins ?? 0) + reward);
+      // `available` leaves out coins past their date that the midnight job hasn't
+      // removed yet, so it wins over the profile's numbers when the server has it.
+      const pickup = walletData ? walletData.available.pickup : (profileData.pickupCoins ?? 0);
+      const rewardNow = walletData ? walletData.available.reward : reward;
+      setPickupCoins(pickup);
+      setRewardCoins(rewardNow);
+      setLifetime(walletData?.totalEarned ?? profileData.totalCoinsEarned ?? (profileData.pickupCoins ?? 0) + reward);
+      setSummary(walletData);
       setStreak(streakData);
       setTransactions(Array.isArray(txData) ? txData : []);
     } catch (error) {
@@ -82,6 +107,16 @@ export function WalletScreen({ navigation, route }: any) {
     fetchWalletData();
     return unsubscribe;
   }, [navigation]);
+
+  // A coin notification opened the wallet while it was already showing.
+  const openedAt = route?.params?.at;
+  useEffect(() => {
+    if (openedAt) fetchWalletData();
+  }, [openedAt]);
+
+  const expiry = summary?.onCoinBatches ? summary : null;
+  const soon = expiry?.expiringSoon?.amount ? expiry.expiringSoon : null;
+  const pending = summary?.pending ?? 0;
 
   // Tabs stay mounted, so the wallet kept its scroll position. Go back to the top
   // when the user switches to another tab, but not when a screen such as
@@ -132,7 +167,7 @@ export function WalletScreen({ navigation, route }: any) {
     return {
       id: tx._id || tx.id,
       source: tx.source as string | undefined,
-      type: (tx.description || (isCredit ? 'Credit' : 'Debit'))
+      type: (TX_LABEL[tx.source] || tx.description || (isCredit ? 'Credit' : 'Debit'))
         .replace(/\s*[-—]\s*(Easy|Medium|Hard)$/i, '')
         .replace(/\s*[-—]\s*\w+\s*\((easy|medium|hard)\)/i, '')
         .replace(/\s*\((easy|medium|hard)\)/i, '')
@@ -140,6 +175,7 @@ export function WalletScreen({ navigation, route }: any) {
       amount: tx.amount || 0,
       isCredit,
       date: dateStr,
+      validTill: isCredit ? validTillLabel(tx.expiryDate) : '',
     };
   };
 
@@ -232,6 +268,12 @@ export function WalletScreen({ navigation, route }: any) {
                 <Text style={styles.walletSub}>{tierMeta.name} {rewardRate}:1 · {formatRupees(rupeesFor(rewardCoins, rewardRate))}</Text>
               </View>
             </View>
+            {pending > 0 && (
+              <View style={styles.pendingRow}>
+                <Clock size={13} color="#fcd34d" />
+                <Text style={styles.pendingText}>{formatNumber(pending)} {coinWord(pending)} pending · not usable yet</Text>
+              </View>
+            )}
           </View>
           <FestiveTicker />
         </LinearGradient>
@@ -257,6 +299,47 @@ export function WalletScreen({ navigation, route }: any) {
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Coin expiry: a banner when coins expire soon, else a quiet next-expiry line */}
+        {soon ? (
+          <View style={styles.expiryBanner}>
+            <View style={styles.expiryHead}>
+              <Hourglass size={20} color="#d97706" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.expiryTitle}>
+                  {formatNumber(soon.amount)} {coinWord(soon.amount)} expire in the next {expiringWindow(expiry)} days
+                </Text>
+                <Text style={styles.expiryText}>
+                  {[
+                    soon.pickup ? `${formatNumber(soon.pickup)} pickup` : '',
+                    soon.reward ? `${formatNumber(soon.reward)} reward` : '',
+                    expiry?.nextExpiry?.date ? `first on ${formatExpiryDate(expiry.nextExpiry.date)}` : '',
+                  ].filter(Boolean).join(' · ')}. Use them before they expire.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.expiryActions}>
+              <TouchableOpacity style={styles.expiryBtn} onPress={onRedeemPress} activeOpacity={0.85}>
+                <Text style={styles.expiryBtnText}>Redeem</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.expiryBtn} onPress={() => navigation.navigate('Transfer')} activeOpacity={0.85}>
+                <Text style={styles.expiryBtnText}>Send coins</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.expiryLink} onPress={() => setBatchesVisible(true)} activeOpacity={0.7}>
+                <Text style={styles.expiryLinkText}>See details</Text>
+                <ChevronRight size={14} color="#b45309" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : expiry?.nextExpiry?.date ? (
+          <TouchableOpacity style={styles.nextExpiryRow} onPress={() => setBatchesVisible(true)} activeOpacity={0.8} accessibilityLabel="Show coin expiry details">
+            <CalendarClock size={16} color={colors.textMuted} />
+            <Text style={styles.nextExpiryText}>
+              Next expiry: {formatNumber(expiry.nextExpiry.amount)} {coinWord(expiry.nextExpiry.amount)} on {formatExpiryDate(expiry.nextExpiry.date)}
+            </Text>
+            <ChevronRight size={16} color={colors.textFaint} />
+          </TouchableOpacity>
+        ) : null}
 
         {/* Action Buttons */}
         <View style={styles.actionRow}>
@@ -310,6 +393,7 @@ export function WalletScreen({ navigation, route }: any) {
                       <Clock size={12} color={colors.textFaint} />
                       <Text style={styles.txDate}>{tx.date}</Text>
                     </View>
+                    {!!tx.validTill && <Text style={styles.txValidTill}>{tx.validTill}</Text>}
                   </View>
                   <View style={styles.txAmountContainer}>
                     <Text style={[styles.txAmount, { color: tx.isCredit ? colors.primary : colors.danger }]}>
@@ -460,6 +544,8 @@ export function WalletScreen({ navigation, route }: any) {
         </View>
       </Modal>
 
+      <CoinBatchesModal visible={batchesVisible} onClose={() => setBatchesVisible(false)} />
+
       <RewardStreakCalendarModal
         visible={rewardCalVisible}
         onClose={() => setRewardCalVisible(false)}
@@ -531,6 +617,29 @@ const useStyles = makeStyles((c) => ({
   freezeBtnDisabled: { backgroundColor: '#94a3b8' },
   freezeBtnText: { color: 'white', fontWeight: '800', fontSize: 13 },
 
+  pendingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, alignSelf: 'flex-start', backgroundColor: 'rgba(252,211,77,0.14)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 100 },
+  pendingText: { color: '#fde68a', fontSize: 12, fontWeight: '700' },
+
+  expiryBanner: {
+    marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 16,
+    backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fcd34d',
+    maxWidth: 800, width: '100%', alignSelf: 'center',
+  },
+  expiryHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  expiryTitle: { color: '#92400e', fontSize: 13.5, fontWeight: '900', marginBottom: 2 },
+  expiryText: { color: '#78350f', fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  expiryActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginLeft: 32, flexWrap: 'wrap' },
+  expiryBtn: { backgroundColor: '#d97706', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 100 },
+  expiryBtnText: { color: 'white', fontWeight: '800', fontSize: 12.5 },
+  expiryLink: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 8 },
+  expiryLinkText: { color: '#b45309', fontWeight: '800', fontSize: 12.5 },
+  nextExpiryRow: {
+    marginTop: 16, marginHorizontal: 16, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: c.surface, borderWidth: 1, borderColor: c.border,
+    maxWidth: 800, width: '100%', alignSelf: 'center',
+  },
+  nextExpiryText: { flex: 1, color: c.textMuted, fontSize: 13, fontWeight: '700' },
+
   actionRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginTop: 20, maxWidth: 800, width: '100%', alignSelf: 'center' },
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 100, borderWidth: 1.5, backgroundColor: c.surface },
   actionBtnGreen: { borderColor: '#86efac' },
@@ -548,6 +657,7 @@ const useStyles = makeStyles((c) => ({
   txType: { fontSize: 14, fontWeight: '800', color: c.text, marginBottom: 3 },
   txTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   txDate: { fontSize: 11, color: c.textMuted, fontWeight: '500' },
+  txValidTill: { fontSize: 11, color: '#b45309', fontWeight: '700', marginTop: 3 },
   txAmountContainer: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   txAmount: { fontSize: 15, fontWeight: '900' },
 

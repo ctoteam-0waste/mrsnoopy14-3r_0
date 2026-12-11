@@ -25,6 +25,9 @@ const TYPE_SCREEN: Record<string, string> = {
   STREAK_REMINDER: 'Quiz',
   REDEEM_REMINDER: 'Redeem',
   COINS_REMINDER: 'Wallet',
+  COIN_EXPIRY_REMINDER: 'Wallet',
+  COINS_EXPIRED: 'Wallet',
+  COIN_EXPIRY_TNC_NOTICE: 'Wallet',
   PICKUP_REMINDER: 'SchedulePickup',
   REFERRAL_NUDGE: 'Referral',
   OFFER: 'Store',
@@ -32,7 +35,8 @@ const TYPE_SCREEN: Record<string, string> = {
 
 function goToScreen(nav: any, screen?: string): boolean {
   if (!screen) return false;
-  if (TAB_SCREENS.includes(screen)) { nav.navigate('App', { screen }); return true; }
+  // `at` changes on every open, so a Wallet that is already showing refetches.
+  if (TAB_SCREENS.includes(screen)) { nav.navigate('App', { screen, params: { at: Date.now() } }); return true; }
   if (STACK_SCREENS.includes(screen)) { nav.navigate(screen); return true; }
   return false;
 }
@@ -113,6 +117,10 @@ export function routeNotification(data: any, actionIdentifier?: string): void {
         break;
     }
   }
+
+  // Coin pushes (credited with a "valid till" date, expiry reminders) ask for the
+  // Wallet, even the pickup-credited one that carries a bookingId.
+  if (target === 'Wallet') { goToScreen(nav, 'Wallet'); return; }
 
   // ── TRANSACTIONAL — the pickup lifecycle. ──
   const stage = bookingStage(kind, status);

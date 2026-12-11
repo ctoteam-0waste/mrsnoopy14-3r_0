@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, User, Hash, Landmark, ShieldCheck, CheckCircle2, Coins } from 'lucide-react-native';
+import { ChevronLeft, User, Hash, Landmark, ShieldCheck, CheckCircle2, Coins, Hourglass } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { redeemService } from '../services/redeem';
 import { profileService } from '../services/profile';
+import { walletService, expiringWindow } from '../services/wallet';
 import { streakService } from '../services/streak';
 import { showAlert } from '../utils/alert';
 import { useRedeemNotice } from '../utils/redeemInfo';
@@ -64,6 +65,8 @@ export function RedeemScreen({ navigation, route }: any) {
   const [rateReady, setRateReady] = useState(isPickup);
   const [tier, setTier] = useState<string>('');
   const [isBalanceLoading, setIsBalanceLoading] = useState(true);
+  // Coins in this wallet that expire within the window; withdrawals use them first.
+  const [expiringHere, setExpiringHere] = useState<{ amount: number; withinDays: number } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   // The amount the server priced the request at, shown once it is placed.
@@ -82,14 +85,19 @@ export function RedeemScreen({ navigation, route }: any) {
   }, [ledger]);
 
   useEffect(() => {
-    profileService.getProfile()
-      .then((profile) => {
-        const b = isPickup
-          ? (profile.pickupCoins ?? 0)
-          : (profile.rewardCoins ?? profile.coins ?? 0);
+    // `available` from the wallet summary leaves out coins already past their
+    // expiry date; the profile is the fallback.
+    Promise.all([profileService.getProfile().catch(() => null), walletService.getSummary().catch(() => null)])
+      .then(([profile, w]) => {
+        const b = w
+          ? w.available[ledger]
+          : isPickup
+          ? (profile?.pickupCoins ?? 0)
+          : (profile?.rewardCoins ?? profile?.coins ?? 0);
         setBalance(b);
+        const soon = w?.onCoinBatches ? Number(w.expiringSoon?.[ledger]) || 0 : 0;
+        setExpiringHere(soon > 0 ? { amount: soon, withinDays: expiringWindow(w) } : null);
       })
-      .catch(() => {})
       .finally(() => setIsBalanceLoading(false));
     // Reward Wallet rate is live — always confirm it against /streak/status at submit time.
     if (!isPickup) {
@@ -268,6 +276,14 @@ export function RedeemScreen({ navigation, route }: any) {
                   : `≈ ${formatRupees(rupees)} will be sent to your bank account`}
               </Text>
             )}
+            {expiringHere && (
+              <View style={styles.expiryNote}>
+                <Hourglass size={14} color="#b45309" />
+                <Text style={styles.expiryNoteText}>
+                  {formatNumber(expiringHere.amount)} {isPickup ? 'pickup' : 'reward'} {expiringHere.amount === 1 ? 'coin expires' : 'coins expire'} in the next {expiringHere.withinDays} days. They're used first when you withdraw.
+                </Text>
+              </View>
+            )}
           </View>
 
           <Text style={styles.sectionTitle}>Bank details</Text>
@@ -380,6 +396,8 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 100, paddingHorizontal: 16, paddingVertical: 8, marginTop: 16,
   },
+  expiryNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12, padding: 10, borderRadius: 12, backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a' },
+  expiryNoteText: { flex: 1, fontSize: 12.5, color: '#92400e', fontWeight: '600', lineHeight: 18 },
   balanceText: { color: 'white', fontWeight: '800', fontSize: 13 },
   rateNote: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12, textAlign: 'center', marginTop: 8 },
 

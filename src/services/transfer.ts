@@ -15,6 +15,9 @@ export interface TransferSide {
   coins: number;
   rate: number;  // coins per ₹1 for that side (lower = better tier)
   value: number; // ₹ value at that side's rate
+  // Received side only: earliest IST expiry date of the coins the recipient gets
+  // (they keep the sender's dates). null when they don't expire.
+  earliestExpiry?: string | null;
 }
 
 export interface TransferQuote {
