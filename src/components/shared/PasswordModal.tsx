@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
-import { Lock, CheckCircle2, X } from 'lucide-react-native';
+import { Lock, CheckCircle2, X, Eye, EyeOff } from 'lucide-react-native';
 import { profileService } from '../../services/profile';
 import { authService } from '../../services/auth';
 import { OtpInput } from './OtpInput';
@@ -30,6 +30,29 @@ const formatWait = (s: number) => {
   const m = Math.ceil((s % 3600) / 60);
   return m ? `${h} h ${m} min` : `${h} h`;
 };
+
+// KAR-895: a password box with an eye button inside it, on the right. Tapping it
+// shows what was typed; tapping again hides it. Hidden by default, and each box
+// has its own button. Typing is not cleared when the button is tapped.
+function SecretInput({ marginTop = 0, ...props }: React.ComponentProps<typeof TextInput> & { marginTop?: number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [hidden, setHidden] = useState(true);
+  return (
+    <View style={{ marginTop }}>
+      <TextInput {...props} style={[styles.input, { paddingRight: 48 }]} secureTextEntry={hidden} />
+      <TouchableOpacity
+        style={styles.eyeBtn}
+        onPress={() => setHidden((h) => !h)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+      >
+        {hidden ? <EyeOff size={18} color={colors.textFaint} /> : <Eye size={18} color={colors.textFaint} />}
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export function PasswordModal({
   visible,
@@ -119,7 +142,8 @@ export function PasswordModal({
   const save = async () => {
     if (busy) return;
     setError(''); setNote('');
-    if (newPassword.length < 6) { setError('The new password must be at least 6 characters.'); return; }
+    // KAR-896: the password rule (team decision 11 Dec): at least 8 characters, with a number.
+    if (newPassword.length < 8 || !/\d/.test(newPassword)) { setError('The new password must be at least 8 characters and include at least 1 number.'); return; }
     if (newPassword !== confirmPassword) { setError('The two new passwords are not the same.'); return; }
     setBusy(true);
     try {
@@ -205,11 +229,9 @@ export function PasswordModal({
 
                 {/* Proof */}
                 {proof === 'password' && (
-                  <TextInput
-                    style={styles.input}
+                  <SecretInput
                     value={currentPassword}
                     onChangeText={(t) => { setCurrentPassword(t); setError(''); }}
-                    secureTextEntry
                     placeholder="Current password"
                     placeholderTextColor={colors.textFaint}
                     autoComplete="password"
@@ -261,20 +283,18 @@ export function PasswordModal({
                 )}
 
                 {/* New password */}
-                <TextInput
-                  style={[styles.input, { marginTop: 16 }]}
+                {/* KAR-897: no rule in the placeholder; a wrong password gets the rule as an error */}
+                <SecretInput
+                  marginTop={16}
                   value={newPassword}
                   onChangeText={(t) => { setNewPassword(t); setError(''); }}
-                  secureTextEntry
-                  placeholder="New password (min 6 characters)"
+                  placeholder="New password"
                   placeholderTextColor={colors.textFaint}
                   autoComplete="password-new"
                 />
-                <TextInput
-                  style={styles.input}
+                <SecretInput
                   value={confirmPassword}
                   onChangeText={(t) => { setConfirmPassword(t); setError(''); }}
-                  secureTextEntry
                   placeholder="Confirm new password"
                   placeholderTextColor={colors.textFaint}
                   autoComplete="password-new"
@@ -310,6 +330,7 @@ const useStyles = makeStyles((c) => ({
   sub: { fontSize: 14, color: c.textMuted, lineHeight: 20, marginBottom: 16 },
   label: { fontSize: 13, color: c.textMuted, fontWeight: '600' },
   input: { height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBg, paddingHorizontal: 16, fontSize: 15, color: c.text, marginBottom: 10 },
+  eyeBtn: { position: 'absolute', right: 6, top: 0, height: 52, width: 40, alignItems: 'center', justifyContent: 'center' },
   error: { color: c.danger, fontSize: 12.5, fontWeight: '600', textAlign: 'center', marginTop: 4, marginBottom: 12 },
   note: { color: c.textMuted, fontSize: 12.5, textAlign: 'center', marginTop: 4, marginBottom: 12 },
   primaryBtn: { height: 52, borderRadius: 14, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
