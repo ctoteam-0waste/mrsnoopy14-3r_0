@@ -32,7 +32,8 @@ export function OtpInput({ value, onChange, disabled }: { value: string; onChang
 }
 
 const useStyles = makeStyles((c) => ({
-  otpRow: { flexDirection: 'row', gap: 8, marginTop: 24, marginBottom: 8 },
+  // KAR-894: centred, so in a wide window the six boxes don't sit on the left
+  otpRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 24, marginBottom: 8 },
   otpBox: { flex: 1, maxWidth: 52, height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   otpBoxActive: { borderColor: c.primary },
   otpDigit: { fontSize: 22, fontWeight: '800', color: c.text },
