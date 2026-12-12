@@ -10,6 +10,8 @@ import { AppNotification, useNotifications } from '../../context/NotificationCon
 import { routeNotification } from '../../utils/notificationRoute';
 import { SCREEN_WIDTH } from '../../utils/layout';
 import { useTheme, makeStyles } from '../../theme';
+import { festiveHeaderColors, festiveEdge } from '../../theme/festival';
+import { FestiveHeaderDecor } from '../festive/Festival';
 
 interface Props {
   visible: boolean;
@@ -191,7 +193,8 @@ export function NotificationPanel({ visible, onClose, notifications, unreadCount
       <Animated.View style={[styles.panel, { transform: [{ translateX: slideAnim }] }]}>
 
         {/* Header */}
-        <LinearGradient colors={['#052e16', '#166534']} style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534'])} style={[styles.header, festiveEdge(), { paddingTop: insets.top + 14 }]}>
+          <FestiveHeaderDecor />
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
             <X size={20} color="white" />
           </TouchableOpacity>
