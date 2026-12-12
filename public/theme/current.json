@@ -13,6 +13,7 @@
     {
       "id": "christmas-2026",
       "enabled": false,
+      "mascotHat": "santa",
       "name": "Christmas",
       "start": "2026-12-16",
       "end": "2026-12-26",
@@ -65,6 +66,7 @@
     {
       "id": "new-year-2027",
       "enabled": false,
+      "mascotHat": "party",
       "name": "New Year",
       "start": "2026-12-26",
       "end": "2027-01-04",

@@ -15,6 +15,8 @@ import { EarthBuddy } from '../components/carbon/EarthBuddy';
 import { ShareSheet } from '../components/carbon/ShareSheet';
 import { DrivingComparison } from '../components/carbon/CarbonExplain';
 import { CarbonInfoButton } from '../components/carbon/CarbonInfoButton';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 // Results are monthly; after this many days the hub invites a fresh check-in.
 const CHECK_IN_DAYS = 30;
@@ -181,7 +183,8 @@ export function CarbonFootprintScreen({ navigation }: any) {
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : 100 }} showsVerticalScrollIndicator={false}>
 
         {/* Header — same gradient, padding and radius as Wallet */}
-        <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={styles.header}>
+        <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
+          <FestiveHeaderDecor />
           <View style={styles.titleRow}>
             <View style={styles.titleLeft}>
               <TouchableOpacity style={styles.iconBtn} onPress={goBack} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Go back">
@@ -473,7 +476,7 @@ export function CarbonFootprintScreen({ navigation }: any) {
         <View style={{ height: Platform.OS === 'web' ? 48 : 32 }} />
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
-      <StatusBarCover color="#052e16" />
+      <StatusBarCover color={festiveStatusColor('#052e16')} />
 
       <ShareSheet result={latest} visible={shareOpen} onClose={() => setShareOpen(false)} reducedKg={typeof delta === 'number' && delta < 0 ? -delta : null} />
 

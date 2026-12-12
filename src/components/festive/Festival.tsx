@@ -341,10 +341,12 @@ export function FestiveHomeBanner({ onNavigate, wide }: { onNavigate: (target: B
         )}
         {f.snowCaps && <SnowCap height={wide ? 20 : 16} />}
         {!!b.figure && (
-          <Image source={{ uri: b.figure }} resizeMode="contain" accessibilityIgnoresInvertColors
-            style={{ position: 'absolute', right: -6, bottom: -12, width: figW, height: figW }} />
+          // Centred on the card's height, so it isn't cut off at the bottom.
+          <View pointerEvents="none" style={{ position: 'absolute', right: wide ? 10 : 2, top: 0, bottom: 0, width: figW, justifyContent: 'center' }}>
+            <Image source={{ uri: b.figure }} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: figW, height: figW }} />
+          </View>
         )}
-        <View style={[s.cardBody, f.snowCaps && { paddingTop: 26 }, !!b.figure && { paddingRight: figW - 14 }]}>
+        <View style={[s.cardBody, f.snowCaps && { paddingTop: 26 }, !!b.figure && { paddingRight: figW + (wide ? 6 : -4) }]}>
           <Text style={[s.cardTitle, { color: b.textColor }]} numberOfLines={2}>{b.title}</Text>
           {!!b.subtitle && <Text style={[s.cardSub, { color: b.textColor }]} numberOfLines={3}>{b.subtitle}</Text>}
           {!!b.cta && (

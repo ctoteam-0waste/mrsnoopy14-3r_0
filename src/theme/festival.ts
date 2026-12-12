@@ -57,6 +57,14 @@ export type FestiveFigure =
   | { kind: 'sign'; text: string };
 export type FigureSlot = 'header' | 'success' | 'landing';
 
+export type MascotHat = { kind: 'santa' } | { kind: 'party' } | { kind: 'image'; uri: string };
+
+function parseMascotHat(v: any): MascotHat | null {
+  if (v === 'santa' || v === 'party') return { kind: v };
+  const uri = v && typeof v === 'object' ? assetUrl(v.image) : undefined;
+  return uri ? { kind: 'image', uri } : null;
+}
+
 export type Festival = {
   id: string;
   enabled: boolean;
@@ -91,6 +99,9 @@ export type Festival = {
   backdropColors: string[];
   // Figure slots: Home header, pickup-booked screen, website landing hero.
   figures: Record<FigureSlot, FestiveFigure | null>;
+  // Hat on Earth Buddy (carbon footprint card and screens): built-in "santa" or "party",
+  // or { "image": url } for any other event. Without it the mascot wears nothing.
+  mascotHat: MascotHat | null;
   logo?: string;
   appIcon?: string;
   landing: FestivalLanding | null;
@@ -284,6 +295,7 @@ export function parseFestival(t: any): Festival | null {
       success: parseFigure(t.figures?.success) ?? (t.snowman === true ? { kind: 'snowman' } : null),
       landing: parseFigure(t.figures?.landing) ?? (t.snowman === true ? { kind: 'snowman' } : null),
     },
+    mascotHat: parseMascotHat(t.mascotHat),
     logo: assetUrl(t.logo),
     appIcon: str(t.appIcon, 30),
     landing: parseLanding(t.landing),

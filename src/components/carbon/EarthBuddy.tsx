@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Animated, Easing, Platform, AccessibilityInfo } from 'react-native';
-import { makeStyles } from '../../theme';
+import { makeStyles, useTheme } from '../../theme';
+import { MascotHat } from '../festive/MascotHat';
 
 // Earth Buddy, the KarmaVerse mascot, animated from the same layered artwork as
 // MascotPopupBanner: a mouth-closed base, the smiling (mouth-open) frame on top,
@@ -27,6 +28,7 @@ export function EarthBuddy({ size = 72, face = false, animate = true, talking = 
   size?: number; face?: boolean; animate?: boolean; talking?: boolean; wave?: boolean; cheer?: boolean;
 }) {
   const styles = useStyles();
+  const hat = useTheme().festival?.mascotHat ?? null;
   const [reduce, setReduce] = useState(false);
   const blink = useRef(new Animated.Value(0)).current;
   const mouth = useRef(new Animated.Value(1)).current; // 1 = smiling frame visible
@@ -88,6 +90,7 @@ export function EarthBuddy({ size = 72, face = false, animate = true, talking = 
           </Animated.View>
         )}
       </View>
+      {!!hat && <MascotHat hat={hat} img={img} offset={offset} />}
     </Animated.View>
   );
 }

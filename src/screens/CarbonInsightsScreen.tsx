@@ -9,6 +9,8 @@ import { useTheme, makeStyles } from '../theme';
 import { carbonService, CarbonResult, CarbonSummary, CarbonGoalState, CarbonCategoryKey, CARBON_CATEGORY_ORDER } from '../services/carbon';
 import { CARBON_CATEGORIES, formatKg, formatAssessed, chartDateLines } from '../utils/carbon';
 import { EmptyValue } from '../components/carbon/CarbonVisuals';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 // Carbon insights — the visual dashboard. Every number here comes from stored
 // results (GET /result/history) and the summary; the app only formats and compares
@@ -319,7 +321,8 @@ export function CarbonInsightsScreen({ navigation }: any) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar barStyle="light-content" />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : 100 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#052e16', '#166534', '#15803d']} style={styles.header}>
+        <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
+          <FestiveHeaderDecor />
           <View style={styles.titleRow}>
             <TouchableOpacity style={styles.iconBtn} onPress={goBack} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Go back">
               <ChevronLeft size={22} color="white" />
@@ -454,7 +457,7 @@ export function CarbonInsightsScreen({ navigation }: any) {
         <View style={{ height: Platform.OS === 'web' ? 48 : 32 }} />
         {Platform.OS === 'web' && <WebFooter />}
       </ScrollView>
-      <StatusBarCover color="#052e16" />
+      <StatusBarCover color={festiveStatusColor('#052e16')} />
     </View>
   );
 }

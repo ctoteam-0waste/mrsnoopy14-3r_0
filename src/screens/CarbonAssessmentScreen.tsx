@@ -15,6 +15,8 @@ import { TopicStepper, useCountUp, Confetti } from '../components/carbon/CarbonV
 import { EarthBuddy, TypingDots } from '../components/carbon/EarthBuddy';
 import { ShareSheet } from '../components/carbon/ShareSheet';
 import { DrivingComparison } from '../components/carbon/CarbonExplain';
+import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
+import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 type Phase = 'loading' | 'intro' | 'starting' | 'chat' | 'sending' | 'result';
 type LoggedAnswer = { field: Field; label: string; value: FieldValue; updated?: boolean };
@@ -573,8 +575,9 @@ export function CarbonAssessmentScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor="#064e3b" />
-      <LinearGradient colors={['#064e3b', '#166534']} style={styles.headerBg}>
+      <StatusBar barStyle="light-content" backgroundColor={festiveStatusColor('#064e3b')} />
+      <LinearGradient colors={festiveHeaderColors(['#064e3b', '#166534'])} style={[styles.headerBg, festiveEdge()]}>
+        <FestiveHeaderDecor />
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeBtn} onPress={close} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Close assessment">
             <X size={22} color="white" />
