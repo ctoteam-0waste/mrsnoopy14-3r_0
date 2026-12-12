@@ -85,7 +85,7 @@ export function EarthBuddy({ size = 72, face = false, animate = true, talking = 
         <Animated.Image source={SMILE} style={[layer, { opacity: mouth }]} resizeMode="contain" />
         <Animated.Image source={BLINK} style={[layer, { opacity: blink }]} resizeMode="contain" />
         {!face && (
-          <Animated.View style={{ position: 'absolute', left: 51 * k, top: 24 * k, width: 19 * k, height: 22 * k, transform: [{ rotate }] }}>
+          <Animated.View style={{ position: 'absolute', left: 51 * k, top: 24 * k, width: 19 * k, height: 22 * k, transformOrigin: '25% 90%', transform: [{ rotate }] }}>
             <Image source={ARM} style={{ width: 19 * k, height: 22 * k }} resizeMode="contain" />
           </Animated.View>
         )}

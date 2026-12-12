@@ -267,7 +267,7 @@ const useStyles = makeStyles((c) => ({
   mascotImgOverlay: { position: 'absolute', top: 0, left: 0 },
   // Positioned/sized to match the raised-arm crop's box within the 1254x1254
   // source, scaled down to the 76px mascotImg display size (×0.0606).
-  armOverlayWrap: { position: 'absolute', left: 51, top: 24, width: 19, height: 22 },
+  armOverlayWrap: { position: 'absolute', left: 51, top: 24, width: 19, height: 22, transformOrigin: '25% 90%' },
   armOverlayImg: { width: 19, height: 22 },
   speechBubble: {
     minWidth: 110, maxWidth: 200, marginBottom: 8,
