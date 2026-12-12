@@ -186,12 +186,10 @@ export function CarbonFootprintScreen({ navigation }: any) {
         <LinearGradient colors={festiveHeaderColors(['#052e16', '#166534', '#15803d'])} style={[styles.header, festiveEdge()]}>
           <FestiveHeaderDecor />
           <View style={styles.titleRow}>
-            <View style={styles.titleLeft}>
-              <TouchableOpacity style={styles.iconBtn} onPress={goBack} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Go back">
-                <ChevronLeft size={22} color="white" />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle} numberOfLines={2} accessibilityRole="header">My carbon footprint</Text>
-            </View>
+            <TouchableOpacity style={styles.iconBtn} onPress={goBack} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Go back">
+              <ChevronLeft size={22} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">My carbon footprint</Text>
             {/* "What is a carbon footprint?" (KAR-586) */}
             <CarbonInfoButton size={22} style={styles.iconBtn} />
           </View>
@@ -528,8 +526,7 @@ const useStyles = makeStyles((c) => ({
 
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, maxWidth: 800, width: '100%', alignSelf: 'center', gap: 10 },
-  titleLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  headerTitle: { fontSize: 26, lineHeight: 30, fontWeight: '900', color: 'white', flexShrink: 1 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '900', color: 'white', textAlign: 'center' },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
 
   heroCard: {

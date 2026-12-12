@@ -328,6 +328,7 @@ export function CarbonInsightsScreen({ navigation }: any) {
               <ChevronLeft size={22} color="white" />
             </TouchableOpacity>
             <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">Carbon insights</Text>
+            <View style={styles.iconSpacer} />
           </View>
           {/* Hero figure — the one number this view leads with */}
           <View style={styles.heroCard}>
@@ -467,7 +468,8 @@ const useStyles = makeStyles((c) => ({
 
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20, maxWidth: 800, width: '100%', alignSelf: 'center' },
-  headerTitle: { fontSize: 26, fontWeight: '900', color: 'white', flexShrink: 1 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '900', color: 'white', textAlign: 'center' },
+  iconSpacer: { width: 40, height: 40 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   heroCard: { borderRadius: 24, padding: 20, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', maxWidth: 800, width: '100%', alignSelf: 'center' },
   cardLabel: { color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '700', letterSpacing: 0.3, marginBottom: 14 },

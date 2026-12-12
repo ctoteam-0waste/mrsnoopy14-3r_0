@@ -9,9 +9,9 @@ import type { MascotHat as Hat } from '../../theme/festival';
 export function MascotHat({ hat, img, offset }: { hat: Hat; img: number; offset: { left: number; top: number } }) {
   const [failed, setFailed] = useState(false);
   if (hat.kind === 'party') {
-    const w = img * 0.3;
+    const w = img * 0.32;
     return (
-      <View pointerEvents="none" style={{ position: 'absolute', left: offset.left + img * 0.31, top: offset.top - img * 0.1, width: w, height: w * 1.15, transform: [{ rotate: '-14deg' }] }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: offset.left + img * 0.32, top: offset.top - img * 0.15, width: w, height: w * 1.15, transform: [{ rotate: '-6deg' }] }}>
         <Svg width="100%" height="100%" viewBox="0 0 60 69">
           <Path d="M30 8 L54 62 Q30 70 6 62 Z" fill="#facc15" />
           <G opacity={0.9}>
