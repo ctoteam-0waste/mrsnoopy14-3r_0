@@ -472,16 +472,24 @@ export function SleighFlyby({ themeId, loop, image, every = 'day', gapMinutes = 
   }, [themeId, loop]);
 
   const wide = (box?.w ?? 0) >= 900;
+  // Start each flight once. A layout change (rotation, leaving the tab mid-flight) must
+  // not start it again, or Santa would fly twice for one visit.
+  const ready = !!box && !!show && reduce === false;
+  const started = useRef(-1);
+  const anim = useRef<Animated.CompositeAnimation | null>(null);
+  useEffect(() => () => anim.current?.stop(), []);
   useEffect(() => {
-    if (!box || !show || reduce !== false) return;
+    if (!ready) return;
+    if (!loop && started.current === flight) return;
+    started.current = flight;
+    anim.current?.stop();
     p.setValue(0);
     const fly = Animated.timing(p, { toValue: 1, duration: wide ? 9000 : 7000, easing: Easing.linear, useNativeDriver: NATIVE });
-    const anim = loop
+    anim.current = loop
       ? Animated.loop(Animated.sequence([Animated.timing(p, { toValue: 0, duration: 0, useNativeDriver: NATIVE }), fly, Animated.delay(2500)]))
       : Animated.sequence([Animated.delay(900), fly]);
-    anim.start(({ finished }) => { if (finished && !loop) setShow(false); });
-    return () => anim.stop();
-  }, [box, show, flight, reduce, loop, wide, p]);
+    anim.current.start(() => { if (!loop) setShow(false); });
+  }, [ready, flight, loop, wide, p]);
 
   const width = box ? (wide ? 340 : Math.min(240, box.w * 0.62)) : 0;
   const height = (width * 260) / 700;
