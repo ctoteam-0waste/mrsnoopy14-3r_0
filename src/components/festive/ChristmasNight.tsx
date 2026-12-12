@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, AppState, Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
@@ -423,18 +424,42 @@ function SleighWithTrail({ width, run }: { width: number; run: boolean }) {
 
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const flownThisSession = new Set<string>();
+const lastFlight = new Map<string, number>();
 
-// Santa crosses the header once a day (every time while previewing a theme), climbing past
-// the moon with sparks streaming behind. Never shown with reduce motion on.
+// Santa crosses the header, climbing past the moon with sparks streaming behind. The theme
+// picks how often: every: 'day' = once a day; 'visit' = each time Home opens (or the app
+// comes back to it), but not again within gapMinutes, and never again while the user stays.
+// Loops while previewing a theme. Never shown with reduce motion on.
 // image: a cut-out picture from the theme folder flies across instead of the sleigh.
-export function SleighFlyby({ themeId, loop, image }: { themeId: string; loop: boolean; image?: string }) {
+export function SleighFlyby({ themeId, loop, image, every = 'day', gapMinutes = 2 }: {
+  themeId: string; loop: boolean; image?: string; every?: 'day' | 'visit'; gapMinutes?: number;
+}) {
   const reduce = useReduceMotion();
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [show, setShow] = useState<boolean | null>(loop ? true : null);
+  const [flight, setFlight] = useState(0);
   const p = useRef(new Animated.Value(0)).current;
+  const navigation = useContext(NavigationContext);
 
   useEffect(() => {
-    if (loop) return;
+    if (loop || every !== 'visit') return;
+    const tryFly = () => {
+      const now = Date.now();
+      if (now - (lastFlight.get(themeId) ?? 0) < gapMinutes * 60000) return;
+      lastFlight.set(themeId, now);
+      setShow(true);
+      setFlight((n) => n + 1);
+    };
+    tryFly();
+    const unsubscribe = navigation?.addListener?.('focus', tryFly);
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && (navigation?.isFocused?.() ?? true)) tryFly();
+    });
+    return () => { unsubscribe?.(); app.remove(); };
+  }, [themeId, loop, every, gapMinutes, navigation]);
+
+  useEffect(() => {
+    if (loop || every === 'visit') return;
     const key = `kvFlyby_${themeId}`;
     if (flownThisSession.has(themeId)) { setShow(false); return; }
     AsyncStorage.getItem(key).then((d) => {
@@ -456,7 +481,7 @@ export function SleighFlyby({ themeId, loop, image }: { themeId: string; loop: b
       : Animated.sequence([Animated.delay(900), fly]);
     anim.start(({ finished }) => { if (finished && !loop) setShow(false); });
     return () => anim.stop();
-  }, [box, show, reduce, loop, wide, p]);
+  }, [box, show, flight, reduce, loop, wide, p]);
 
   const width = box ? (wide ? 340 : Math.min(240, box.w * 0.62)) : 0;
   const height = (width * 260) / 700;

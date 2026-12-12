@@ -58,6 +58,8 @@
         "cta": "Book a free pickup"
       },
       "flyby": "sleigh",
+      "flybyEvery": "visit",
+      "flybyGapMinutes": 2,
       "snowCaps": true,
       "snowman": true,
       "tree": true,

@@ -85,8 +85,12 @@ export type Festival = {
   scheduleNote?: string;
   coinMultiplier: number;
   effect: { type: FestivalEffect; strength: EffectStrength } | null;
-  // Built-in moment that crosses the Home header ('sleigh': Santa's sleigh), once a day.
+  // Built-in moment that crosses the Home header ('sleigh': Santa's sleigh); how often: flybyEvery.
   flyby: Flyby | null;
+  // How often the fly-by crosses Home: "day" = once a day, "visit" = every time Home
+  // opens, but not again within flybyGapMinutes. Never repeats while the user stays.
+  flybyEvery: 'day' | 'visit';
+  flybyGapMinutes: number;
   // Snow resting on top of themed cards.
   snowCaps: boolean;
   // Built-in snowman: Home header, landing hero and the pickup-booked screen.
@@ -285,6 +289,8 @@ export function parseFestival(t: any): Festival | null {
       ? { type: effectType, strength: STRENGTHS.includes(t.effect?.strength) ? t.effect.strength : 'normal' }
       : null,
     flyby: parseFlyby(t.flyby),
+    flybyEvery: t.flybyEvery === 'visit' ? 'visit' : 'day',
+    flybyGapMinutes: typeof t.flybyGapMinutes === 'number' && t.flybyGapMinutes >= 0 && t.flybyGapMinutes <= 240 ? t.flybyGapMinutes : 2,
     snowCaps: t.snowCaps === true,
     snowman: t.snowman === true,
     tree: t.tree === true,

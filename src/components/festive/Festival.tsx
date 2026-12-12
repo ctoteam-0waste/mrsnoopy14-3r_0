@@ -67,7 +67,7 @@ export function FestiveHeaderDecor({ effect = true, flyby = false, moonRight }: 
       {f.header.watermark && <Watermark text={f.header.watermark} />}
       {f.header.fireworks && <FireworksLayer colors={f.backdropColors} />}
       {effect && f.effect && <FestiveEffect type={f.effect.type} strength="light" accent={f.accent ?? undefined} />}
-      {flyby && f.flyby && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} image={f.flyby === 'sleigh' ? undefined : f.flyby.image} />}
+      {flyby && f.flyby && <SleighFlyby themeId={f.id} loop={isFestivalPreview()} image={f.flyby === 'sleigh' ? undefined : f.flyby.image} every={f.flybyEvery} gapMinutes={f.flybyGapMinutes} />}
     </View>
   );
 }
