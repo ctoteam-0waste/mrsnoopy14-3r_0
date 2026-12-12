@@ -484,11 +484,39 @@ export function SleighFlyby({ themeId, loop, image }: { themeId: string; loop: b
 
 // ---------------------------------------------------------------------------------------
 // Snow resting on the top edge of a card.
+// Snow resting on the top edge of a card: a thin rim of the card's own colour stays
+// above it, so the card keeps its outline on a light page, then rounded drips of
+// uneven length with a soft shadow under them, so white snow still reads on white.
+const SNOW_W = 358;
+const SNOW_RIM = 3;
+const SNOW_BASE = 10;
+const SNOW_DRIPS = [17, 12, 21, 13, 18, 11, 23, 12, 16, 14, 20, 11, 18];
+function snowPath(shift: number) {
+  const step = SNOW_W / SNOW_DRIPS.length;
+  let d = `M0,${SNOW_RIM + shift} L${SNOW_W},${SNOW_RIM + shift} L${SNOW_W},${SNOW_BASE + shift}`;
+  for (let i = SNOW_DRIPS.length - 1; i >= 0; i--) {
+    const xa = (i + 1) * step;
+    const xb = i * step;
+    const xc = (xa + xb) / 2;
+    const depth = SNOW_DRIPS[i] + shift;
+    d += ` C${xa - step * 0.1},${depth} ${xc + step * 0.32},${depth + 2} ${xc},${depth}`;
+    d += ` C${xc - step * 0.32},${depth + 2} ${xb + step * 0.1},${SNOW_BASE + shift} ${xb},${SNOW_BASE + shift}`;
+  }
+  return d + ' Z';
+}
+const SNOW_MAIN = snowPath(0);
+const SNOW_SHADOW = snowPath(2.5);
+
 export function SnowCap({ height = 14 }: { height?: number }) {
   return (
-    <View pointerEvents="none" style={[s.abs, { left: 0, right: 0, top: 0, height }]}>
-      <Svg width="100%" height={height} viewBox="0 0 358 24" preserveAspectRatio="none">
-        <Path d="M0,0 L358,0 L358,8 C340,14 330,10 322,16 C314,22 304,14 296,10 C280,4 268,14 252,12 C236,10 226,18 214,20 C202,22 196,10 182,10 C166,10 160,18 146,16 C130,14 124,6 108,8 C92,10 88,20 72,20 C58,20 52,10 38,10 C22,10 14,16 0,12 Z" fill="#f8fafc" />
+    <View pointerEvents="none" style={[s.abs, { left: 0, right: 0, top: 0, height: height + 6 }]}>
+      <Svg width="100%" height={height + 6} viewBox="0 0 358 30" preserveAspectRatio="none">
+        <Path d={SNOW_SHADOW} fill="#0f172a" opacity={0.18} />
+        <Path d={SNOW_MAIN} fill="#f8fbff" />
+        <Path d={`M8,${SNOW_RIM + 2.2} L350,${SNOW_RIM + 2.2}`} stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />
+        <Circle cx={60} cy={7.5} r={1.1} fill="#cbd5e1" />
+        <Circle cx={170} cy={8} r={0.9} fill="#cbd5e1" />
+        <Circle cx={262} cy={7} r={1.1} fill="#cbd5e1" />
       </Svg>
     </View>
   );
