@@ -40,7 +40,7 @@ const insightText = (key: CarbonCategoryKey, share: string) =>
 // Layout, cards, banner and action row deliberately mirror WalletScreen.
 export function CarbonFootprintScreen({ navigation }: any) {
   const styles = useStyles();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, festival } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   // The category table is laid out by its own width: on a phone the bar goes under
   // the name and the kg column drops "CO₂e", so the row fits inside the card.
@@ -367,7 +367,7 @@ export function CarbonFootprintScreen({ navigation }: any) {
             </View>
           ) : !latest ? (
             <View style={styles.ctaCard}>
-              <View style={styles.ctaTop}>
+              <View style={[styles.ctaTop, !!festival?.mascotHat && { paddingTop: 16 }]}>
                 <EarthBuddy size={76} wave />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={styles.ctaTitle}>{inProgress ? 'Pick up where you left off' : "What's your carbon footprint?"}</Text>

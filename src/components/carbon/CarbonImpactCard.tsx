@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, useWindowDimensions, Animated, Easing, Pl
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { ArrowRight, CalendarClock, Leaf } from 'lucide-react-native';
-import { makeStyles } from '../../theme';
+import { makeStyles, useTheme } from '../../theme';
 import { carbonService, CarbonResult } from '../../services/carbon';
 import { BAND_LABELS, formatKg } from '../../utils/carbon';
 import { EarthBuddy } from './EarthBuddy';
@@ -76,6 +76,8 @@ export function CarbonImpactCard({ onPress }: { onPress: () => void }) {
   const daysSince = latest ? Math.max(0, Math.floor((Date.now() - new Date(latest.createdAt).getTime()) / 86400000)) : null;
   const due = daysSince !== null && daysSince >= CHECK_IN_DAYS;
   const daysLeft = daysSince !== null ? CHECK_IN_DAYS - daysSince : null;
+  // A festival hat sticks out above the mascot; move it down so the card doesn't cut it.
+  const hasHat = !!useTheme().festival?.mascotHat;
   const buddyArea = compact ? 92 : 128;
   const bubbleText = !latest ? "Let's find out! 🌍" : due ? 'Check-in time! 📅' : 'Looking good! 🌱';
 
@@ -159,7 +161,7 @@ export function CarbonImpactCard({ onPress }: { onPress: () => void }) {
             </Animated.View>
           </Animated.View>
         </View>
-        <View style={{ width: buddyArea, height: buddyArea }}>
+        <View style={{ width: buddyArea, height: buddyArea, marginTop: hasHat ? 18 : 0 }}>
           {!reduce && LEAVES.map((l, i) => <DriftingLeaf key={i} {...l} area={buddyArea} />)}
           <EarthBuddy size={buddyArea} wave />
           <Animated.View

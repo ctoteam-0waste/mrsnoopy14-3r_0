@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect, G } from 'react-native-svg';
+import Svg, { Circle, Path, Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 import type { MascotHat as Hat } from '../../theme/festival';
 
 // A festival hat for Earth Buddy, sized and placed for the mascot artwork of `img` px
@@ -8,20 +8,29 @@ import type { MascotHat as Hat } from '../../theme/festival';
 // it comes and goes with the event and needs no app release.
 export function MascotHat({ hat, img, offset }: { hat: Hat; img: number; offset: { left: number; top: number } }) {
   const [failed, setFailed] = useState(false);
+  // Each copy needs its own gradient id: on the web the same id on two screens clashes.
+  const gid = useMemo(() => `kvPartyHat${Math.random().toString(36).slice(2, 8)}`, []);
   if (hat.kind === 'party') {
-    const w = img * 0.32;
+    // Gold glitter cone with a star on top and a zigzag trim, sitting on the crown.
+    const w = img * 0.333;
     return (
-      <View pointerEvents="none" style={{ position: 'absolute', left: offset.left + img * 0.32, top: offset.top - img * 0.15, width: w, height: w * 1.15, transform: [{ rotate: '-6deg' }] }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: offset.left + img * 0.267, top: offset.top - img * 0.242, width: w, height: w * 1.15, transform: [{ rotate: '-8deg' }], transformOrigin: '50% 90%' }}>
         <Svg width="100%" height="100%" viewBox="0 0 60 69">
-          <Path d="M30 8 L54 62 Q30 70 6 62 Z" fill="#facc15" />
-          <G opacity={0.9}>
-            <Path d="M22 26 L38 26 L41 33 L19 33 Z" fill="#7c3aed" />
-            <Path d="M15 42 L45 42 L48 49 L12 49 Z" fill="#7c3aed" />
-          </G>
-          <Path d="M30 8 L18 36" stroke="#fff7d6" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
-          <Ellipse cx={30} cy={62} rx={25} ry={5} fill="#eab308" />
-          <Circle cx={30} cy={7} r={7} fill="#f472b6" />
-          <Circle cx={28} cy={5} r={2.2} fill="#fff" opacity={0.7} />
+          <Defs>
+            <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#fde68a" />
+              <Stop offset="0.5" stopColor="#f59e0b" />
+              <Stop offset="1" stopColor="#b45309" />
+            </LinearGradient>
+          </Defs>
+          <Path d="M30 9 L53 60 Q30 67 7 60 Z" fill={`url(#${gid})`} />
+          <Path d="M30 9 L20 40" stroke="#fff7d6" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+          <Circle cx={24} cy={44} r={1.4} fill="#ffffff" />
+          <Circle cx={36} cy={34} r={1.2} fill="#ffffff" />
+          <Circle cx={40} cy={50} r={1.5} fill="#ffffff" />
+          <Circle cx={29} cy={25} r={1} fill="#ffffff" />
+          <Path d="M5 59 l4 6 4-6 4 6 4-6 4 6 4-6 4 6 4-6 4 6 4-6 4 6 4-6" stroke="#fde047" strokeWidth={2.6} fill="none" strokeLinejoin="round" />
+          <Path d="M30 0 l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6-4.2-3.8 5.6-.6z" fill="#fef08a" stroke="#f59e0b" strokeWidth={0.8} />
         </Svg>
       </View>
     );
