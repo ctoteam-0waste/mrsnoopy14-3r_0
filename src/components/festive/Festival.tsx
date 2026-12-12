@@ -289,6 +289,7 @@ function ReceiptLine({ label, value, strong }: { label: string; value: string; s
 export function FestiveHomeBanner({ onNavigate, wide }: { onNavigate: (target: BannerTarget) => void; wide?: boolean }) {
   const { festival: f, colors } = useTheme();
   const [imgFailed, setImgFailed] = useState(false);
+  const [cardH, setCardH] = useState(0);
   const b = f?.banner;
   if (!f || !b) return null;
   const press = b.target ? () => onNavigate(b.target!) : undefined;
@@ -333,17 +334,19 @@ export function FestiveHomeBanner({ onNavigate, wide }: { onNavigate: (target: B
 
   const bg = b.colors ?? f.header?.colors ?? ['#052e16', '#15803d'];
   const figW = wide ? 168 : 118;
+  // The figure fits inside the card: a one-line banner on a wide screen is shorter than it.
+  const figSize = cardH ? Math.min(figW, cardH - 12) : figW;
   return (
     <TouchableOpacity activeOpacity={0.92} onPress={press} disabled={!press} accessibilityRole="button" accessibilityLabel={label} style={[s.bannerWrap, wide && { maxWidth: '100%' }]}>
-      <LinearGradient colors={bg as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
+      <LinearGradient colors={bg as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card} onLayout={(e) => setCardH(e.nativeEvent.layout.height)}>
         {b.image && !imgFailed && (
           <Image source={{ uri: b.image }} resizeMode="cover" onError={() => setImgFailed(true)} style={StyleSheet.absoluteFill} />
         )}
         {f.snowCaps && <SnowCap height={wide ? 20 : 16} />}
         {!!b.figure && (
           // Centred on the card's height, so it isn't cut off at the bottom.
-          <View pointerEvents="none" style={{ position: 'absolute', right: wide ? 10 : 2, top: 0, bottom: 0, width: figW, justifyContent: 'center' }}>
-            <Image source={{ uri: b.figure }} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: figW, height: figW }} />
+          <View pointerEvents="none" style={{ position: 'absolute', right: wide ? 10 : 2, top: 0, bottom: 0, width: figW, alignItems: 'center', justifyContent: 'center' }}>
+            <Image source={{ uri: b.figure }} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: figSize, height: figSize }} />
           </View>
         )}
         <View style={[s.cardBody, f.snowCaps && { paddingTop: 26 }, !!b.figure && { paddingRight: figW + (wide ? 6 : -4) }]}>
