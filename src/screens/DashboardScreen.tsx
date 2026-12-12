@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Modal, Animated, Dimensions, Platform, Image, useWindowDimensions, AppState } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Modal, Animated, Dimensions, Platform, Image, AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
@@ -211,7 +211,6 @@ export function DashboardScreen({ navigation, route }: any) {
   // notification primer and redeem-info popup are held until the tour is 'done'.
   const [tourState, setTourState] = useState<'checking' | 'pending' | 'running' | 'done'>('checking');
   const insets = useSafeAreaInsets();
-  const { width: windowW, height: windowH } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
   const balanceRef = useRef<View>(null);
   const pickupRef = useRef<View>(null);
@@ -241,9 +240,9 @@ export function DashboardScreen({ navigation, route }: any) {
       body: 'Answer 3 quick questions each day to earn bonus coins and grow your quiz streak.',
     },
     {
-      getRect: () => {
+      getRect: (area) => {
         const h = tabBarHeight(insets.bottom);
-        return { x: 0, y: windowH - h, width: windowW, height: h };
+        return { x: 0, y: area.height - h, width: area.width, height: h };
       },
       scroll: 'stay',
       title: 'Move around the app',
