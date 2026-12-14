@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Switch } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft, Bell, Mail, MessageSquare, Check } from 'lucide-react-native';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
@@ -53,6 +53,7 @@ export function NotificationSettingsScreen({ navigation }: any) {
     }
   };
 
+  const insets = useSafeAreaInsets();
   const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Profile'));
 
   return (
@@ -72,7 +73,7 @@ export function NotificationSettingsScreen({ navigation }: any) {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         <View style={styles.body}>
           {state === 'loading' || !prefs ? (
             <View style={styles.center}>
