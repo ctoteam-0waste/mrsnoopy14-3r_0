@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleHelp, X } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 
 // The (?) button on the carbon screens and cards (KAR-586). It opens a short,
 // beginner-friendly "What is a carbon footprint?" note. It works without logging in,
 // and opening or closing it doesn't change anything on the screen behind it.
-// Same pop-up look as Set goal: a centred box on web, a bottom sheet on phones.
+// A centred box on web and tablets, a bottom sheet on phones.
 export function CarbonInfoButton({ size = 20, color = 'white', style }: { size?: number; color?: string; style?: any }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const tablet = Platform.OS === 'ios' ? Platform.isPad : Math.min(width, height) >= 600;
+  const centred = Platform.OS === 'web' || tablet;
+  const bottomPad = Platform.OS === 'android' ? Math.max(34, insets.bottom + 22) : 34;
   return (
     <>
       <TouchableOpacity
@@ -24,8 +30,8 @@ export function CarbonInfoButton({ size = 20, color = 'white', style }: { size?:
         <CircleHelp size={size} color={color} />
       </TouchableOpacity>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={() => setOpen(false)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+        <TouchableOpacity style={[styles.overlay, centred && styles.overlayCentred]} activeOpacity={1} onPress={() => setOpen(false)}>
+          <TouchableOpacity style={[styles.sheet, centred ? styles.sheetCentred : { paddingBottom: bottomPad }]} activeOpacity={1}>
             <View style={styles.titleRow}>
               <Text style={styles.title} accessibilityRole="header">What is a carbon footprint? 🌍</Text>
               <TouchableOpacity onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -45,13 +51,14 @@ export function CarbonInfoButton({ size = 20, color = 'white', style }: { size?:
 
 const useStyles = makeStyles((c) => ({
   btn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', padding: Platform.OS === 'web' ? 20 : 0 },
+  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end', alignItems: 'center' },
+  overlayCentred: { justifyContent: 'center', padding: 20 },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    borderBottomLeftRadius: Platform.OS === 'web' ? 24 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 24 : 0,
-    padding: 22, paddingBottom: Platform.OS === 'web' ? 22 : 34, maxWidth: 560, width: '100%', alignSelf: 'center', gap: 10,
+    padding: 22, maxWidth: 560, width: '100%', alignSelf: 'center', gap: 10,
   },
+  sheetCentred: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 2 },
   title: { fontSize: 18, fontWeight: '900', color: c.text, flexShrink: 1 },
   body: { fontSize: 14, lineHeight: 21, color: c.textMuted, fontWeight: '600' },
