@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Modal, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { View, Text, Modal, TouchableOpacity, Pressable, ScrollView, Platform, StyleSheet } from 'react-native';
 import { X } from 'lucide-react-native';
 import { Avatar, AVATAR_IDS, PERSON_AVATAR_IDS } from './Avatar';
 import { UserAvatar } from './UserAvatar';
@@ -23,7 +23,7 @@ export function AvatarPickerModal({ visible, currentId, defaultGender, onSelect,
     onClose();
   };
 
-  const Grid = ({ ids }: { ids: readonly string[] }) => (
+  const grid = (ids: readonly string[]) => (
     <View style={styles.grid}>
       {ids.map((id) => {
         const active = id === currentId;
@@ -38,8 +38,9 @@ export function AvatarPickerModal({ visible, currentId, defaultGender, onSelect,
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity style={styles.sheet} activeOpacity={1}>
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.titleRow}>
             <Text style={styles.title}>Choose your avatar</Text>
@@ -63,13 +64,13 @@ export function AvatarPickerModal({ visible, currentId, defaultGender, onSelect,
             </View>
 
             <Text style={styles.section}>People</Text>
-            <Grid ids={PERSON_AVATAR_IDS} />
+            {grid(PERSON_AVATAR_IDS)}
 
             <Text style={styles.section}>Eco characters</Text>
-            <Grid ids={AVATAR_IDS} />
+            {grid(AVATAR_IDS)}
           </ScrollView>
-        </TouchableOpacity>
-      </TouchableOpacity>
+        </View>
+      </View>
     </Modal>
   );
 }
