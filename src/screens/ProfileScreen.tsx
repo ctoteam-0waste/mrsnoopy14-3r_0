@@ -1012,18 +1012,14 @@ export function ProfileScreen({ navigation }: any) {
                     <View style={styles.divider} />
                   </>
                 )}
-                {Platform.OS !== 'web' && (
-                  <>
-                    <OptionRow
-                      icon={<Compass size={18} color={TONE.blue.fg} />}
-                      bg={TONE.blue.bg}
-                      title="App tour"
-                      sub="See how KarmaVerse works again"
-                      onPress={() => navigation.navigate('App', { screen: 'Dashboard', params: { replayTour: Date.now() } })}
-                    />
-                    <View style={styles.divider} />
-                  </>
-                )}
+                <OptionRow
+                  icon={<Compass size={18} color={TONE.blue.fg} />}
+                  bg={TONE.blue.bg}
+                  title="App tour"
+                  sub="See how KarmaVerse works again"
+                  onPress={() => navigation.navigate('App', { screen: 'Dashboard', params: { replayTour: Date.now() } })}
+                />
+                <View style={styles.divider} />
                 <OptionRow
                   icon={<HeartHandshake size={18} color={TONE.green.fg} />}
                   bg={TONE.green.bg}

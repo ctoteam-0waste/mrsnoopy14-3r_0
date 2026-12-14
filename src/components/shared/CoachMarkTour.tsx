@@ -27,6 +27,7 @@ const RADIUS = 16;
 const CARD_GAP = 14;
 const CARD_MARGIN = 16;
 const ARROW = 14;
+const CARD_MAX_W = 440;
 
 // Full-screen dim with a rounded-rect hole cut out around the target (even-odd fill).
 function holePath(screenW: number, screenH: number, r: Rect) {
@@ -148,10 +149,13 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
     cardTop = cardBelow ? below : above;
     cardTop = Math.min(Math.max(cardTop, CARD_MARGIN), screenH - cardH - CARD_MARGIN);
   }
-  // The arrow on the card's edge points at the middle of the highlighted target,
-  // only when the card actually sits next to it (not pushed over it by the clamp).
-  const cardW = screenW - CARD_MARGIN * 2;
-  const arrowLeft = rect ? Math.min(Math.max(rect.x + rect.width / 2 - CARD_MARGIN - ARROW / 2, RADIUS), cardW - RADIUS - ARROW) : 0;
+  // Full width on phones; on wider screens the card keeps a readable width and sits
+  // under (or over) the middle of the target. The arrow points at that middle, only
+  // when the card actually sits next to it (not pushed over it by the clamp).
+  const cardW = Math.min(screenW - CARD_MARGIN * 2, CARD_MAX_W);
+  const targetMid = rect ? rect.x + rect.width / 2 : screenW / 2;
+  const cardLeft = Math.min(Math.max(targetMid - cardW / 2, CARD_MARGIN), screenW - CARD_MARGIN - cardW);
+  const arrowLeft = Math.min(Math.max(targetMid - cardLeft - ARROW / 2, RADIUS), cardW - RADIUS - ARROW);
   const showArrow = !!rect && !!cardH && (cardBelow
     ? cardTop >= rect.y + rect.height + PAD
     : cardTop + cardH <= rect.y - PAD);
@@ -177,7 +181,7 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
 
         {rect && (
           <Animated.View
-            style={[styles.card, { top: cardTop, opacity: fade }]}
+            style={[styles.card, { top: cardTop, left: cardLeft, width: cardW, opacity: fade }]}
             onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
           >
             {showArrow && (
@@ -222,8 +226,6 @@ const useStyles = makeStyles((c) => ({
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   card: {
     position: 'absolute',
-    left: CARD_MARGIN,
-    right: CARD_MARGIN,
     backgroundColor: c.surface,
     borderRadius: 18,
     padding: 18,
