@@ -802,8 +802,10 @@ export function CarbonAssessmentScreen({ navigation }: any) {
                     ))}
                   </View>
                 )}
-                <TouchableOpacity onPress={() => setShowCo2e((v) => !v)} activeOpacity={0.8} accessibilityRole="button" accessibilityState={{ expanded: showCo2e }} style={{ marginTop: 10 }}>
-                  <Text style={styles.linkFine}>{showCo2e ? 'Hide' : 'What is CO₂e?'}</Text>
+                <TouchableOpacity onPress={() => setShowCo2e((v) => !v)} activeOpacity={0.8} accessibilityRole="button" accessibilityState={{ expanded: showCo2e }} style={styles.linkBtn} hitSlop={10}>
+                  <View style={styles.linkLine}>
+                    <Text style={styles.linkFine}>{showCo2e ? 'Hide' : 'What is CO₂e?'}</Text>
+                  </View>
                 </TouchableOpacity>
                 {showCo2e && <Text style={styles.fine}>{CO2E_EXPLAINED}</Text>}
                 <Text style={styles.fine}>
@@ -953,7 +955,9 @@ const useStyles = makeStyles((c) => ({
   tipBullet: { width: 22, height: 22, borderRadius: 11, overflow: 'hidden', textAlign: 'center', lineHeight: 22, fontSize: 12, fontWeight: '900', color: 'white', backgroundColor: c === lightColors ? '#15803d' : '#16a34a' },
   tipText: { flex: 1, fontSize: 13, lineHeight: 19, color: c.text, fontWeight: '600' },
   fine: { fontSize: 12, color: c.textMuted, marginTop: 10, textAlign: 'center' },
-  linkFine: { fontSize: 12, fontWeight: '700', color: c === lightColors ? '#15803d' : '#4ade80', textAlign: 'center', textDecorationLine: 'underline' },
+  linkBtn: { marginTop: 10, alignSelf: 'center' },
+  linkLine: { borderBottomWidth: 1, borderBottomColor: c === lightColors ? '#15803d' : '#4ade80', paddingBottom: 1 },
+  linkFine: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: c === lightColors ? '#15803d' : '#4ade80', textAlign: 'center' },
   sources: { alignSelf: 'stretch', marginTop: 12, alignItems: 'center' },
   sourcesTitle: { fontSize: 12, fontWeight: '800', color: c.textMuted, letterSpacing: 0.3, marginBottom: 6 },
   sourceChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
