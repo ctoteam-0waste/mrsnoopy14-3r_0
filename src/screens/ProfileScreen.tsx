@@ -1059,7 +1059,7 @@ export function ProfileScreen({ navigation }: any) {
 
       {/* Demographics View Modal */}
       <Modal visible={demoModalVisible} transparent={true} animationType="fade" onRequestClose={closeDemoModal}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdropCloseArea} onPress={closeDemoModal} activeOpacity={1} />
           <Animated.View style={[
             styles.modalContent,
@@ -1236,7 +1236,7 @@ export function ProfileScreen({ navigation }: any) {
 
       {/* Modern Bottom Sheet Modal for Editing Profile (Zomato Style) */}
       <Modal visible={modalVisible} transparent={true} animationType="fade" onRequestClose={closeModal}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdropCloseArea} onPress={closeModal} activeOpacity={1} />
           
           <Animated.View style={[
@@ -1399,7 +1399,7 @@ export function ProfileScreen({ navigation }: any) {
 
       {/* Address Edit Modal */}
       <Modal visible={addressModalVisible} transparent={true} animationType="fade" onRequestClose={closeAddressModal}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdropCloseArea} onPress={closeAddressModal} activeOpacity={1} />
           <Animated.View style={[
             styles.modalContent,
