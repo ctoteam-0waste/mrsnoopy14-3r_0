@@ -13,6 +13,14 @@ import { FestiveHeaderDecor } from '../components/festive/Festival';
 
 import { formatNumber } from '../utils/numberFormat';
 import { openEmail } from '../utils/email';
+const joinedAt = (r: any) => new Date(r.createdAt).getTime() || 0;
+const refKey = (r: any) => String(r._id ?? r.id ?? r.referredUserId ?? r.referredUserName ?? '');
+
+const numberReferrals = (list: any[]) => {
+  const oldestFirst = [...list].sort((a, b) => joinedAt(a) - joinedAt(b) || refKey(a).localeCompare(refKey(b)));
+  return list.map((r) => ({ ...r, referralNumber: oldestFirst.indexOf(r) + 1 }));
+};
+
 export function ReferralScreen({ navigation }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -102,7 +110,7 @@ export function ReferralScreen({ navigation }: any) {
         setReferralCode(code);
         setTotalReferrals(statsData?.totalReferrals || codeData?.totalReferrals || 0);
         setTotalEarned(statsData?.totalEarned || codeData?.totalEarned || 0);
-        setReferrals(statsData?.referrals || []);
+        setReferrals(numberReferrals(statsData?.referrals || []));
       } catch {
         showAlert('Error', 'Could not load referral data. Please try again.');
       } finally {
