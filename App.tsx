@@ -8,6 +8,7 @@ import { ResponsiveContainer } from './src/components/shared/ResponsiveContainer
 import { AlertHost } from './src/components/shared/AlertHost';
 import { CookieBanner } from './src/components/shared/CookieBanner';
 import { RootErrorBoundary } from './src/components/shared/RootErrorBoundary';
+import { UpdateGate } from './src/components/shared/UpdateGate';
 import {
   registerForPushNotifications,
   sendTokenToBackend,
@@ -64,9 +65,11 @@ export default function App() {
         <ThemeProvider>
           <NotificationProvider>
             <UserSocketProvider>
-              <RootNavigator />
-              <CookieBanner />
-              <AlertHost />
+              <UpdateGate>
+                <RootNavigator />
+                <CookieBanner />
+                <AlertHost />
+              </UpdateGate>
             </UserSocketProvider>
           </NotificationProvider>
         </ThemeProvider>
