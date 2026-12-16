@@ -1024,14 +1024,15 @@ export function ProfileScreen({ navigation }: any) {
                   icon={<HeartHandshake size={18} color={TONE.green.fg} />}
                   bg={TONE.green.bg}
                   title="Help & support"
+                  sub="Get help and contact our support team"
                   onPress={showSupport}
                 />
                 <View style={styles.divider} />
-                <OptionRow icon={<FileText size={18} color={TONE.amber.fg} />} bg={TONE.amber.bg} title="Terms & conditions" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
+                <OptionRow icon={<FileText size={18} color={TONE.amber.fg} />} bg={TONE.amber.bg} title="Terms & conditions" sub="Read the terms and conditions of KarmaVerse" onPress={() => navigation.navigate('Legal', { type: 'terms' })} />
                 <View style={styles.divider} />
-                <OptionRow icon={<FileText size={18} color={TONE.purple.fg} />} bg={TONE.purple.bg} title="Terms of use" onPress={() => navigation.navigate('Legal', { type: 'terms-of-use' })} />
+                <OptionRow icon={<FileText size={18} color={TONE.purple.fg} />} bg={TONE.purple.bg} title="Terms of use" sub="Learn the rules for using KarmaVerse" onPress={() => navigation.navigate('Legal', { type: 'terms-of-use' })} />
                 <View style={styles.divider} />
-                <OptionRow icon={<ShieldCheck size={18} color={TONE.red.fg} />} bg={TONE.red.bg} title="Privacy policy" onPress={() => navigation.navigate('Legal', { type: 'privacy' })} />
+                <OptionRow icon={<ShieldCheck size={18} color={TONE.red.fg} />} bg={TONE.red.bg} title="Privacy policy" sub="Know how we collect and protect your data" onPress={() => navigation.navigate('Legal', { type: 'privacy' })} />
               </View>
 
               {/* Logout */}
