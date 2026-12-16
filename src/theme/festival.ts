@@ -335,6 +335,7 @@ export function themeFileLoaded(maxWait = 3000): Promise<void> {
   if (loaded) return Promise.resolve();
   return new Promise((resolve) => { loadWaiters.push(resolve); setTimeout(resolve, maxWait); });
 }
+export const isThemeFileLoaded = () => loaded;
 let fresh = false;
 let lastFetch = 0;
 let started = false;

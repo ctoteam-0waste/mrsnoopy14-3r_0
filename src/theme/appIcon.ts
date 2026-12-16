@@ -1,5 +1,5 @@
 import { AppStateStatus, Platform } from 'react-native';
-import type { Festival } from './festival';
+import { isThemeFileLoaded, type Festival } from './festival';
 
 type IconsModule = {
   supportsAlternateIcons: boolean;
@@ -32,7 +32,9 @@ let busy = false;
 // does. Android changes it when the user leaves the app, because some launchers reload
 // or move the home-screen shortcut.
 export async function syncAppIcon(f: Festival | null, state: AppStateStatus): Promise<void> {
-  if (!Icons?.supportsAlternateIcons || busy) return;
+  // Until the theme file is read there is no festival yet; changing the icon then would put
+  // the normal one back, with a system notice, every time the app opens.
+  if (!Icons?.supportsAlternateIcons || busy || !isThemeFileLoaded()) return;
   if (Platform.OS === 'ios' ? state !== 'active' : state !== 'background') return;
   const want = appIconFor(f);
   let current: string | null = null;
