@@ -41,7 +41,6 @@ export function AvatarPickerModal({ visible, currentId, defaultGender, onSelect,
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View style={styles.sheet}>
-          <View style={styles.handle} />
           <View style={styles.titleRow}>
             <Text style={styles.title}>Choose your avatar</Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -85,7 +84,6 @@ const useStyles = makeStyles((c) => ({
     padding: 22, paddingBottom: Platform.OS === 'web' ? 22 : 34,
     maxWidth: 520, width: '100%', alignSelf: 'center',
   },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: c.border, alignSelf: 'center', marginBottom: 14 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   title: { fontSize: 18, fontWeight: '900', color: c.text },
   section: { fontSize: 13, fontWeight: '800', color: c.textMuted, marginTop: 14, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },

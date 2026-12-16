@@ -331,7 +331,6 @@ export function WalletScreen({ navigation, route }: any) {
         <View style={styles.modalOverlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setLedgerPickerVisible(false)} accessibilityLabel="Close" />
           <View style={[styles.sheet, sheetFit]}>
-            <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Which coins to redeem?</Text>
 
             <TouchableOpacity style={styles.ledgerOption} onPress={() => goRedeem('pickup')} activeOpacity={0.85} disabled={pickupCoins < 10}>
@@ -562,7 +561,6 @@ const useStyles = makeStyles((c) => ({
     padding: 22, paddingBottom: Platform.OS === 'web' ? 22 : 34,
     maxWidth: 560, width: '100%', alignSelf: 'center',
   },
-  sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: c.border, alignSelf: 'center', marginBottom: 16 },
   sheetTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text, marginBottom: 4 },
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
