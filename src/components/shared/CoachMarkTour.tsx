@@ -198,13 +198,10 @@ export function CoachMarkTour({ visible, steps, onBeforeStep, onFinish }: Props)
             <Text style={styles.body}>{step.body}</Text>
             <View style={styles.footer}>
               {steps.length > 1 && (
-                <View accessible accessibilityLabel={`Step ${index + 1} of ${steps.length}`}>
-                  <Text style={styles.progress}>{index + 1} of {steps.length}</Text>
-                  <View style={styles.dots}>
-                    {steps.map((_, i) => (
-                      <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
-                    ))}
-                  </View>
+                <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${steps.length}`}>
+                  {steps.map((_, i) => (
+                    <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
+                  ))}
                 </View>
               )}
               <View style={{ flex: 1 }} />
@@ -244,7 +241,6 @@ const useStyles = makeStyles((c) => ({
   skipText: { fontSize: 14, fontWeight: '700', color: c.textMuted, paddingTop: 1 },
   body: { fontSize: 14, lineHeight: 20, color: c.textMuted },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 12 },
-  progress: { fontSize: 13, fontWeight: '700', color: c.textMuted, marginBottom: 6 },
   dots: { flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.border },
   dotActive: { width: 16, backgroundColor: c.primary },
