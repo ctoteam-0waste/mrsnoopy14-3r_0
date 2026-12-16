@@ -11,6 +11,7 @@ import { CARBON_CATEGORIES, formatKg, formatAssessed, chartDateLines, resultDayK
 import { EmptyValue } from '../components/carbon/CarbonVisuals';
 import { festiveHeaderColors, festiveEdge, festiveStatusColor } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
+import { DecimalText } from '../components/carbon/DecimalText';
 
 // Carbon insights — the visual dashboard. Every number here comes from stored
 // results (GET /result/history) and the summary; the app only formats and compares
@@ -106,7 +107,7 @@ function TrendChart({ points, goal }: { points: CarbonResult[]; goal: number | n
     <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
       {/* Readout — the selected point (latest by default); tap or focus a point to change it */}
       <View style={styles.readout} accessibilityLiveRegion="polite">
-        <Text style={styles.readoutValue}>{s ? `${formatKg(s.totalKgCO2ePerMonth)} kg` : ''}</Text>
+        <DecimalText style={styles.readoutValue}>{s ? `${formatKg(s.totalKgCO2ePerMonth)} kg` : ''}</DecimalText>
         <Text style={styles.readoutLabel}>{s ? ` CO₂e / month · ${formatAssessed(s)}` : ''}</Text>
       </View>
       {w > 0 && (
@@ -234,7 +235,7 @@ function Sparkline({ items, width, height }: { items: SparkPoint[]; width: numbe
       ))}
       {tip && active !== null && (
         <View pointerEvents="none" style={[styles.sparkTip, { width: TIP_W, left: tipLeft, bottom: height - y(values[active]) + 10 }]}>
-          <Text style={styles.sparkTipValue}>{formatKg(tip.value)} kg</Text>
+          <DecimalText style={styles.sparkTipValue}>{formatKg(tip.value)} kg</DecimalText>
           <Text style={styles.sparkTipDate}>{tip.when}</Text>
         </View>
       )}
@@ -261,7 +262,7 @@ function MultipleCell({ k, points }: { k: CarbonCategoryKey; points: CarbonResul
       accessibilityLabel={`${CARBON_CATEGORIES[k].label}: ${formatKg(now)} kilograms${pct !== null ? (pct === 0 ? ', no change' : `, ${Math.abs(pct)} percent ${pct < 0 ? 'lower' : 'higher'} than last time`) : ''}`}
     >
       <Text style={styles.multiLabel}>{CARBON_CATEGORIES[k].label}</Text>
-      <Text style={styles.multiValue}>{formatKg(now)} kg</Text>
+      <DecimalText style={styles.multiValue}>{formatKg(now)} kg</DecimalText>
       <Sparkline items={series} width={cellW} height={36} />
       <Delta pct={pct} suffix="" />
     </View>
@@ -347,7 +348,7 @@ export function CarbonInsightsScreen({ navigation }: any) {
             <View style={styles.bigRow}>
               <BarChart3 size={40} color="#86efac" />
               <View>
-                {latest ? <Text style={styles.bigValue}>{formatKg(latest.totalKgCO2ePerMonth)}</Text> : <EmptyValue />}
+                {latest ? <DecimalText style={styles.bigValue}>{formatKg(latest.totalKgCO2ePerMonth)}</DecimalText> : <EmptyValue />}
                 <Text style={styles.unitTag}>kg CO₂e / month</Text>
               </View>
             </View>
@@ -421,7 +422,7 @@ export function CarbonInsightsScreen({ navigation }: any) {
                       return (
                         <View key={p._id} style={styles.tr}>
                           <Text style={[styles.td, { flex: 1.4 }]}>{formatAssessed(p)}</Text>
-                          <Text style={[styles.td, styles.num]}>{formatKg(p.totalKgCO2ePerMonth)}</Text>
+                          <DecimalText style={[styles.td, styles.num]}>{formatKg(p.totalKgCO2ePerMonth)}</DecimalText>
                           {/* Green when the footprint went down, red when it went up; the dash and 0% stay neutral (KAR-861). */}
                           <Text style={[styles.td, styles.num, pct ? { color: pct < 0 ? colors.success : colors.danger } : null]}>{pct === null ? '—' : `${pct > 0 ? '+' : ''}${pct}%`}</Text>
                         </View>
@@ -436,11 +437,11 @@ export function CarbonInsightsScreen({ navigation }: any) {
                 {goalState && !showTable && points.length >= 2 && (
                   <View style={styles.goalNote}>
                     <Target size={13} color={colors.warning} />
-                    <Text style={styles.cardNote}>
+                    <DecimalText style={styles.cardNote}>
                       {goalState.progress.achieved
                         ? `Goal reached: ${goalState.goal.reductionPercent}% below ${formatKg(goalState.goal.baselineKgCO2ePerMonth)} kg.`
                         : `Your goal: ${goalState.goal.reductionPercent}% below ${formatKg(goalState.goal.baselineKgCO2ePerMonth)} kg · ${Math.round(goalState.progress.progressPercent)}% of the way.`}
-                    </Text>
+                    </DecimalText>
                   </View>
                 )}
               </View>
