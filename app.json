@@ -2,7 +2,7 @@
   "expo": {
     "name": "KarmaVer$e",
     "slug": "KarmaCredits-RN",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "scheme": "karmacoin",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -30,7 +30,7 @@
     },
     "android": {
       "package": "com.karmacredits.app",
-      "versionCode": 24,
+      "versionCode": 25,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
