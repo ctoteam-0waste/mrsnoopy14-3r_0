@@ -1611,7 +1611,7 @@ export function LoginScreen({ navigation, route }: any) {
             <InputField
               placeholder="Email or mobile number"
               value={forgotPhone}
-              onChange={(v: string) => { setForgotPhone(v.replace(/\s/g, '')); setResetError(''); }}
+              onChange={(v: string) => { const cleaned = v.replace(/\s/g, '').replace(EMOJI_REGEX_GLOBAL, ''); setForgotPhone(/^\d+$/.test(cleaned) ? cleaned.slice(0, 10) : cleaned); setResetError(''); }}
               keyboardType="email-address"
               maxLength={254}
               icon={<User size={18} color={colors.textFaint} />}
