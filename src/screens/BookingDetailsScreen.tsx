@@ -18,6 +18,8 @@ import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 import { festivePlainHeader, festiveGhostBtn, festiveHeaderText, hasFestiveHeader } from '../theme/festival';
 import { FestiveHeaderDecor, BoostChip } from '../components/festive/Festival';
 import { formatNumber } from '../utils/numberFormat';
+import { CompanyPickupTag } from '../components/shared/CompanyPickupTag';
+import { isOfficeBooking } from '../services/b2b';
 
 const FALLBACK = {
   id: 'KC12345',
@@ -134,6 +136,7 @@ export function BookingDetailsScreen({ navigation, route }: any) {
             <View>
               <Text style={styles.bookingIdLabel}>Booking ID</Text>
               <Text style={styles.bookingId}>{booking.id}</Text>
+              {isOfficeBooking(src) && <CompanyPickupTag style={{ marginTop: 6 }} />}
             </View>
             <View style={styles.statusBadge}>
               <View style={styles.statusDot} />

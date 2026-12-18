@@ -22,6 +22,8 @@ import { festivePlainHeader } from '../theme/festival';
 import { FestiveHeaderDecor } from '../components/festive/Festival';
 import { formatNumber } from '../utils/numberFormat';
 import { emailSupport } from '../utils/support';
+import { CompanyPickupTag } from '../components/shared/CompanyPickupTag';
+import { isOfficeBooking } from '../services/b2b';
 
 const { height } = Dimensions.get('window');
 
@@ -402,6 +404,7 @@ export function OrderTrackingScreen({ route, navigation }: any) {
         <View style={styles.bookingBadgeLeft}>
           <Text style={styles.bookingIdLabel}>Booking ID</Text>
           <Text style={styles.bookingId}>{bookingData.id}</Text>
+          {isOfficeBooking(booking) && <CompanyPickupTag style={{ marginTop: 6 }} />}
         </View>
         {currentStatus === 'COMPLETED' ? (
           <View style={[styles.inProgressBadge, { backgroundColor: '#dcfce7' }]}>

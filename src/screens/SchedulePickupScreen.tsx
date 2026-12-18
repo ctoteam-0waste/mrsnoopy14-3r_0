@@ -8,7 +8,7 @@ import { getStableUserSuffix } from '../utils/userId';
 import { AddressSearch, AddressDetails } from '../components/shared/AddressSearch';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ChevronLeft, MapPin, CheckCircle2, PackageOpen, Plus, FileText, Magnet, Droplets, Wine, Smartphone } from 'lucide-react-native';
+import { ChevronLeft, MapPin, CheckCircle2, PackageOpen, Plus, FileText, Magnet, Droplets, Wine, Smartphone, Building2 } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { PhoneVerificationModal } from '../components/shared/PhoneVerificationModal';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,6 +16,7 @@ import { CupSoda, ShoppingBag, Archive, Newspaper as NewsIcon, BookOpen, Databas
 import { addressService, SavedAddress, AddressLabel } from '../services/address';
 import { catalogueService } from '../services/catalogue';
 import { bookingService } from '../services/booking';
+import { b2bService, B2BInfo, isOfficeBooking } from '../services/b2b';
 import * as Location from 'expo-location';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
@@ -240,6 +241,45 @@ function applyLiveRates(catalogue: any[]): boolean {
   return changed;
 }
 
+// A company's items at one office, keyed by local item id: the rate per item (and
+// per condition), the conditions it takes and its own minimum quantity.
+type OfficeList = {
+  officeId: string;
+  rates: Record<string, number>;
+  conds: Record<string, Condition[]>;
+  minQty: Record<string, number>;
+};
+const rateKey = (item: CatalogueItem, condition?: Condition) =>
+  `${item.id}|${item.hasCondition ? condition || 'Working' : ''}`;
+
+function buildOfficeList(officeId: string, catalogue: any[]): OfficeList {
+  const list: OfficeList = { officeId, rates: {}, conds: {}, minQty: {} };
+  for (const cat of catalogue) {
+    const local = CATEGORIES.find((k) => k.backendName === cat?.category);
+    if (!local) continue;
+    for (const sub of cat?.subCategories || []) {
+      const item = ALL_ITEMS.find((i) => i.catId === local.id && i.subCategory === sub?.name);
+      if (!item) continue;
+      if (item.hasCondition) {
+        const conds: Condition[] = [];
+        for (const c of sub?.conditions || []) {
+          const cond: Condition | null = c?.condition === 'Working' ? 'Working' : c?.condition === 'Not Working' ? 'Not Working' : null;
+          if (!cond || typeof c?.karmaCoinsPerUnit !== 'number') continue;
+          conds.push(cond);
+          list.rates[rateKey(item, cond)] = c.karmaCoinsPerUnit;
+        }
+        if (!conds.length) continue;
+        list.conds[item.id] = conds;
+      } else {
+        if (typeof sub?.karmaCoinsPerUnit !== 'number') continue;
+        list.rates[rateKey(item)] = sub.karmaCoinsPerUnit;
+      }
+      if (typeof sub?.minQuantity === 'number' && sub.minQuantity > 0) list.minQty[item.id] = sub.minQuantity;
+    }
+  }
+  return list;
+}
+
 // Edit mode: rebuild the cart from a booking's categories. Lines the catalogue no
 // longer offers can't be shown, so they are kept as they are and sent back unchanged.
 function cartFromBooking(categories: any[]) {
@@ -364,6 +404,98 @@ export function SchedulePickupScreen({ navigation, route }: any) {
     if (editBookingId && !editBooking) navigation.goBack();
   }, [editBookingId, editBooking, navigation]);
   const editStart = useMemo(() => (editing ? cartFromBooking(editBooking.categories) : null), [editing, editBooking]);
+
+  // Company (B2B) pickups. A coordinator can book at one of their company's
+  // offices, where only the company's items, at its rates, can be booked.
+  // officeId null = the user's own address. An office booking being edited stays
+  // at its office.
+  const editOfficeId = editing && isOfficeBooking(editBooking) && editBooking.clientAddressId
+    ? String(editBooking.clientAddressId) : null;
+  const [b2b, setB2b] = useState<B2BInfo | null>(null);
+  const [officeId, setOfficeId] = useState<string | null>(editOfficeId);
+  const [officeList, setOfficeList] = useState<OfficeList | null>(null);
+  const [receiverName, setReceiverName] = useState('');
+  const [receiverPhone, setReceiverPhone] = useState('');
+  // Minimum order value: 1,000 for public bookings. A company can set its own,
+  // which the backend reports in BELOW_MIN_ORDER (data.minimum).
+  const [publicMinimum, setPublicMinimum] = useState(MIN_ORDER_VALUE);
+  const [officeMinimum, setOfficeMinimum] = useState<Record<string, number>>({});
+  const officeOn = !!officeId;
+  const officeReady = !!officeList && officeList.officeId === officeId;
+  const office = b2b?.offices.find((o) => o.id === officeId) || null;
+  const minOrder = officeId ? (officeMinimum[officeId] ?? 0) : publicMinimum;
+  // Office pickups get no festive bonus.
+  const bonus = officeOn ? 1 : festiveMultiplier();
+  // Editing an office booking: lines already in it keep the rate they were booked at.
+  const lockedRates = useMemo(() => {
+    const out: Record<string, number> = {};
+    if (!editOfficeId) return out;
+    (editBooking.categories || []).forEach((c: any) => {
+      const cat = CATEGORIES.find((k) => k.backendName === c?.category);
+      const item = cat && ALL_ITEMS.find((i) => i.catId === cat.id && i.subCategory === c?.subCategory);
+      if (item && typeof c?.lockedRate === 'number') {
+        out[rateKey(item, c?.condition === 'Not Working' ? 'Not Working' : 'Working')] = c.lockedRate;
+      }
+    });
+    return out;
+  }, [editOfficeId, editBooking]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (editing) return;
+      let alive = true;
+      b2bService.getMine().then((info) => {
+        if (!alive) return;
+        setB2b(info);
+        setOfficeId((prev) => (prev && info.offices.some((o) => o.id === prev) ? prev : null));
+      });
+      return () => { alive = false; };
+    }, [editing])
+  );
+
+  // The office is no longer valid for this user (coordinator removed, office
+  // closed or company paused): back to the address choice.
+  const officeGone = () => {
+    if (editing) {
+      showAlert('Office not available', 'This office is no longer available for your account.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
+      return;
+    }
+    showAlert('Office not available', 'This office is no longer available for your account.');
+    setOfficeId(null);
+    setOfficeList(null);
+    setCurrentStep(1);
+    b2bService.getMine().then(setB2b);
+  };
+
+  useEffect(() => {
+    if (!officeId) { setOfficeList(null); return; }
+    let alive = true;
+    b2bService.getOfficeCatalogue(officeId)
+      .then((res) => {
+        if (!alive) return;
+        if (!res.isB2B) { officeGone(); return; }
+        setOfficeList(buildOfficeList(officeId, res.categories));
+      })
+      .catch(() => {
+        if (!alive) return;
+        showAlert('Could not load items', 'Please check your internet connection and try again.');
+        if (editing) navigation.goBack();
+        else setOfficeId(null);
+      });
+    return () => { alive = false; };
+  }, [officeId]);
+
+  const condsOf = (item: CatalogueItem): Condition[] =>
+    officeOn ? (officeList?.conds[item.id] || []) : ['Working', 'Not Working'];
+  const isAllowed = (item: CatalogueItem) =>
+    !officeOn || (item.hasCondition ? condsOf(item).length > 0 : rateKey(item) in (officeList?.rates || {}));
+  const rateOf = (item: CatalogueItem, condition?: Condition) => {
+    if (!officeOn) return rateFor(item, condition);
+    const key = rateKey(item, condition);
+    return lockedRates[key] ?? officeList?.rates[key] ?? 0;
+  };
+  const minQtyOf = (item?: CatalogueItem) =>
+    (item && officeOn ? officeList?.minQty[item.id] : undefined) ?? item?.minQty ?? 0;
   // Step Management
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -388,6 +520,23 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   useEffect(() => () => { if (qtyNoteTimer.current) clearTimeout(qtyNoteTimer.current); }, []);
   // Selected Working / Not Working per condition item
   const [itemCondition, setItemCondition] = useState<Record<string, Condition>>(() => editStart?.condition || {});
+
+  // Switching between an office and the user's own address changes the list: keep
+  // only what the new list takes, so no company rate stays on a public booking.
+  useEffect(() => {
+    if (officeOn && !officeReady) return;
+    setCart((prev) => {
+      let changed = false;
+      const next: Record<string, number> = {};
+      Object.entries(prev).forEach(([key, qty]) => {
+        const { id, condition } = parseCartKey(key);
+        const item = ALL_ITEMS.find((i) => i.id === id);
+        const ok = !!item && isAllowed(item) && (!item.hasCondition || condsOf(item).includes(condition || 'Working'));
+        if (ok) next[key] = qty; else changed = true;
+      });
+      return changed ? next : prev;
+    });
+  }, [officeId, officeReady]);
 
   // UI States
   const [activeCategory, setActiveCategory] = useState(() => {
@@ -507,7 +656,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   // An item with a minimum (Battery, 1 kg) starts at that minimum, and stepping
   // below it removes the item instead of leaving a quantity the backend rejects.
   const updateQuantity = (itemId: string, delta: number) => {
-    const min = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id)?.minQty || 0;
+    const min = minQtyOf(ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id));
     if (delta > 0 && (cart[itemId] || 0) + delta > MAX_QTY) showQtyNote(itemId, `Maximum ${MAX_QTY} per item`);
     setCart(prev => {
       const current = prev[itemId] || 0;
@@ -525,7 +674,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   // "0.5" on the way to "0.75" doesn't jump; leaving the field applies it.
   const setQuantity = (itemId: string, value: number, final = true) => {
     const item = ALL_ITEMS.find(i => i.id === parseCartKey(itemId).id);
-    const min = item?.minQty || 0;
+    const min = minQtyOf(item);
     if (Number.isFinite(value) && value > MAX_QTY) showQtyNote(itemId, `Maximum ${MAX_QTY} per item`);
     let next = Number.isFinite(value) ? Math.min(MAX_QTY, Math.max(0, value)) : 0;
     next = item?.unit === 'kg' ? Math.round(next * 10) / 10 : Math.round(next);
@@ -554,7 +703,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
         totalItems += qty;
         if (item.unit === 'kg') kg += qty; else pieces += qty;
         // Same as the backend: each item rounded down, then added up.
-        totalCoins += Math.floor(rateFor(item, condition) * qty);
+        totalCoins += Math.floor(rateOf(item, condition) * qty);
       }
     });
 
@@ -567,18 +716,58 @@ export function SchedulePickupScreen({ navigation, route }: any) {
     const itemsPhrase = parts.join(' and ');
 
     return { totalItems, totalCoins, itemsLabel, itemsPhrase };
-  }, [cart]);
+  }, [cart, officeId, officeList, lockedRates]);
 
   // Derived Grid Logic for Step 1
   // Sort each category's items by coin value, high → low. Condition items sort
   // by their Working value (the higher of the two).
   const sortCoins = (item: CatalogueItem) =>
-    item.hasCondition ? (item.coinsWorking || 0) : (item.coins || 0);
+    item.hasCondition ? Math.max(0, ...condsOf(item).map((c) => rateOf(item, c))) : rateOf(item);
+  // At an office: only the company's items, and only categories that have some.
+  const visibleCategories = officeOn
+    ? CATEGORIES.filter((cat) => ALL_ITEMS.some((i) => i.catId === cat.id && isAllowed(i)))
+    : CATEGORIES;
   const displayedItems = useMemo(
-    () => ALL_ITEMS.filter(item => item.catId === activeCategory).sort((a, b) => sortCoins(b) - sortCoins(a)),
-    [activeCategory, ratesVersion]
+    () => ALL_ITEMS.filter(item => item.catId === activeCategory && isAllowed(item)).sort((a, b) => sortCoins(b) - sortCoins(a)),
+    [activeCategory, ratesVersion, officeId, officeList]
   );
+  useEffect(() => {
+    if (visibleCategories.length && !visibleCategories.some((c) => c.id === activeCategory)) {
+      setActiveCategory(visibleCategories[0].id);
+    }
+  }, [officeId, officeList]);
   const activeCatData = CATEGORIES.find(c => c.id === activeCategory);
+
+  // Company pickup errors from create or edit (the error response body). Returns
+  // true when handled.
+  const handleCompanyError = (body: any): boolean => {
+    const code: string | undefined = body?.code;
+    const data = body?.data;
+    if (code === 'NOT_A_CLIENT_ADDRESS') {
+      officeGone();
+      return true;
+    }
+    if (code === 'NOT_IN_CONTRACT') {
+      const names = (Array.isArray(data?.items) ? data.items : [])
+        .map((i: any) => (i?.condition ? `${i.subCategory} (${i.condition})` : i?.subCategory))
+        .filter(Boolean)
+        .join(', ');
+      showAlert('Items not in the agreement', `These items are not part of your company's agreement: ${names}`);
+      return true;
+    }
+    if (code === 'BELOW_MIN_ORDER' && typeof data?.minimum === 'number') {
+      if (officeId) setOfficeMinimum((prev) => ({ ...prev, [officeId]: data.minimum }));
+      else setPublicMinimum(data.minimum);
+      const estimated = typeof data?.estimated === 'number' ? data.estimated : cartCalculations.totalCoins;
+      showAlert('Add a few more items', `Minimum order is ${formatNumber(data.minimum)} KC. Your current estimate is ${formatNumber(estimated)} KC.`);
+      return true;
+    }
+    if (code === 'RATE_UNIT_MISMATCH') {
+      showAlert('Item not available', "This item can't be booked right now. Please try again later.");
+      return true;
+    }
+    return false;
+  };
 
   // Same shape as a new booking: category/subCategory exactly as in the catalogue,
   // condition only for Working/Not Working items (never null).
@@ -600,7 +789,8 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   const belowMinimum = () => {
     for (const [key, qty] of Object.entries(cart)) {
       const item = ALL_ITEMS.find(i => i.id === parseCartKey(key).id);
-      if (item?.minQty && qty < item.minQty) return `${item.label || item.subCategory} needs at least ${item.minQty} ${item.unit}.`;
+      const min = minQtyOf(item);
+      if (item && min && qty < min) return `${item.label || item.subCategory} needs at least ${min} ${item.unit}.`;
     }
     return '';
   };
@@ -631,7 +821,9 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       const status = error?.response?.status;
       const data = error?.response?.data;
       const code = data?.code;
-      if (code === 'BOOKING_NOT_EDITABLE') {
+      if (handleCompanyError(data)) {
+        // handled
+      } else if (code === 'BOOKING_NOT_EDITABLE') {
         showAlert('Pickup can no longer be changed', 'Your agent is already on the way, so these items can\'t be changed now.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
       } else if (code === 'EDIT_WINDOW_CLOSED') {
         showAlert('Too close to pickup time', 'Changes close 1 hour before your pickup slot starts.', [{ text: 'OK', onPress: () => navigation.goBack() }]);
@@ -668,22 +860,40 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       return;
     }
 
-    const selectedAddress = savedAddresses.find(a => a._id === selectedAddressId);
-    if (!selectedAddress) {
-      showAlert("Pickup address required", "Please add or select a pickup address below.");
-      return;
-    }
+    let officeAddress: any = null;
+    let selectedAddress: SavedAddress | undefined;
+    let coords: [number, number] | null = null;
+    if (officeOn) {
+      // The office gives the address and map pin; only the receiver is asked.
+      const name = receiverName.trim();
+      const phone = receiverPhone.trim();
+      if (!name) {
+        showAlert('Receiver name required', 'Please enter the name of the person who will hand over the items.');
+        return;
+      }
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        showAlert('Receiver phone required', 'Please enter a valid 10-digit mobile number.');
+        return;
+      }
+      officeAddress = { receiverName: name, receiverPhone: phone };
+    } else {
+      selectedAddress = savedAddresses.find(a => a._id === selectedAddressId);
+      if (!selectedAddress) {
+        showAlert("Pickup address required", "Please add or select a pickup address below.");
+        return;
+      }
 
-    // Booking uses the SELECTED address's coordinates; device GPS is only a
-    // fallback for older saved addresses missing a location.
-    const addrCoords = selectedAddress.location?.coordinates;
-    const coords: [number, number] | null =
-      addrCoords && addrCoords.length === 2 && addrCoords.every(n => typeof n === 'number' && !Number.isNaN(n))
-        ? [addrCoords[0], addrCoords[1]]
-        : userCoordinates;
-    if (!coords) {
-      showAlert("Location required", "This address has no location pin. Please re-add it, or allow location access.", [{ text: "OK" }]);
-      return;
+      // Booking uses the SELECTED address's coordinates; device GPS is only a
+      // fallback for older saved addresses missing a location.
+      const addrCoords = selectedAddress.location?.coordinates;
+      coords =
+        addrCoords && addrCoords.length === 2 && addrCoords.every(n => typeof n === 'number' && !Number.isNaN(n))
+          ? [addrCoords[0], addrCoords[1]]
+          : userCoordinates;
+      if (!coords) {
+        showAlert("Location required", "This address has no location pin. Please re-add it, or allow location access.", [{ text: "OK" }]);
+        return;
+      }
     }
 
     if (submittingRef.current) return;
@@ -697,19 +907,20 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       pickupDate: selectedDate,
       timeSlot: selectedTime,
       // Booking takes the full ad-hoc address object (not addressId)
-      address: {
-        fullAddress: selectedAddress.fullAddress,
-        houseNo: selectedAddress.houseNo,
-        apartment: selectedAddress.apartment,
-        landmark: selectedAddress.landmark,
-        receiverName: selectedAddress.receiverName,
-        receiverPhone: selectedAddress.receiverPhone,
+      address: officeAddress || {
+        fullAddress: selectedAddress!.fullAddress,
+        houseNo: selectedAddress!.houseNo,
+        apartment: selectedAddress!.apartment,
+        landmark: selectedAddress!.landmark,
+        receiverName: selectedAddress!.receiverName,
+        receiverPhone: selectedAddress!.receiverPhone,
         location: {
           type: 'Point' as const,
-          coordinates: coords
+          coordinates: coords as [number, number]
         }
       },
     };
+    if (officeOn) payload.clientAddressId = officeId;
     if (instructions.trim()) {
       payload.specialInstruction = instructions.trim();
     }
@@ -779,6 +990,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       }
       // Surface the real reason so scheduling failures aren't a dead end.
       const data = error?.response?.data;
+      if (handleCompanyError(data)) return;
       const validationMsg = Array.isArray(data?.errors)
         ? data.errors.map((e: any) => e?.message || e?.msg).filter(Boolean).join('\n')
         : '';
@@ -813,11 +1025,44 @@ export function SchedulePickupScreen({ navigation, route }: any) {
   }
 
   // --- Render Step 1: Catalog Selection ---
+  const chooseOffice = (id: string | null) => {
+    if (id === officeId) return;
+    setOfficeId(id);
+    if (!id) setOfficeList(null);
+  };
+
   const renderCatalogStep = () => (
     <View style={styles.stepContainer}>
+      {!editing && b2b?.isB2B ? (
+        <View style={styles.officeSection}>
+          <Text style={styles.officeTitle} numberOfLines={1}>Book for {b2b.clientName || 'your company'}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.officeList}>
+            {[{ id: null as string | null, label: 'My address' }, ...b2b.offices.map((o) => ({ id: o.id as string | null, label: o.label || o.fullAddress }))].map((o) => {
+              const on = officeId === o.id;
+              const Icon = o.id ? Building2 : MapPin;
+              return (
+                <TouchableOpacity
+                  key={o.id || 'mine'}
+                  style={[styles.officeChip, on && styles.officeChipOn]}
+                  onPress={() => chooseOffice(o.id)}
+                  activeOpacity={0.85}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                >
+                  <Icon size={14} color={on ? '#fff' : colors.textMuted} />
+                  <Text style={[styles.officeChipText, on && styles.officeChipTextOn]} numberOfLines={1}>{o.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          {office ? (
+            <Text style={styles.officeNote} numberOfLines={2}>{office.fullAddress} · your company's items and rates apply</Text>
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.filterSection}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterList}>
-          {CATEGORIES.map(cat => {
+          {visibleCategories.map(cat => {
             const isActive = activeCategory === cat.id;
             const Icon = cat.icon;
             if (isActive) {
@@ -844,10 +1089,15 @@ export function SchedulePickupScreen({ navigation, route }: any) {
             <Text style={styles.glassNoteText}>Please note: broken or shattered glass is not accepted for safety reasons. Only intact bottles and jars.</Text>
           </View>
         )}
+        {officeOn && !officeReady ? (
+          <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
+        ) : (
         <View style={styles.gridContainer} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
           {displayedItems.map((item) => {
             const hasCond = !!item.hasCondition;
-            const activeCond: Condition = itemCondition[item.id] || 'Working';
+            const conds = condsOf(item);
+            const picked = itemCondition[item.id];
+            const activeCond: Condition = picked && conds.includes(picked) ? picked : (conds[0] || 'Working');
             const key = makeCartKey(item, activeCond);
             const qty = cart[key] || 0;
             const addedAny = hasCond
@@ -866,20 +1116,23 @@ export function SchedulePickupScreen({ navigation, route }: any) {
                   <Text style={styles.itemName} numberOfLines={2}>{item.label || item.subCategory}</Text>
                   <Text style={styles.itemUnit}>{unitLabel(item.unit)}</Text>
 
-                  {item.minQty ? (
-                    <Text style={styles.minHint}>Minimum {item.minQty} {item.unit}</Text>
+                  {minQtyOf(item) ? (
+                    <Text style={styles.minHint}>Minimum {minQtyOf(item)} {item.unit}</Text>
                   ) : null}
 
-                  {hasCond && (
+                  {hasCond && conds.length > 1 && (
                     <ConditionToggle
                       value={activeCond}
                       onChange={(c) => setItemCondition(prev => ({ ...prev, [item.id]: c }))}
                     />
                   )}
+                  {hasCond && conds.length === 1 && (
+                    <Text style={styles.condOnly}>{activeCond === 'Working' ? 'Working only' : 'Not working only'}</Text>
+                  )}
 
                   <View style={styles.coinPill}>
                     <KarmaCoin size={12} />
-                    <Text style={styles.coinValue}>+{formatNumber(rateFor(item, activeCond))}</Text>
+                    <Text style={styles.coinValue}>+{formatNumber(rateOf(item, activeCond))}</Text>
                   </View>
 
                   {qty === 0 ? (
@@ -916,6 +1169,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
             );
           })}
         </View>
+        )}
       </ScrollView>
 
       {/* Floating Cart Summary directly over the view */}
@@ -924,20 +1178,20 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <View style={styles.cartInfo}>
             <Text style={styles.cartItemText}>{cartCalculations.itemsLabel} added</Text>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
-              <Text style={styles.cartRewardText}>Est. Reward: +{formatNumber(cartCalculations.totalCoins * festiveMultiplier())}</Text>
+              <Text style={styles.cartRewardText}>Est. Reward: +{formatNumber(cartCalculations.totalCoins * bonus)}</Text>
               <KarmaCoin size={12} />
-              <FestiveOfferChip style={{ marginLeft: 2 }} />
+              {!officeOn && <FestiveOfferChip style={{ marginLeft: 2 }} />}
             </View>
-            {cartCalculations.totalCoins < MIN_ORDER_VALUE && (
+            {cartCalculations.totalCoins < minOrder && (
               <Text style={styles.minOrderHint}>
-                Add {formatNumber(MIN_ORDER_VALUE - cartCalculations.totalCoins)} more KarmaCoins XP worth of items to schedule pickup
+                Add {formatNumber(minOrder - cartCalculations.totalCoins)} more KarmaCoins XP worth of items to schedule pickup
               </Text>
             )}
           </View>
           <TouchableOpacity
-            style={[styles.checkoutBtn, cartCalculations.totalCoins < MIN_ORDER_VALUE && styles.checkoutBtnDisabled]}
+            style={[styles.checkoutBtn, cartCalculations.totalCoins < minOrder && styles.checkoutBtnDisabled]}
             onPress={() => setCurrentStep(2)}
-            disabled={cartCalculations.totalCoins < MIN_ORDER_VALUE}
+            disabled={cartCalculations.totalCoins < minOrder}
           >
             <Text style={styles.checkoutBtnText}>Continue</Text>
           </TouchableOpacity>
@@ -952,7 +1206,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
     <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 90 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {editing ? (
         <View style={styles.editInfoBox}>
-          <Text style={styles.editInfoTitle}>Pickup details</Text>
+          <Text style={styles.editInfoTitle}>{editOfficeId ? 'Company pickup details' : 'Pickup details'}</Text>
           <Text style={styles.editInfoLine}>
             {[
               editBooking.pickupDate ? new Date(editBooking.pickupDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null,
@@ -1011,6 +1265,41 @@ export function SchedulePickupScreen({ navigation, route }: any) {
         })}
       </ScrollView>
 
+      {officeOn ? (
+      <>
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionNum}><Text style={styles.sectionNumText}>4</Text></View>
+        <Text style={styles.sectionTitle}>Pickup at your office</Text>
+      </View>
+      <View style={[styles.addrRow, styles.addrRowOn]}>
+        <Building2 size={18} color={colors.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.addrLabel, { color: colors.primary }]}>{office?.label || b2b?.clientName || 'Office'}</Text>
+          <Text style={styles.addrText} numberOfLines={3}>{office?.fullAddress}</Text>
+        </View>
+      </View>
+      <Text style={styles.receiverLabel}>Who will hand over the items?</Text>
+      <TextInput
+        style={[styles.receiverInput, { color: colors.text }]}
+        placeholder="Receiver name"
+        placeholderTextColor={colors.textFaint}
+        value={receiverName}
+        onChangeText={setReceiverName}
+        maxLength={60}
+        autoCapitalize="words"
+      />
+      <TextInput
+        style={[styles.receiverInput, { color: colors.text }]}
+        placeholder="10-digit mobile number"
+        placeholderTextColor={colors.textFaint}
+        value={receiverPhone}
+        onChangeText={(v) => setReceiverPhone(v.replace(/[^0-9]/g, '').slice(0, 10))}
+        keyboardType="number-pad"
+        maxLength={10}
+      />
+      </>
+      ) : (
+      <>
       {/* Address — saved-address picker (Flipkart style) */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionNum}><Text style={styles.sectionNumText}>4</Text></View>
@@ -1079,6 +1368,8 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       />
       </>
       )}
+      </>
+      )}
 
       {/* Estimates Box based on Cart */}
       <View style={styles.estimatesBox}>
@@ -1086,10 +1377,10 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           <Text style={styles.estimateLabel}>Estimated earnings</Text>
           <View style={styles.estimateValueRow}>
             <KarmaCoin size={24} />
-            <Text style={styles.estimateValue}>+{formatNumber(cartCalculations.totalCoins * festiveMultiplier())}</Text>
-            <FestiveOfferChip style={{ marginLeft: 6, alignSelf: 'center' }} />
+            <Text style={styles.estimateValue}>+{formatNumber(cartCalculations.totalCoins * bonus)}</Text>
+            {!officeOn && <FestiveOfferChip style={{ marginLeft: 6, alignSelf: 'center' }} />}
           </View>
-          <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{festiveMultiplier() > 1 ? `, including the ${festival()?.name} ${festiveMultiplier()}X bonus` : ''}. Final value credited after verification.</Text>
+          <Text style={styles.estimateNote}>For {cartCalculations.itemsPhrase}{bonus > 1 ? `, including the ${festival()?.name} ${bonus}X bonus` : ''}. Final value credited after verification.</Text>
         </View>
         <View style={styles.estimateBigCoin}><KarmaCoin size={60} glow /></View>
       </View>
@@ -1181,6 +1472,17 @@ const useStyles = makeStyles((c) => ({
   headerSub: { fontSize: 12, color: '#86efac', fontWeight: '700', textAlign: 'center', marginTop: 2, letterSpacing: 1 },
 
   stepContainer: { flex: 1 },
+  officeSection: { paddingTop: 16, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  officeTitle: { fontSize: 13, fontWeight: '800', color: c.text, paddingHorizontal: 20, marginBottom: 8 },
+  officeList: { paddingHorizontal: 20, gap: 8 },
+  officeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 220, backgroundColor: c.surface, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 100, borderWidth: 1, borderColor: c.border },
+  officeChipOn: { backgroundColor: '#15803d', borderColor: '#15803d' },
+  officeChipText: { fontSize: 13, fontWeight: '700', color: c.textMuted, flexShrink: 1 },
+  officeChipTextOn: { color: '#fff' },
+  officeNote: { fontSize: 12, color: c.textMuted, paddingHorizontal: 20, marginTop: 8, lineHeight: 17 },
+  condOnly: { fontSize: 12, fontWeight: '700', color: '#15803d', marginTop: 6 },
+  receiverLabel: { fontSize: 14, fontWeight: '700', color: c.text, marginTop: 14, marginBottom: 8 },
+  receiverInput: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginBottom: 10 },
   filterSection: { paddingTop: 20, paddingBottom: 10, maxWidth: 900, width: '100%', alignSelf: 'center' },
   filterList: { paddingHorizontal: 20, gap: 10 },
   filterChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.surface, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 100, borderWidth: 1, borderColor: c.border },

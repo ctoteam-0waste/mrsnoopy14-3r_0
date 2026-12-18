@@ -16,6 +16,8 @@ import { bookingStatusLabel, systemCancelNote } from '../utils/bookingStatus';
 import { useUserSocket } from '../context/UserSocketContext';
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker, BoostChip } from '../components/festive/Festival';
+import { CompanyPickupTag } from '../components/shared/CompanyPickupTag';
+import { isOfficeBooking } from '../services/b2b';
 
 export function OrdersScreen({ navigation, route }: any) {
   const { latestUpdate } = useUserSocket();
@@ -189,7 +191,10 @@ export function OrdersScreen({ navigation, route }: any) {
                   }}
                 >
                   <View style={styles.cardHeader}>
-                    <Text style={styles.orderId}>{order.id}</Text>
+                    <View style={{ flexShrink: 1, gap: 4 }}>
+                      <Text style={styles.orderId}>{order.id}</Text>
+                      {isOfficeBooking(order.rawOrder) && <CompanyPickupTag />}
+                    </View>
                     <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
                       {sc.icon}
                       <Text style={[styles.statusText, { color: sc.text }]}>{order.status}</Text>

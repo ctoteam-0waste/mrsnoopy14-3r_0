@@ -6,13 +6,17 @@ export const bookingService = {
     categories: { category: string; subCategory: string; condition?: string; quantity: number }[];
     pickupDate: string;
     timeSlot: string;
+    // An office (B2B) booking sends only the receiver; the office gives the address.
     address: {
-      fullAddress: string;
-      location: {
+      fullAddress?: string;
+      receiverName?: string;
+      receiverPhone?: string;
+      location?: {
         type: 'Point';
         coordinates: [number, number];
       };
     };
+    clientAddressId?: string;
     specialInstruction?: string;
   }, idempotencyKey?: string) => {
     try {
