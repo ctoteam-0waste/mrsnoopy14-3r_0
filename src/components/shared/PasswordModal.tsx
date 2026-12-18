@@ -144,7 +144,7 @@ export function PasswordModal({
     setError(''); setNote('');
     // KAR-896: the password rule (team decision 11 Dec): at least 8 characters, with a number.
     if (newPassword.length < 8 || !/\d/.test(newPassword)) { setError('The new password must be at least 8 characters and include at least 1 number.'); return; }
-    if (newPassword !== confirmPassword) { setError('The two new passwords are not the same.'); return; }
+    if (newPassword !== confirmPassword) { setError("The passwords you entered don't match. Please make sure both passwords are the same."); return; }
     setBusy(true);
     try {
       let body: { newPassword: string; currentPassword?: string; otp?: string; otpToken?: string } = { newPassword };

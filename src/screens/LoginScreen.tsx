@@ -391,6 +391,8 @@ export function LoginScreen({ navigation, route }: any) {
   const [resetChannel, setResetChannel] = useState<'email' | 'sms'>('email');
   const [resetSentTo, setResetSentTo] = useState('');
   const [resetError, setResetError] = useState('');
+  // KAR-1192: the "passwords don't match" message, shown under the Confirm box
+  const [confirmError, setConfirmError] = useState('');
   const [resetNote, setResetNote] = useState('');
   const [resetOther, setResetOther] = useState<{ type: 'email' | 'sms'; masked: string } | null>(null);
   const [name, setName] = useState('');
@@ -1328,7 +1330,7 @@ export function LoginScreen({ navigation, route }: any) {
       return;
     }
     if (newPassword !== confirmPassword) {
-      showAlert('Passwords do not match', 'New password and confirm password must be the same.');
+      setConfirmError("The passwords you entered don't match. Please make sure both passwords are the same.");
       return;
     }
     if (!otpToken) {
@@ -1541,7 +1543,7 @@ export function LoginScreen({ navigation, route }: any) {
             <TouchableOpacity onPress={() => { setStep('entry'); setIdentifier(''); }}>
                <Text style={{ color: colors.textMuted, fontWeight: 'bold' }}>Change account</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = /^[6-9]\d{9}$/.test(id) || id.includes('@') ? id : linkedPhone; setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setResetError(''); setResetNote(''); setStep('reset_password'); }}>
+            <TouchableOpacity onPress={() => { const id = identifier.trim(); const prefill = /^[6-9]\d{9}$/.test(id) || id.includes('@') ? id : linkedPhone; setForgotPhone(prefill); setResetSubStep('send_otp'); setOtpValue(''); setNewPassword(''); setConfirmPassword(''); setConfirmError(''); setResetError(''); setResetNote(''); setStep('reset_password'); }}>
                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>Forgot password?</Text>
             </TouchableOpacity>
           </View>
@@ -1744,7 +1746,7 @@ export function LoginScreen({ navigation, route }: any) {
               inputRef={newPasswordRef}
               placeholder="New password"
               value={newPassword}
-              onChange={setNewPassword}
+              onChange={(v: string) => { setNewPassword(v); setConfirmError(''); }}
               secureTextEntry
               showToggle
               icon={<Lock size={18} color={colors.textFaint} />}
@@ -1757,7 +1759,7 @@ export function LoginScreen({ navigation, route }: any) {
               inputRef={confirmPasswordRef}
               placeholder="Confirm new password"
               value={confirmPassword}
-              onChange={setConfirmPassword}
+              onChange={(v: string) => { setConfirmPassword(v); setConfirmError(''); }}
               secureTextEntry
               showToggle
               icon={<Lock size={18} color={colors.textFaint} />}
@@ -1766,6 +1768,7 @@ export function LoginScreen({ navigation, route }: any) {
               textContentType="newPassword"
               autoComplete="password-new"
             />
+            {confirmError ? <Text style={[styles.fieldError, { marginTop: -8 }]}>{confirmError}</Text> : null}
             <PrimaryButton onPress={handleResetPassword} disabled={!newPassword || !confirmPassword || isLoading} loading={isLoading}>
               <Text style={styles.buttonText}>Reset password</Text>
               <CheckCircle2 size={18} color="#fff" />
