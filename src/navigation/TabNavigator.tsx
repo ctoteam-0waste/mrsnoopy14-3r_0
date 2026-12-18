@@ -2,16 +2,23 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, PackageCheck, Wallet, ShoppingBag } from 'lucide-react-native';
+import { Home, PackageCheck, Wallet, ShoppingBag, CalendarDays } from 'lucide-react-native';
 
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { WalletScreen } from '../screens/WalletScreen';
 import { OrdersScreen } from '../screens/OrdersScreen';
 import { StoreScreen } from '../screens/StoreScreen';
+import { EventsScreen } from '../screens/events/EventsScreen';
 import { tabBarHeight, tabBarBottomPadding } from '../utils/layout';
 import { useTheme, makeStyles } from '../theme';
 
 const Tab = createBottomTabNavigator();
+
+// EventHub's list as a tab. Named EventsTab so it doesn't clash with the root-stack
+// "Events" route that deep links (karmaverse.earth/events) and the web nav open.
+function EventsTabScreen(props: any) {
+  return <EventsScreen {...props} inTab />;
+}
 
 export function TabNavigator() {
   const insets = useSafeAreaInsets();
@@ -46,6 +53,9 @@ export function TabNavigator() {
             } else if (route.name === 'Store') {
               IconComp = ShoppingBag;
               label = 'Store';
+            } else if (route.name === 'EventsTab') {
+              IconComp = CalendarDays;
+              label = 'Events';
             }
 
             return (
@@ -65,6 +75,7 @@ export function TabNavigator() {
         <Tab.Screen name="Orders" component={OrdersScreen} />
         <Tab.Screen name="Wallet" component={WalletScreen} />
         <Tab.Screen name="Store" component={StoreScreen} />
+        <Tab.Screen name="EventsTab" component={EventsTabScreen} />
       </Tab.Navigator>
   );
 }

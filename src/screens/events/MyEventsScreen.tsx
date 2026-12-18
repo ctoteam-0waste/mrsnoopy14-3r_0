@@ -5,7 +5,8 @@ import { Award } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, Dashboard, DashboardItem, fmtDate, isLoginError, downloadBase64 } from '../../services/eventhub';
+import { eventHub, Dashboard, DashboardItem, fmtDate, isLoginError } from '../../services/eventhub';
+import { saveCertificate } from '../../services/eventhubDevice';
 import { EventHubHeader, StateView, StatusPill, PrimaryButton, SectionTitle, Notice, Chip, goLogin, Grid, useColumns, MAX_WIDTH } from '../../components/events/EventUI';
 
 // karmaverse.earth/my-events: the participant's dashboard across every event.
@@ -89,8 +90,8 @@ function EventItem({ item, navigation }: { item: DashboardItem; navigation: any 
     setCert({ busy: true, msg: '' });
     try {
       const r = await eventHub.certificate(slug);
-      const ok = downloadBase64(r.fileName, 'application/pdf', r.pdfBase64);
-      setCert({ busy: false, msg: ok ? `Downloaded. ID ${r.certificateId}` : `Certificate ID ${r.certificateId}. Download it from karmaverse.earth on a computer.` });
+      const saved = await saveCertificate(r.fileName, r.pdfBase64);
+      setCert({ busy: false, msg: saved === 'downloaded' ? `Downloaded. ID ${r.certificateId}` : saved === 'shared' ? `Certificate ready. ID ${r.certificateId}` : `Certificate ID ${r.certificateId}. This phone could not open the PDF; download it from karmaverse.earth.` });
     } catch (e: any) {
       setCert({ busy: false, msg: e?.message || 'Could not get the certificate.', bad: true });
     }

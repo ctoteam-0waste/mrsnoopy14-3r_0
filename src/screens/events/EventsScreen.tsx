@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Platform, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarHeight } from '../../utils/layout';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Search, Trophy, ArrowRight, X } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, EventCard, EventStatus, fmtRange } from '../../services/eventhub';
+import { eventHub, ehCacheReady, EventCard, EventStatus, fmtRange } from '../../services/eventhub';
 import {
   EventHubHeader, EventCardView, Grid, StateView, StatusPill, Banner, PrimaryButton, SectionTitle, Contours, Countdown,
   LiveDot, useColumns, MAX_WIDTH, ctaLabel, nextMoment, categoryTheme, FadeIn, CountUp, Float,
@@ -32,7 +33,9 @@ const STEPS = [
 ];
 
 // karmaverse.earth/events: every published event and challenge.
-export function EventsScreen({ navigation }: any) {
+// inTab: shown as the native Events tab (no back arrow, room for the tab bar).
+export function EventsScreen({ navigation, inTab }: any) {
+  const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
   const { cols, isWide, isPhone } = useColumns(330);
@@ -50,6 +53,7 @@ export function EventsScreen({ navigation }: any) {
 
   const load = useCallback(async () => {
     setError(null);
+    await ehCacheReady();
     const cached = eventHub.cachedList();
     if (cached) { setEvents(cached.events); setCategories(cached.categories); } else setEvents(null);
     try {
@@ -113,9 +117,13 @@ export function EventsScreen({ navigation }: any) {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView ref={scrollRef} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        <EventHubHeader navigation={navigation} title="EventHub" active="events" />
+    <SafeAreaView style={styles.container} edges={inTab ? ['top', 'left', 'right'] : undefined}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: inTab ? tabBarHeight(insets.bottom) : 0 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <EventHubHeader navigation={navigation} title="EventHub" active="events" inTab={inTab} />
 
         <View style={styles.page}>
           {/* Hero */}

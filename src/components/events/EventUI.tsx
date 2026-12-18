@@ -220,7 +220,7 @@ export function eventProgress(e: EventCard) {
 // ── header ───────────────────────────────────────────────────────────────────
 
 /** Back button, page title and the EventHub links. */
-export function EventHubHeader({ navigation, title, subtitle, active }: { navigation: any; title: string; subtitle?: string; active?: 'events' | 'mine' | 'admin' }) {
+export function EventHubHeader({ navigation, title, subtitle, active, inTab }: { navigation: any; title: string; subtitle?: string; active?: 'events' | 'mine' | 'admin'; inTab?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const back = async () => {
@@ -228,16 +228,19 @@ export function EventHubHeader({ navigation, title, subtitle, active }: { naviga
     navigation.navigate((await getToken().catch(() => null)) ? 'App' : 'Splash');
   };
   const link = (label: string, route: string, key: string) => (
-    <TouchableOpacity key={key} onPress={() => navigation.navigate(route)} style={[styles.navLink, active === key && styles.navLinkOn]} accessibilityRole="link">
+    // In the Events tab, "All events" is this screen: navigating would stack a copy.
+    <TouchableOpacity key={key} onPress={() => { if (!(inTab && active === key)) navigation.navigate(route); }} style={[styles.navLink, active === key && styles.navLinkOn]} accessibilityRole="link">
       <Text style={[styles.navLinkText, active === key && styles.navLinkTextOn]}>{label}</Text>
     </TouchableOpacity>
   );
   return (
     <View style={styles.header}>
       <View style={styles.headerRow}>
-        <TouchableOpacity style={styles.backBtn} onPress={back} accessibilityLabel="Back">
-          <ChevronLeft size={22} color={colors.text} />
-        </TouchableOpacity>
+        {!inTab && (
+          <TouchableOpacity style={styles.backBtn} onPress={back} accessibilityLabel="Back">
+            <ChevronLeft size={22} color={colors.text} />
+          </TouchableOpacity>
+        )}
         {/* minWidth lets the links wrap below on phones instead of squeezing the title */}
         <View style={{ flex: 1, minWidth: 180 }}>
           <Text style={styles.headerTitle} accessibilityRole="header" numberOfLines={2}>{title}</Text>

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getToken } from '../utils/tokenStore';
 
 // EventHub runs on a Google Sheets + Apps Script backend (eventhub-sheets/). Its web
@@ -57,29 +58,63 @@ function ehUrl(action: string, params: Record<string, string | number | undefine
 // to load. Two things hide that wait:
 // 1. The page starts the request for the screen it opens on before the app loads
 //    (scripts/eventhub-prefetch.js writes that into the HTML); ehGet picks it up.
-// 2. Public answers are kept in localStorage, so a returning visitor sees the last
-//    data at once while fresh data loads (screens read it with ehCached).
+// 2. Public answers are kept on the device (localStorage on the web, AsyncStorage in
+//    the apps), so a returning visitor sees the last data at once while fresh data
+//    loads (screens read it with ehCached).
+//
+// AsyncStorage can only be read asynchronously, so in the apps the saved answers are
+// copied into memory when this file loads; ehCached reads that copy. Screens wait for
+// ehCacheReady() before their first read so a cold start still finds them.
 
 const CACHE_PREFIX = 'eh:get:';
 const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const IS_WEB = Platform.OS === 'web';
 
 function webStore(): Storage | null {
   try {
-    return Platform.OS === 'web' && typeof window !== 'undefined' ? window.localStorage : null;
+    return IS_WEB && typeof window !== 'undefined' ? window.localStorage : null;
   } catch {
     return null;
   }
 }
 
-function remember(url: string, data: unknown) {
-  try { webStore()?.setItem(CACHE_PREFIX + url, JSON.stringify({ at: Date.now(), data })); } catch { /* full or blocked */ }
+const appCache = new Map<string, string>();
+const fresh = (raw: string) => {
+  try { return Date.now() - Number(JSON.parse(raw).at) < CACHE_MAX_AGE_MS; } catch { return false; }
+};
+const appCacheLoaded: Promise<void> = IS_WEB ? Promise.resolve() : (async () => {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(CACHE_PREFIX));
+    const stale: string[] = [];
+    for (const [k, v] of await AsyncStorage.multiGet(keys)) {
+      if (v && fresh(v)) { if (!appCache.has(k)) appCache.set(k, v); } else stale.push(k);
+    }
+    if (stale.length) AsyncStorage.multiRemove(stale).catch(() => {});
+  } catch { /* storage unavailable: run without a cache */ }
+})();
+
+/** Resolves once saved answers can be read with ehCached (immediately on the web). */
+export const ehCacheReady = () => appCacheLoaded;
+
+function readSaved(key: string): string | null {
+  return IS_WEB ? webStore()?.getItem(key) ?? null : appCache.get(key) ?? null;
 }
 
-/** The last answer this browser saw for a public read (up to 6 hours old), or null. */
+function remember(url: string, data: unknown) {
+  const key = CACHE_PREFIX + url;
+  try {
+    const raw = JSON.stringify({ at: Date.now(), data });
+    if (IS_WEB) { webStore()?.setItem(key, raw); return; }
+    appCache.set(key, raw);
+    AsyncStorage.setItem(key, raw).catch(() => {});
+  } catch { /* full or blocked */ }
+}
+
+/** The last answer this device saw for a public read (up to 6 hours old), or null. */
 export function ehCached<T = any>(action: string, params: Record<string, string | number | undefined> = {}): T | null {
   if (!eventHubConfigured()) return null;
   try {
-    const raw = webStore()?.getItem(CACHE_PREFIX + ehUrl(action, params));
+    const raw = readSaved(CACHE_PREFIX + ehUrl(action, params));
     if (!raw) return null;
     const v = JSON.parse(raw);
     return v && Date.now() - Number(v.at) < CACHE_MAX_AGE_MS ? (v.data as T) : null;

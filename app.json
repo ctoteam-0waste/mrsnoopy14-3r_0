@@ -54,7 +54,10 @@
             { "pathPrefix": "/Referral" },
             { "pathPrefix": "/Redeem" },
             { "pathPrefix": "/Donation" },
-            { "pathPrefix": "/Transfer" }
+            { "pathPrefix": "/Transfer" },
+            { "pathPrefix": "/events" },
+            { "pathPrefix": "/my-events" },
+            { "pathPrefix": "/verify" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }
@@ -105,6 +108,14 @@
       ],
       "expo-audio",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "KarmaVerse uses your camera so you can take a photo as proof when you complete an event task.",
+          "photosPermission": "KarmaVerse lets you choose a photo from your library as proof when you complete an event task.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-build-properties",
         {

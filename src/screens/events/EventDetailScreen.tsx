@@ -7,7 +7,7 @@ import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { trackEvent } from '../../utils/analytics';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, EventDetail, MyEvent, fmtDate, fmtRange, hasLogin, isLoginError } from '../../services/eventhub';
+import { eventHub, ehCacheReady, EventDetail, MyEvent, fmtDate, fmtRange, hasLogin, isLoginError } from '../../services/eventhub';
 import {
   EventHubHeader, StateView, StatusPill, Banner, PrimaryButton, SectionTitle, Field, Notice, Countdown, TimeBar,
   goLogin, useColumns, nextMoment, categoryTheme, MAX_WIDTH, FadeIn, GrowBar, PulseRing, CountUp, pts,
@@ -35,6 +35,7 @@ export function EventDetailScreen({ navigation, route }: any) {
 
   const load = useCallback(async () => {
     setError(null);
+    await ehCacheReady();
     const cached = eventHub.cachedGet(slug);
     setEv(cached);
     // Login state and the user's own status do not depend on the event data: start them now.

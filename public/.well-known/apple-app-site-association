@@ -57,6 +57,18 @@
           {
             "/": "/Transfer*",
             "comment": "Opens Transfer"
+          },
+          {
+            "/": "/events*",
+            "comment": "Opens EventHub events"
+          },
+          {
+            "/": "/my-events*",
+            "comment": "Opens My events"
+          },
+          {
+            "/": "/verify/*",
+            "comment": "Opens Certificate check"
           }
         ],
         "appID": "CV8MF74KTR.com.karmacredits.app",
@@ -73,7 +85,10 @@
           "/Referral*",
           "/Redeem*",
           "/Donation*",
-          "/Transfer*"
+          "/Transfer*",
+          "/events*",
+          "/my-events*",
+          "/verify/*"
         ]
       }
     ]

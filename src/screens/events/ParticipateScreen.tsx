@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Platform, Image, Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Platform, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Lock, CheckCircle2, Clock, XCircle, ImagePlus, Trash2, Truck, Award, Trophy, Check, PartyPopper } from 'lucide-react-native';
+import { Lock, CheckCircle2, Clock, XCircle, ImagePlus, Camera, Trash2, Truck, Award, Trophy, Check, PartyPopper } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { trackEvent } from '../../utils/analytics';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, MyEvent, MyTask, fmtDate, isLoginError, pickImageFile, compressImage, downloadBase64 } from '../../services/eventhub';
+import { eventHub, MyEvent, MyTask, fmtDate, isLoginError } from '../../services/eventhub';
+import { pickProofPhoto, saveCertificate, hasCameraButton } from '../../services/eventhubDevice';
 import { EventHubHeader, StateView, PrimaryButton, SectionTitle, Field, Notice, Chip, StatusPill, goLogin, ProgressRing, Contours, FadeIn, CountUp, PulseRing, Pop, pts } from '../../components/events/EventUI';
 import { LaunchConfetti } from '../../components/shared/LaunchConfetti';
 
@@ -60,9 +61,10 @@ export function ParticipateScreen({ navigation, route }: any) {
     setCert({ busy: true, msg: '', tone: 'info' });
     try {
       const r = await eventHub.certificate(slug);
-      const saved = downloadBase64(r.fileName, 'application/pdf', r.pdfBase64);
+      const saved = await saveCertificate(r.fileName, r.pdfBase64);
       trackEvent('certificate_download', { item_id: slug });
-      setCert({ busy: false, msg: saved ? `Downloaded. Certificate ID ${r.certificateId}. Anyone can check it at ${r.verifyUrl}` : `Your certificate ID is ${r.certificateId}. Open karmaverse.earth on a computer to download the PDF.`, tone: 'good' });
+      const head = saved === 'downloaded' ? 'Downloaded.' : saved === 'shared' ? 'Your certificate is ready.' : 'Your certificate was created, but this phone could not open it.';
+      setCert({ busy: false, msg: `${head} Certificate ID ${r.certificateId}. Anyone can check it at ${r.verifyUrl}`, tone: 'good' });
       load(true);
     } catch (e: any) {
       setCert({ busy: false, msg: e?.message || 'Could not create the certificate.', tone: 'bad' });
@@ -225,12 +227,11 @@ function TaskCard({ slug, task, onChanged, onLogin, onCelebrate }: { slug: strin
   const takesLink = task.accepts.includes('link');
   const textOnly = !takesImage && !takesLink;
 
-  const pick = async () => {
+  const pick = async (source: 'camera' | 'library') => {
     setMsg(null);
     try {
-      const f = await pickImageFile();
-      if (!f) return;
-      setImage(await compressImage(f));
+      const photo = await pickProofPhoto(source);
+      if (photo) setImage(photo);
     } catch (e: any) {
       setMsg({ tone: 'bad', text: e?.message || 'That photo could not be used.' });
     }
@@ -298,19 +299,16 @@ function TaskCard({ slug, task, onChanged, onLogin, onCelebrate }: { slug: strin
             hint={textOnly ? `${text.trim().length}/30 characters minimum` : undefined}
           />
           {takesImage && (
-            Platform.OS === 'web' ? (
-              image ? (
-                <View style={styles.preview}>
-                  <Image source={{ uri: image.previewUrl }} style={styles.previewImg} resizeMode="cover" accessibilityLabel="Selected photo" />
-                  <PrimaryButton quiet label="Remove photo" icon={<Trash2 size={16} color={colors.primaryDeep} />} onPress={() => setImage(null)} />
-                </View>
-              ) : (
-                <PrimaryButton quiet label="Add a photo" icon={<ImagePlus size={16} color={colors.primaryDeep} />} onPress={pick} />
-              )
+            image ? (
+              <View style={styles.preview}>
+                <Image source={{ uri: image.previewUrl }} style={styles.previewImg} resizeMode="cover" accessibilityLabel="Selected photo" />
+                <PrimaryButton quiet label="Remove photo" icon={<Trash2 size={16} color={colors.primaryDeep} />} onPress={() => setImage(null)} />
+              </View>
             ) : (
-              <TouchableOpacity onPress={() => Linking.openURL(`https://karmaverse.earth/events/${slug}/participate`)}>
-                <Text style={styles.linkText}>To add a photo, open this task on karmaverse.earth</Text>
-              </TouchableOpacity>
+              <View style={styles.row}>
+                {hasCameraButton && <PrimaryButton quiet label="Take a photo" icon={<Camera size={16} color={colors.primaryDeep} />} onPress={() => pick('camera')} />}
+                <PrimaryButton quiet label={hasCameraButton ? 'Choose from gallery' : 'Add a photo'} icon={<ImagePlus size={16} color={colors.primaryDeep} />} onPress={() => pick('library')} />
+              </View>
             )
           )}
           {takesLink && (
