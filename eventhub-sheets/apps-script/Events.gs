@@ -48,8 +48,25 @@ function eventFromRow_(r) {
     pickupBonus: num_(r['Pickup bonus points'], 0),
     certificatesEnabled: truthy_(r['Certificates enabled']),
     certificateRule: plain_(r['Certificate rule']) || 'minApprovedTasks=1',
+    participationMode: participationMode_(r['Participation mode']),
+    communityTypes: plain_(r['Community types']).toLowerCase().split(/[,\s|]+/).filter(function (t) {
+      return CONFIG.COMMUNITY_TYPES.indexOf(t) !== -1;
+    }),
+    minMembersToRank: Math.max(1, Math.floor(num_(r['Min members to rank'], CONFIG.MIN_MEMBERS_TO_RANK))),
+    requireCommunity: truthy_(r['Require community']),
     _row: r._row,
   };
+}
+
+/** Blank or unknown = individual, which is how every event before Communities worked. */
+function participationMode_(v) {
+  var m = plain_(v).trim().toLowerCase();
+  return CONFIG.PARTICIPATION_MODES.indexOf(m) === -1 ? 'individual' : m;
+}
+
+/** Societies can enter this event. */
+function takesCommunities_(ev) {
+  return ev.participationMode === 'community' || ev.participationMode === 'both';
 }
 
 function taskFromRow_(r) {
@@ -101,7 +118,7 @@ function tasksOf_(eventId, includeInactive) {
 
 function clearCaches() {
   var cache = CacheService.getScriptCache();
-  cache.removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts']);
+  cache.removeAll(['events', 'tasks', 'settings', 'categories', 'regcounts', 'communities', 'memcounts', 'entries']);
   bumpPublicCache_();
 }
 
@@ -226,6 +243,7 @@ function eventCard_(ev, counts, now) {
     status: phase_(ev, now),
     registration: registrationState_(ev, count, now),
     fee: ev.fee,
+    participationMode: ev.participationMode,
   };
 }
 
@@ -291,6 +309,9 @@ function eventDetail_(ev, now) {
   card.lateSubmissions = ev.lateSubmissions;
   card.pickupBonus = ev.pickupBonus;
   card.certificatesEnabled = ev.certificatesEnabled;
+  card.communityTypes = ev.communityTypes;
+  card.minMembersToRank = ev.minMembersToRank;
+  card.requireCommunity = takesCommunities_(ev) && ev.requireCommunity;
   card.maxScore = maxScore_(ev, tasks);
   card.tasks = tasks.map(function (t) { return publicTask_(t, ev, now); });
   card.url = siteUrl_() + '/events/' + ev.slug;

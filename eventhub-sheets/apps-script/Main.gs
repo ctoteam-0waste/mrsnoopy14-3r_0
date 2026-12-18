@@ -23,6 +23,8 @@ function routes_() {
   'events.get': { fn: apiEventGet_ },
   'leaderboard.get': { fn: apiLeaderboard_ },
   'certificate.verify': { fn: apiCertificateVerify_ },
+  'communities.list': { fn: apiCommunitiesList_ },
+  'community.get': { fn: apiCommunityGet_ },
   // logged in
   'register': { fn: apiRegister_, auth: true, write: true },
   'me.dashboard': { fn: apiMeDashboard_, auth: true },
@@ -31,6 +33,15 @@ function routes_() {
   'submission.status': { fn: apiSubmissionStatus_, auth: true },
   'pickup.verify': { fn: apiPickupVerify_, auth: true, write: true },
   'certificate.download': { fn: apiCertificateDownload_, auth: true, write: true },
+  // communities (captain and co-captain rights are checked inside each action)
+  'community.create': { fn: apiCommunityCreate_, auth: true, write: true },
+  'community.join': { fn: apiCommunityJoin_, auth: true, write: true },
+  'community.leave': { fn: apiCommunityLeave_, auth: true, write: true },
+  'community.mine': { fn: apiCommunityMine_, auth: true },
+  'community.members': { fn: apiCommunityMembers_, auth: true },
+  'community.member.update': { fn: apiCommunityMemberUpdate_, auth: true, write: true },
+  'community.update': { fn: apiCommunityUpdate_, auth: true, write: true },
+  'community.enroll': { fn: apiCommunityEnroll_, auth: true, write: true },
   // admin (role checked inside each action)
   'admin.me': { fn: apiAdminMe_, auth: true },
   'admin.events': { fn: apiAdminEvents_, auth: true },
@@ -53,6 +64,9 @@ function routes_() {
   'admin.certificate.revoke': { fn: apiAdminCertificateRevoke_, auth: true, write: true },
   'admin.audit': { fn: apiAdminAudit_, auth: true },
   'admin.analytics': { fn: apiAdminAnalytics_, auth: true },
+  'admin.communities': { fn: apiAdminCommunities_, auth: true },
+  'admin.community.update': { fn: apiAdminCommunityUpdate_, auth: true, write: true },
+  'admin.community.member.move': { fn: apiAdminCommunityMemberMove_, auth: true, write: true },
   };
   return ROUTES_;
 }
@@ -99,8 +113,8 @@ function handle_(p, method) {
 }
 
 /** Public reads that are the same for everyone, cached briefly to skip the sheet. */
-var PUBLIC_CACHED_ = ['events.list', 'events.get', 'leaderboard.get'];
-var PUBLIC_PARAMS_ = ['slug', 'q', 'category', 'status', 'from', 'to', 'scope', 'day', 'page', 'pageSize'];
+var PUBLIC_CACHED_ = ['events.list', 'events.get', 'leaderboard.get', 'communities.list', 'community.get'];
+var PUBLIC_PARAMS_ = ['slug', 'q', 'category', 'status', 'from', 'to', 'scope', 'day', 'page', 'pageSize', 'event', 'city', 'type'];
 
 function publicCacheKey_(p) {
   if (PUBLIC_CACHED_.indexOf(p.action) === -1) return '';

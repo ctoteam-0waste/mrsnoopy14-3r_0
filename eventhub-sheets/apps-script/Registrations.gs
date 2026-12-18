@@ -30,11 +30,14 @@ function publicRegistration_(r) {
     city: plain_(r['City']),
     status: plain_(r['Status']),
     referralCode: plain_(r['KarmaVerse referral code']),
+    communityId: plain_(r['Community ID']),
   };
 }
 
 /**
- * POST register { slug, name, email, phone, college, city, referralCode?, consent, source? }
+ * POST register { slug, name, email, phone, college, city, referralCode?, consent, source?, communityId? }
+ * communityId (events that take societies) locks this registration to one society the
+ * user is an active member of, and that has entered the event.
  * Once per user per event, enforced under the lock. A repeat returns the existing
  * registration with alreadyRegistered: true.
  */
@@ -51,10 +54,14 @@ function apiRegister_(p, user) {
   if (refCode && !/^[A-Z0-9][A-Z0-9-]{2,38}[A-Z0-9]$/.test(refCode)) throw httpError_(400, 'That doesn\'t look like a KarmaVerse referral code. It looks like NAME-KARMA-ABC123.');
   if (p.consent !== true) throw httpError_(400, 'Please agree to the event terms and to us contacting you about this event.');
   var source = String(p.source || '').replace(/[^\w.\-:]/g, '').slice(0, 60);
+  var communityId = String(p.communityId || '').trim();
 
   var out = withLock_(function () {
     var existing = registrationOf_(ev.id, user.id);
     if (existing) return { alreadyRegistered: true, registration: publicRegistration_(existing) };
+
+    if (communityId) registrationCommunity_(ev, user, communityId);
+    else if (takesCommunities_(ev) && ev.requireCommunity) throw httpError_(400, 'Choose your society to register for this event.');
 
     var count = registrationCounts_()[ev.id] || 0;
     var state = registrationState_(ev, count, new Date());
@@ -89,6 +96,7 @@ function apiRegister_(p, user) {
       'Status': 'registered',
       'Certificate override': '',
       'Source': source,
+      'Community ID': communityId,
     };
     appendRow_(TABS.REGISTRATIONS, row);
     CacheService.getScriptCache().remove('regcounts');
@@ -181,6 +189,7 @@ function eventProgress_(ev, user, reg, now) {
   return {
     event: eventCard_(ev, registrationCounts_(), now),
     registration: publicRegistration_(reg),
+    community: registrationCommunityProgress_(ev, reg),
     tasks: taskViews,
     points: points,
     maxScore: maxScore_(ev, tasks),
@@ -208,6 +217,7 @@ function apiMeEvent_(p, user) {
     return {
       registered: false,
       profile: { name: user.name, email: user.email, phone: user.phone, city: user.city },
+      communities: myCommunitiesForEvent_(ev, user),
     };
   }
   var out = eventProgress_(ev, user, reg, new Date());

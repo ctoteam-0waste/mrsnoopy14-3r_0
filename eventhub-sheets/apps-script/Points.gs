@@ -130,7 +130,8 @@ function onSheetEdit(e) {
   var name = sh.getName();
   var by = editorEmail_(e);
 
-  if ([TABS.EVENTS.name, TABS.TASKS.name, TABS.SETTINGS.name, TABS.CATEGORIES.name, TABS.ADMINS.name, TABS.LEDGER.name].indexOf(name) !== -1) {
+  if ([TABS.EVENTS.name, TABS.TASKS.name, TABS.SETTINGS.name, TABS.CATEGORIES.name, TABS.ADMINS.name, TABS.LEDGER.name,
+    TABS.COMMUNITIES.name, TABS.COMMUNITY_MEMBERS.name, TABS.COMMUNITY_ENTRIES.name].indexOf(name) !== -1) {
     clearCaches();
     audit_(by, 'sheet.edit', name, 'R' + e.range.getRow() + 'C' + e.range.getColumn(),
       e.oldValue === undefined ? null : e.oldValue, e.value === undefined ? null : e.value,

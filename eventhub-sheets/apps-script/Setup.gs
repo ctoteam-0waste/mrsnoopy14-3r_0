@@ -5,12 +5,21 @@
  */
 
 var BOOLEAN_COLUMNS = ['Published', 'Featured', 'Late submissions', 'Certificates enabled', 'Auto approve',
-  'Allow resubmit', 'Active', 'Consent', 'Revoked'];
+  'Allow resubmit', 'Active', 'Consent', 'Revoked', 'Require community'];
 
 var DROPDOWNS = {
   Submissions: { Status: ['pending', 'approved', 'rejected', 'superseded'] },
   Registrations: { Status: ['registered', 'withdrawn', 'disqualified'], 'Certificate override': ['', 'eligible', 'blocked'] },
   Admins: { Role: ['reviewer', 'admin', 'owner'] },
+  Events: { 'Participation mode': ['', 'individual', 'community', 'both'] },
+  // Written out (not CONFIG.*): Apps Script may load this file before Config.gs.
+  Communities: {
+    Status: ['pending', 'verified', 'rejected', 'suspended'],
+    Type: ['residential_society', 'college_society', 'workplace', 'ngo', 'other'],
+    'Join mode': ['approval', 'code'],
+  },
+  CommunityMembers: { Role: ['captain', 'co_captain', 'member'], Status: ['pending', 'active', 'removed', 'left'] },
+  CommunityEntries: { Status: ['active', 'disqualified'] },
 };
 
 function setupEventHub() {

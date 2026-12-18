@@ -83,8 +83,8 @@ describe('public answer cache', () => {
 describe('setup', () => {
   test('creates every tab, the draft challenge with 7 tasks, folders and triggers', () => {
     const names = [...s.g.sheets.keys()].sort();
-    assert.deepEqual(names, ['Admins', 'AuditLog', 'Categories', 'Certificates', 'Events', 'Leaderboard', 'MailQueue',
-      'PointsLedger', 'Registrations', 'Settings', 'Submissions', 'Tasks']);
+    assert.deepEqual(names, ['Admins', 'AuditLog', 'Categories', 'Certificates', 'Communities', 'CommunityEntries',
+      'CommunityMembers', 'Events', 'Leaderboard', 'MailQueue', 'PointsLedger', 'Registrations', 'Settings', 'Submissions', 'Tasks']);
     assert.equal(s.rows('TASKS').length, 14); // two seeded drafts, 7 tasks each
     assert.equal(s.rows('CATEGORIES').length, 5);
     for (const k of ['SUBMISSIONS_FOLDER_ID', 'BANNERS_FOLDER_ID', 'CERTIFICATES_FOLDER_ID']) assert.ok(s.g.props.get(k));

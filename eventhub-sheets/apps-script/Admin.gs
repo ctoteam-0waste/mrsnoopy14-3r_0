@@ -104,6 +104,13 @@ function apiAdminEventSave_(p, user) {
   if (!/^(\s*(allTasks|minApprovedTasks\s*[=:]\s*\d+|minPoints\s*[=:]\s*\d+)\s*[;,]?)+$/i.test(rule)) {
     throw httpError_(400, 'Certificate rule must look like "minApprovedTasks=5", "minApprovedTasks=5; minPoints=60" or "allTasks".');
   }
+  var mode = String(e.participationMode || 'individual');
+  if (CONFIG.PARTICIPATION_MODES.indexOf(mode) === -1) throw httpError_(400, 'Choose who takes part: individuals, societies or both.');
+  var types = (Array.isArray(e.communityTypes) ? e.communityTypes : String(e.communityTypes || '').split(/[,\s|]+/))
+    .map(function (t) { return String(t).trim(); }).filter(Boolean);
+  types.forEach(function (t) { if (CONFIG.COMMUNITY_TYPES.indexOf(t) === -1) throw httpError_(400, 'Unknown community type "' + t + '".'); });
+  var minRank = Math.floor(num_(e.minMembersToRank, CONFIG.MIN_MEMBERS_TO_RANK));
+  if (minRank < 1 || minRank > 1000) throw httpError_(400, 'Min members to rank must be between 1 and 1000.');
 
   var row = {
     'Slug': slug,
@@ -129,6 +136,10 @@ function apiAdminEventSave_(p, user) {
     'Pickup bonus points': bonus,
     'Certificates enabled': e.certificatesEnabled === true,
     'Certificate rule': rule,
+    'Participation mode': mode,
+    'Community types': types.join(', '),
+    'Min members to rank': minRank,
+    'Require community': mode === 'community' && e.requireCommunity === true,
     'Updated at': new Date(),
   };
 
@@ -268,6 +279,7 @@ function adminRegistrationView_(r) {
     college: plain_(r['College']),
     city: plain_(r['City']),
     referredByCode: plain_(r['Referred by code']),
+    communityId: plain_(r['Community ID']),
     status: plain_(r['Status']),
     certificateOverride: plain_(r['Certificate override']),
   };
