@@ -79,6 +79,8 @@ export function AddPayoutMethodScreen({ navigation }: any) {
   const [otpError, setOtpError] = useState('');
   const [saving, setSaving] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  // The code on screen was already verified once; it can't be used again.
+  const [codeUsed, setCodeUsed] = useState(false);
 
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [slow, setSlow] = useState(false);
@@ -92,10 +94,7 @@ export function AddPayoutMethodScreen({ navigation }: any) {
 
   useEffect(() => {
     profileService.getProfile()
-      .then((p: any) => {
-        if (p?.phone) setPhone(String(p.phone));
-        if (p?.name) setHolder((h) => h || String(p.name));
-      })
+      .then((p: any) => { if (p?.phone) setPhone(String(p.phone)); })
       .catch(() => {});
   }, []);
 
@@ -149,12 +148,13 @@ export function AddPayoutMethodScreen({ navigation }: any) {
       await payoutService.sendOtp(phone, OTP_PURPOSE_ADD_METHOD);
       setOtp('');
       setOtpError('');
+      setCodeUsed(false);
       setResendIn(RESEND_AFTER_S);
       setStep('otp');
     } catch (e) {
       // Asked again too soon: keep counting down on this screen instead of a pop-up.
       const wait = otpWaitSeconds(e);
-      if (wait) { setResendIn(wait); setStep('otp'); }
+      if (wait) { setOtp(''); setOtpError(''); setResendIn(wait); setStep('otp'); }
       else showAlert('Could not send the code', payoutErrorMessage(e));
     } finally {
       setSending(false);
@@ -164,6 +164,14 @@ export function AddPayoutMethodScreen({ navigation }: any) {
   const onContinue = () => {
     setTouched({ holder: true, accountNumber: true, accountConfirm: true, ifsc: true, upiId: true });
     if (!formValid) return;
+    // A code was sent less than a minute ago: don't ask for another yet. Open the
+    // code step empty; it shows how long until a new code can be sent.
+    if (resendIn > 0) {
+      setOtp('');
+      setOtpError('');
+      setStep('otp');
+      return;
+    }
     sendOtp();
   };
 
@@ -174,6 +182,7 @@ export function AddPayoutMethodScreen({ navigation }: any) {
     let otpToken: string;
     try {
       otpToken = await payoutService.verifyOtp(phone, otp, OTP_PURPOSE_ADD_METHOD);
+      setCodeUsed(true);
     } catch (e) {
       setOtpError(payoutErrorMessage(e, 'That code is not right. Please try again.'));
       setSaving(false);
@@ -190,7 +199,8 @@ export function AddPayoutMethodScreen({ navigation }: any) {
     } catch (e: any) {
       // An expired otpToken means a fresh code is needed; anything else is about the details.
       const msg = payoutErrorMessage(e);
-      if (/code|otp/i.test(msg)) { setOtp(''); setOtpError(msg); }
+      setOtp('');
+      if (/code|otp/i.test(msg)) setOtpError(msg);
       else { setStep('form'); showAlert('Could not add this account', msg); }
     } finally {
       setSaving(false);
@@ -333,15 +343,22 @@ export function AddPayoutMethodScreen({ navigation }: any) {
       <Text style={styles.muted}>
         Enter the code sent to your phone ******{phone.slice(-4)}.
       </Text>
-      <OtpInput value={otp} onChange={(v) => { setOtp(v); if (otpError) setOtpError(''); }} disabled={saving} />
+      <OtpInput value={otp} onChange={(v) => { setOtp(v); if (otpError) setOtpError(''); }} disabled={saving || codeUsed} />
       {!!otpError && <Text style={styles.fieldError}>{otpError}</Text>}
+      {codeUsed && !otpError && (
+        <Text style={styles.fieldError}>
+          {resendIn > 0
+            ? `The last code has been used. You can ask for a new code in ${resendIn} seconds.`
+            : 'The last code has been used. Tap Resend code to get a new one.'}
+        </Text>
+      )}
       <TouchableOpacity onPress={sendOtp} disabled={resendIn > 0 || sending} style={styles.resendBtn}>
         <Text style={[styles.link, (resendIn > 0 || sending) && { color: colors.textFaint }]}>
           {sending ? 'Sending...' : resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
         </Text>
       </TouchableOpacity>
       <View style={styles.actions}>
-        <PrimaryButton label="Verify and save" onPress={save} disabled={otp.length !== 6} loading={saving} />
+        <PrimaryButton label="Verify and save" onPress={save} disabled={otp.length !== 6 || codeUsed} loading={saving} />
       </View>
     </>
   );
