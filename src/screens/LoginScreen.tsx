@@ -1740,7 +1740,7 @@ export function LoginScreen({ navigation, route }: any) {
           <View style={styles.stepContent}>
             <View>
               <Text role="heading" aria-level={1} style={styles.title}>New password 🔑</Text>
-              <Text style={styles.subtitle}>Set a new password for {identifier}</Text>
+              <Text style={styles.subtitle}>Set a new password for {resetId.email || resetId.phone || forgotPhone.trim()}</Text>
             </View>
             <InputField
               inputRef={newPasswordRef}
