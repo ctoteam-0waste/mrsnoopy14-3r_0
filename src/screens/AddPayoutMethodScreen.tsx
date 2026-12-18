@@ -12,8 +12,9 @@ import { WebFooter } from '../components/shared/WebFooter';
 import { profileService } from '../services/profile';
 import {
   payoutService, PayoutMethod, NewPayoutMethod, OTP_PURPOSE_ADD_METHOD,
-  canAddBank, methodLabel, formatDateTime, payoutErrorMessage, otpWaitSeconds,
+  canAddBank, methodLabel, formatDateTime, payoutErrorMessage, otpWaitSeconds, isLinkedToAnotherUser,
 } from '../services/payout';
+import { showSupport } from '../utils/support';
 import { trackEvent } from '../utils/analytics';
 import { showAlert } from '../utils/alert';
 import { useTheme, makeStyles } from '../theme';
@@ -200,7 +201,17 @@ export function AddPayoutMethodScreen({ navigation }: any) {
       // An expired otpToken means a fresh code is needed; anything else is about the details.
       const msg = payoutErrorMessage(e);
       setOtp('');
-      if (/code|otp/i.test(msg)) setOtpError(msg);
+      if (isLinkedToAnotherUser(e)) {
+        setStep('form');
+        showAlert(
+          'Account already linked',
+          'This bank account or UPI ID is already linked to another KarmaVerse account. Please use a different account or contact support if you believe this is a mistake.',
+          [
+            { text: 'Use another account', style: 'cancel' },
+            { text: 'Contact support', onPress: () => setTimeout(showSupport, 300) },
+          ],
+        );
+      } else if (/code|otp/i.test(msg)) setOtpError(msg);
       else { setStep('form'); showAlert('Could not add this account', msg); }
     } finally {
       setSaving(false);

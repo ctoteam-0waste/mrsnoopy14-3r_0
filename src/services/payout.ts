@@ -222,6 +222,16 @@ export const otpWaitSeconds = (error: any): number | null => {
   return m ? Number(m[1]) : null;
 };
 
+// A bank account or UPI ID already saved by another user. The server refuses it with a
+// generic "Account can't be added" message (or a code, if it adds one later).
+export const isLinkedToAnotherUser = (error: any): boolean => {
+  const data = error?.response?.data;
+  const code = String(data?.code || data?.data?.code || '');
+  if (/ALREADY_LINKED|LINKED_ELSEWHERE|IN_USE/i.test(code)) return true;
+  const text = typeof data === 'string' ? data : data?.message || '';
+  return /account (can.?t|cannot) be added/i.test(String(text));
+};
+
 // The server documents HTTP statuses, not error codes, so map by status and prefer its
 // own message when there is one. 429s are plain text.
 export const payoutErrorMessage = (error: any, fallback = 'Something went wrong. Please try again.') => {
