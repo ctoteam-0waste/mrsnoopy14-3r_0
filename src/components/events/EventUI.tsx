@@ -220,7 +220,7 @@ export function eventProgress(e: EventCard) {
 // ── header ───────────────────────────────────────────────────────────────────
 
 /** Back button, page title and the EventHub links. */
-export function EventHubHeader({ navigation, title, subtitle, active, inTab }: { navigation: any; title: string; subtitle?: string; active?: 'events' | 'mine' | 'admin'; inTab?: boolean }) {
+export function EventHubHeader({ navigation, title, subtitle, active, inTab }: { navigation: any; title: string; subtitle?: string; active?: 'events' | 'mine' | 'admin' | 'societies'; inTab?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const back = async () => {
@@ -248,6 +248,7 @@ export function EventHubHeader({ navigation, title, subtitle, active, inTab }: {
         </View>
         <View style={styles.navRow}>
           {link('All events', 'Events', 'events')}
+          {link('Societies', 'Communities', 'societies')}
           {link('My events', 'MyEvents', 'mine')}
         </View>
       </View>

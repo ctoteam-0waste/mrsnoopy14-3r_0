@@ -118,6 +118,11 @@ export function AdminEventsScreen({ navigation }: any) {
                   )}
                 </ScrollView>
 
+                {isAdmin && (
+                  <View style={styles.row}>
+                    <PrimaryButton quiet label="Societies: verify and manage" onPress={() => navigation.navigate('AdminCommunities')} />
+                  </View>
+                )}
                 {current && !creating && (
                   <View style={styles.row}>
                     {current.published ? <StatusPill status={current.status} /> : <Chip tone="warn" label="Draft (not public)" />}
@@ -484,7 +489,14 @@ const BLANK: Partial<AdminEvent> = {
   title: '', slug: '', category: '', summary: '', overview: '', bannerUrl: '', objectives: [], eligibility: [], rules: [], rewards: [], faq: [],
   audience: '', fee: 'Free', startAt: '', endAt: '', regOpensAt: '', regClosesAt: '', maxParticipants: 0, lateSubmissions: true,
   pickupBonus: 0, certificatesEnabled: false, certificateRule: 'minApprovedTasks=1', featured: false,
+  participationMode: 'individual', minMembersToRank: 5, requireCommunity: false,
 };
+
+const MODES: { key: 'individual' | 'community' | 'both'; label: string }[] = [
+  { key: 'individual', label: 'Individuals' },
+  { key: 'both', label: 'Individuals and societies' },
+  { key: 'community', label: 'Societies only' },
+];
 
 function EventEditor({ eventId, categories, onSaved, onCategories }: { eventId?: string; categories: string[]; onSaved: (id: string) => void; onCategories?: (c: string[]) => void }) {
   const styles = useStyles();
@@ -503,6 +515,7 @@ function EventEditor({ eventId, categories, onSaved, onCategories }: { eventId?:
       rewards: (e.rewards || []).join('\n'), faq: faqToText(e.faq || []),
       startAt: toIstInput(e.startAt), endAt: toIstInput(e.endAt), regOpensAt: toIstInput(e.regOpensAt), regClosesAt: toIstInput(e.regClosesAt),
       maxParticipants: String(e.maxParticipants || 0), pickupBonus: String(e.pickupBonus || 0),
+      minMembersToRank: String(e.minMembersToRank || 5),
     });
   };
   useEffect(() => {
@@ -530,6 +543,8 @@ function EventEditor({ eventId, categories, onSaved, onCategories }: { eventId?:
         ...ev, ...dates,
         objectives: lines(text.objectives), eligibility: lines(text.eligibility), rules: lines(text.rules), rewards: lines(text.rewards),
         faq: textToFaq(text.faq || ''), maxParticipants: Number(text.maxParticipants) || 0, pickupBonus: Number(text.pickupBonus) || 0,
+        minMembersToRank: Number(text.minMembersToRank) || 5,
+        requireCommunity: ev.participationMode === 'community' && !!ev.requireCommunity,
       });
       hydrate(r.event);
       setMsg({ t: eventId ? 'Saved. The public page updates within a minute.' : 'Event created as a draft. Add its tasks next.' });
@@ -607,6 +622,24 @@ function EventEditor({ eventId, categories, onSaved, onCategories }: { eventId?:
       </Cols>
       {toggle('Featured on /events', 'featured')}
       {toggle('Allow late submissions (missed days stay open until the end)', 'lateSubmissions')}
+      <SectionTitle>Who takes part</SectionTitle>
+      <View style={styles.row}>
+        {MODES.map((m) => (
+          <TouchableOpacity key={m.key} onPress={() => set('participationMode')(m.key)} style={[styles.chip, (ev.participationMode || 'individual') === m.key && styles.chipOn]}>
+            <Text style={[styles.chipText, (ev.participationMode || 'individual') === m.key && styles.chipTextOn]}>{m.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {(ev.participationMode === 'community' || ev.participationMode === 'both') && (
+        <>
+          <Text style={styles.muted}>Housing societies enter the event from their society page. Members choose their society when they register, and their verified points also count for it.</Text>
+          <Cols>
+            <Field id="e-minrank" label="Active members a society needs to rank" value={text.minMembersToRank} onChangeText={setT('minMembersToRank')} keyboardType="number-pad"
+              hint="Also the smallest number the Most engaged average divides by" />
+          </Cols>
+          {ev.participationMode === 'community' && toggle('Everyone must register with a society', 'requireCommunity')}
+        </>
+      )}
       <Field id="e-over" label="Overview" value={ev.overview} onChangeText={set('overview')} multiline maxLength={5000} />
       <Cols>
         <Field id="e-obj" label="Objectives (one per line)" value={text.objectives} onChangeText={setT('objectives')} multiline />

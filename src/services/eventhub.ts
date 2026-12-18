@@ -177,7 +177,13 @@ export type EventCard = {
   id: string; slug: string; title: string; category: string; summary: string; bannerUrl: string; featured: boolean;
   startAt: string; endAt: string; durationDays: number; regClosesAt: string; participants: number;
   status: EventStatus; registration: RegistrationState; fee: string; published?: boolean;
+  /** Who takes part: individuals, housing societies, or both. Missing on old cached answers. */
+  participationMode?: ParticipationMode;
 };
+
+export type ParticipationMode = 'individual' | 'community' | 'both';
+export const takesSocieties = (e?: { participationMode?: ParticipationMode } | null) =>
+  e?.participationMode === 'community' || e?.participationMode === 'both';
 
 export type PublicTask = {
   id: string; day: number; title: string; instructions: string; accepts: Accepts[]; points: number; qualityMax: number;
@@ -188,6 +194,7 @@ export type EventDetail = EventCard & {
   overview: string; objectives: string[]; eligibility: string[]; rules: string[]; rewards: string[];
   faq: { q: string; a: string }[]; audience: string; regOpensAt: string | null; maxParticipants: number;
   lateSubmissions: boolean; pickupBonus: number; certificatesEnabled: boolean; maxScore: number; tasks: PublicTask[]; url: string;
+  communityTypes?: string[]; minMembersToRank?: number; requireCommunity?: boolean;
 };
 
 export type MySubmission = {
@@ -201,10 +208,20 @@ export type Points = { total: number; tasks: number; quality: number; bonus: num
 
 export type CertificateState = { enabled: boolean; eligible: boolean; requirement: string; issued: boolean; certificateId: string; verifyUrl: string };
 
+/** A society the user can register with (register form). */
+export type RegisterSociety = { id: string; slug: string; name: string; locality: string; verified: boolean; entered: boolean; canEnter: boolean };
+
+/** The user's society in one event, with its standing from the last leaderboard refresh. */
+export type MySocietyInEvent = {
+  id: string; slug: string; name: string; verified: boolean; rank: number | null; rankAverage: number | null;
+  points: number; activeMembers: number; minMembersToRank: number; membersNeeded: number;
+};
+
 export type MyEvent =
-  | { registered: false; profile: { name: string; email: string; phone: string; city: string } }
+  | { registered: false; profile: { name: string; email: string; phone: string; city: string }; communities?: RegisterSociety[] }
   | {
-      registered: boolean; event: EventCard; registration: { id: string; registeredAt: string; name: string; college: string; city: string; status: string; referralCode: string };
+      registered: boolean; event: EventCard; registration: { id: string; registeredAt: string; name: string; college: string; city: string; status: string; referralCode: string; communityId?: string };
+      community?: MySocietyInEvent | null;
       tasks: MyTask[]; points: Points; maxScore: number; approvedTasks: number; pendingTasks: number; totalTasks: number;
       rank: number | null; pickupBonus: { available: boolean; verified: boolean; points: number }; certificate: CertificateState;
     };
@@ -223,9 +240,75 @@ export type Dashboard = {
   active: DashboardItem[]; history: DashboardItem[];
 };
 
+export type LeaderboardRow = {
+  rank: number; name: string; points: number; city: string;
+  college?: string; // people
+  slug?: string; locality?: string; activeMembers?: number; // societies
+};
+
+export type LeaderboardScope = 'event' | 'day' | 'overall' | 'community' | 'community_avg';
+
 export type LeaderboardPage = {
-  event: { slug: string; title: string; days: number[] } | null; scope: string; page: number; pageSize: number;
-  total: number; pages: number; rows: { rank: number; name: string; college: string; city: string; points: number }[]; updatedAt: string;
+  event: { slug: string; title: string; days: number[]; participationMode?: ParticipationMode; minMembersToRank?: number } | null;
+  scope: string; page: number; pageSize: number; total: number; pages: number; rows: LeaderboardRow[]; updatedAt: string;
+};
+
+// ── communities (housing societies) ──────────────────────────────────────────
+
+export type CommunityStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
+export type MemberRole = 'captain' | 'co_captain' | 'member';
+
+/** What anyone can see. */
+export type Community = {
+  id: string; slug: string; name: string; type: string; city: string; locality: string; households: string;
+  logoUrl: string; verified: boolean; members: number; status?: CommunityStatus;
+};
+
+/** What the captain and co-captains see: adds the invite and their own details. */
+export type CaptainCommunity = Community & {
+  status: CommunityStatus; joinMode: 'approval' | 'code'; joinCode: string; inviteUrl: string; address: string;
+  householdsCount: number; captainPhone: string; statusNote: string;
+};
+
+export type CommunityEvent = {
+  event: EventCard; rank: number | null; rankAverage: number | null; points: number; activeMembers: number; minMembersToRank: number;
+};
+
+export type CommunityPage = Community & { events: CommunityEvent[]; url: string };
+
+export type MyCommunity = {
+  community: Community | CaptainCommunity; role: MemberRole; status: 'active' | 'pending'; events: CommunityEvent[]; pendingRequests?: number;
+};
+
+export type CommunityMember = { userId: string; name: string; role: MemberRole; status: 'active' | 'pending'; unit: string; joinedAt: string };
+
+export type NewCommunity = {
+  name: string; city: string; locality: string; address: string; households: number; phone: string; joinMode: 'approval' | 'code'; adult: boolean; type?: string;
+};
+
+export const isLeader = (m?: { role: MemberRole; status: string } | null) => !!m && m.status === 'active' && (m.role === 'captain' || m.role === 'co_captain');
+
+export const COMMUNITY_TYPE_LABEL: Record<string, string> = {
+  residential_society: 'Housing society', college_society: 'College club', workplace: 'Workplace', ngo: 'NGO', other: 'Community',
+};
+
+export const communityApi = {
+  list: (p: { event?: string; city?: string; q?: string; page?: number } = {}) =>
+    ehGet<{ communities: Community[]; total: number; page: number; pages: number; cities: string[] }>('communities.list', p),
+  cachedList: () => ehCached<{ communities: Community[]; total: number; page: number; pages: number; cities: string[] }>('communities.list'),
+  get: (slug: string) => ehGet<CommunityPage>('community.get', { slug }),
+  cachedGet: (slug: string) => ehCached<CommunityPage>('community.get', { slug }),
+  mine: () => ehPost<{ communities: MyCommunity[]; typesOpen: string[] }>('community.mine'),
+  create: (c: NewCommunity) => ehPost<{ community: CaptainCommunity; role: MemberRole; status: 'active' }>('community.create', c),
+  join: (code: string, unit: string) =>
+    ehPost<{ community: Community; status: 'active' | 'pending'; role: MemberRole; alreadyMember: boolean }>('community.join', { code, unit, adult: true }),
+  leave: (communityId: string) => ehPost<{ left: true }>('community.leave', { communityId }),
+  members: (communityId: string) => ehPost<{ community: CaptainCommunity; members: CommunityMember[] }>('community.members', { communityId }),
+  updateMember: (communityId: string, userId: string, op: 'approve' | 'remove' | 'promote' | 'demote' | 'make_captain') =>
+    ehPost<{ member: CommunityMember }>('community.member.update', { communityId, userId, op }),
+  update: (communityId: string, changes: { joinMode?: 'approval' | 'code'; regenerateCode?: boolean; households?: number; phone?: string; name?: string; locality?: string; address?: string }) =>
+    ehPost<{ community: CaptainCommunity }>('community.update', { communityId, ...changes }),
+  enroll: (communityId: string, slug: string) => ehPost<{ entryId: string; alreadyEntered: boolean }>('community.enroll', { communityId, slug }),
 };
 
 // ── API ──────────────────────────────────────────────────────────────────────
@@ -235,12 +318,12 @@ export const eventHub = {
   cachedList: () => ehCached<{ events: EventCard[]; categories: string[] }>('events.list'),
   get: (slug: string) => ehGet<EventDetail>('events.get', { slug }),
   cachedGet: (slug: string) => ehCached<EventDetail>('events.get', { slug }),
-  leaderboard: (slug: string, scope: 'event' | 'day' | 'overall', day?: number, page = 1) =>
-    ehGet<LeaderboardPage>('leaderboard.get', { slug: scope === 'overall' ? 'overall' : slug, scope: scope === 'day' ? 'day' : 'event', day, page, pageSize: 20 }),
+  leaderboard: (slug: string, scope: LeaderboardScope, day?: number, page = 1) =>
+    ehGet<LeaderboardPage>('leaderboard.get', { slug: scope === 'overall' ? 'overall' : slug, scope: scope === 'overall' ? 'event' : scope, day, page, pageSize: 20 }),
   verify: (id: string) => ehGet<{ certificateId: string; valid: boolean; revoked: boolean; name: string; eventTitle: string; eventSlug: string; completion: string; issuedAt: string }>('certificate.verify', { id }),
   me: (slug: string) => ehPost<MyEvent>('me.event', { slug }),
   dashboard: () => ehPost<Dashboard>('me.dashboard'),
-  register: (slug: string, form: { name: string; email: string; phone: string; college: string; city: string; referralCode?: string; consent: boolean; source?: string }) =>
+  register: (slug: string, form: { name: string; email: string; phone: string; college: string; city: string; referralCode?: string; consent: boolean; source?: string; communityId?: string }) =>
     ehPost<{ alreadyRegistered: boolean; emailQueued?: boolean; registration: { id: string } }>('register', { slug, ...form }),
   submit: (slug: string, taskId: string, data: { text?: string; link?: string; imageBase64?: string }) =>
     ehPost<{ submission: MySubmission; pickupBonus?: { verified: boolean; points: number; message?: string } }>('submission.create', { slug, taskId, ...data }),
@@ -257,6 +340,12 @@ export type AdminEvent = {
   overview: string; objectives: string[]; eligibility: string[]; rules: string[]; rewards: string[]; faq: { q: string; a: string }[];
   audience: string; fee: string; startAt: string; endAt: string; regOpensAt: string | null; regClosesAt: string | null;
   maxParticipants: number; lateSubmissions: boolean; pickupBonus: number; certificatesEnabled: boolean; certificateRule: string;
+  participationMode?: ParticipationMode; communityTypes?: string[]; minMembersToRank?: number; requireCommunity?: boolean;
+};
+
+export type AdminCommunity = CaptainCommunity & {
+  captainUserId: string; captainName: string; verifiedBy: string; verifiedAt: string | null; verificationNote: string;
+  createdAt: string | null; pendingRequests: number; events: number;
 };
 
 export type AdminTask = {
@@ -285,6 +374,11 @@ export type Analytics = {
 };
 
 export const eventHubAdmin = {
+  communities: (status = '', q = '') => ehPost<{ communities: AdminCommunity[]; totals: Partial<Record<CommunityStatus, number>> }>('admin.communities', { status, q }),
+  updateCommunity: (communityId: string, op: 'verify' | 'reject' | 'suspend' | 'reopen', note: string) =>
+    ehPost<{ community: AdminCommunity }>('admin.community.update', { communityId, op, note }),
+  moveRegistration: (slug: string, userId: string, communityId: string, reason: string) =>
+    ehPost<{ userId: string; from: string; to: string }>('admin.community.member.move', { slug, userId, communityId, reason }),
   me: () => ehPost<{ role: 'reviewer' | 'admin' | 'owner'; name: string; email: string }>('admin.me'),
   events: () => ehPost<{ events: (EventCard & { published: boolean })[]; categories: string[] }>('admin.events'),
   event: (eventId: string) => ehPost<{ event: AdminEvent; tasks: AdminTask[]; maxScore: number }>('admin.event.get', { eventId }),

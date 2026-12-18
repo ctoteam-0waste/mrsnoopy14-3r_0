@@ -7,7 +7,7 @@ import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { trackEvent } from '../../utils/analytics';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, ehCacheReady, EventDetail, MyEvent, fmtDate, fmtRange, hasLogin, isLoginError } from '../../services/eventhub';
+import { eventHub, ehCacheReady, takesSocieties, EventDetail, MyEvent, fmtDate, fmtRange, hasLogin, isLoginError } from '../../services/eventhub';
 import {
   EventHubHeader, StateView, StatusPill, Banner, PrimaryButton, SectionTitle, Field, Notice, Countdown, TimeBar,
   goLogin, useColumns, nextMoment, categoryTheme, MAX_WIDTH, FadeIn, GrowBar, PulseRing, CountUp, pts,
@@ -287,6 +287,7 @@ export function EventDetailScreen({ navigation, route }: any) {
           onDone={() => { setShowForm(false); eventHub.me(slug).then(setMe).catch(() => {}); }}
           onLogin={() => { setShowForm(false); goLogin(navigation, 'EventDetail', { slug }); }}
           onParticipate={() => { setShowForm(false); navigation.navigate('EventParticipate', { slug }); }}
+          onSocieties={() => { setShowForm(false); navigation.navigate('Communities'); }}
         />
       )}
     </SafeAreaView>
@@ -312,12 +313,18 @@ function ListSection({ title, items, eyebrow }: { title: string; items: string[]
   );
 }
 
-function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate }: {
-  ev: EventDetail; me: MyEvent | null; onClose: () => void; onDone: () => void; onLogin: () => void; onParticipate: () => void;
+function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate, onSocieties }: {
+  ev: EventDetail; me: MyEvent | null; onClose: () => void; onDone: () => void; onLogin: () => void; onParticipate: () => void; onSocieties: () => void;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const profile = me && !('event' in me) ? me.profile : null;
+  // Societies: the registration is locked to the one chosen here.
+  const forSocieties = takesSocieties(ev);
+  const societies = (me && !('event' in me) ? me.communities : null) || [];
+  const enteredSocieties = societies.filter((c) => c.entered);
+  const [communityId, setCommunityId] = useState(enteredSocieties[0]?.id || '');
+  const blocked = forSocieties && !!ev.requireCommunity && !enteredSocieties.length;
   const [form, setForm] = useState({
     name: profile?.name || '', email: profile?.email || '', phone: (profile?.phone || '').replace(/^\+91/, ''),
     college: '', city: profile?.city || '', referralCode: '',
@@ -342,13 +349,14 @@ function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate }: {
     setErr('');
     if (missing) { setErr('Fill in every field marked as required.'); return; }
     if (!consent) { setErr('Tick the box to agree to the event terms.'); return; }
+    if (forSocieties && ev.requireCommunity && !communityId) { setErr('Choose your society.'); return; }
     setBusy(true);
     try {
       let source = '';
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         try { source = new URLSearchParams(window.location.search).get('utm_source') || ''; } catch { /* ignore */ }
       }
-      const r = await eventHub.register(ev.slug, { ...form, referralCode: form.referralCode.trim() || undefined, consent: true, source });
+      const r = await eventHub.register(ev.slug, { ...form, referralCode: form.referralCode.trim() || undefined, consent: true, source, communityId: communityId || undefined });
       trackEvent('sign_up', { method: 'eventhub', item_id: ev.slug });
       setDone({ already: r.alreadyRegistered, emailed: !!r.emailQueued });
       onDone();
@@ -382,7 +390,38 @@ function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate }: {
                 <Field id="reg-name" label="Full name (as on the certificate) *" value={form.name} onChangeText={set('name')} autoComplete="name" maxLength={80} />
                 <Field id="reg-email" label="Email *" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={120} />
                 <Field id="reg-phone" label="Mobile number *" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" maxLength={16} hint="10-digit Indian mobile number" />
-                <Field id="reg-college" label="College or university *" value={form.college} onChangeText={set('college')} maxLength={120} />
+                {forSocieties && (
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.pickLabel}>Taking part with your society</Text>
+                    {enteredSocieties.length > 0 ? (
+                      <View style={styles.pickRow}>
+                        {enteredSocieties.map((c) => (
+                          <TouchableOpacity key={c.id} onPress={() => setCommunityId(c.id)} style={[styles.pick, communityId === c.id && styles.pickOn]}
+                            accessibilityRole="radio" accessibilityState={{ checked: communityId === c.id }}>
+                            <Text style={[styles.pickText, communityId === c.id && styles.pickTextOn]}>{c.name}</Text>
+                          </TouchableOpacity>
+                        ))}
+                        {!ev.requireCommunity && (
+                          <TouchableOpacity onPress={() => setCommunityId('')} style={[styles.pick, !communityId && styles.pickOn]}
+                            accessibilityRole="radio" accessibilityState={{ checked: !communityId }}>
+                            <Text style={[styles.pickText, !communityId && styles.pickTextOn]}>On my own</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    ) : (
+                      <Notice tone={ev.requireCommunity ? 'bad' : 'info'}>
+                        {societies.some((c) => c.canEnter)
+                          ? 'Your society has not entered this event yet. As its captain, enter it from Societies, then register here.'
+                          : societies.length
+                            ? 'Your society has not entered this event yet. Ask your captain to enter it, then register here.'
+                            : `This event counts for housing societies. Join yours with the invite code from your captain${ev.requireCommunity ? ' to register' : ', or register on your own'}.`}
+                      </Notice>
+                    )}
+                    {!enteredSocieties.length && <PrimaryButton quiet label="Go to Societies" onPress={onSocieties} />}
+                    {!!communityId && <Text style={styles.note}>Your points also count for this society. You can't change it later in this event.</Text>}
+                  </View>
+                )}
+                <Field id="reg-college" label={forSocieties ? 'College, workplace or society *' : 'College or university *'} value={form.college} onChangeText={set('college')} maxLength={120} />
                 <Field id="reg-city" label="City *" value={form.city} onChangeText={set('city')} maxLength={60} />
                 <Field id="reg-ref" label="Referral code (optional)" value={form.referralCode} onChangeText={(v) => set('referralCode')(v.toUpperCase())} autoCapitalize="characters" maxLength={20} hint="The KarmaVerse referral code of a friend who is already registered" />
                 <View style={styles.consent}>
@@ -390,7 +429,7 @@ function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate }: {
                   <Text style={styles.consentText}>I agree to the event rules, and to KarmaVerse contacting me about this event by email or phone.</Text>
                 </View>
                 {!!err && <Notice tone="bad">{err}</Notice>}
-                <PrimaryButton label="Confirm registration" busy={busy} onPress={submit} />
+                <PrimaryButton label="Confirm registration" busy={busy} disabled={blocked} onPress={submit} />
               </>
             )}
           </ScrollView>
@@ -404,6 +443,12 @@ function RegisterModal({ ev, me, onClose, onDone, onLogin, onParticipate }: {
 const web = Platform.OS === 'web';
 const useStyles = makeStyles((c) => ({
   container: { flex: 1, backgroundColor: c.bg },
+  pickLabel: { fontSize: 13, fontWeight: '700', color: c.text },
+  pickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pick: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 100, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  pickOn: { borderColor: c.primary, backgroundColor: c.primarySoft },
+  pickText: { fontSize: 14, fontWeight: '700', color: c.text },
+  pickTextOn: { color: c.primaryDeep },
   page: { paddingHorizontal: 20, paddingBottom: 64, maxWidth: MAX_WIDTH, width: '100%', alignSelf: 'center', flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

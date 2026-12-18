@@ -69,6 +69,18 @@
           {
             "/": "/verify/*",
             "comment": "Opens Certificate check"
+          },
+          {
+            "/": "/communities*",
+            "comment": "Opens Societies"
+          },
+          {
+            "/": "/my-society/*",
+            "comment": "Opens My society"
+          },
+          {
+            "/": "/c/*",
+            "comment": "Opens a society invite"
           }
         ],
         "appID": "CV8MF74KTR.com.karmacredits.app",
@@ -88,7 +100,10 @@
           "/Transfer*",
           "/events*",
           "/my-events*",
-          "/verify/*"
+          "/verify/*",
+          "/communities*",
+          "/my-society/*",
+          "/c/*"
         ]
       }
     ]

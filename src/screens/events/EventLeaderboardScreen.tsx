@@ -5,11 +5,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { WebFooter } from '../../components/shared/WebFooter';
-import { eventHub, LeaderboardPage, fmtDate } from '../../services/eventhub';
+import { eventHub, LeaderboardPage, LeaderboardRow, LeaderboardScope, takesSocieties, fmtDate } from '../../services/eventhub';
 import { EventHubHeader, StateView, useColumns, Pop, FadeIn, CountUp, useReducedMotion } from '../../components/events/EventUI';
 import { Animated, Easing } from 'react-native';
 
-type Scope = 'event' | 'day' | 'overall';
+type Scope = LeaderboardScope;
+const SOCIETY_SCOPES: Scope[] = ['community', 'community_avg'];
 
 // Gold, silver and bronze, toned to sit with the earthy palette.
 const MEDALS = [
@@ -25,7 +26,11 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { isPhone } = useColumns();
-  const [scope, setScope] = useState<Scope>(isOverall ? 'overall' : 'event');
+  const asked = route?.params?.scope as Scope | undefined;
+  const [scope, setScope] = useState<Scope>(isOverall ? 'overall' : asked && SOCIETY_SCOPES.includes(asked) ? asked : 'event');
+  const [forSocieties, setForSocieties] = useState(false);
+  const [minToRank, setMinToRank] = useState(5);
+  const societies = SOCIETY_SCOPES.includes(scope);
   const [day, setDay] = useState(1);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<LeaderboardPage | null>(null);
@@ -40,7 +45,11 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
     try {
       const d = await eventHub.leaderboard(slug, scope, scope === 'day' ? day : undefined, page);
       setData(d);
-      if (d.event) { setDays(Array.from(new Set(d.event.days)).sort((a, b) => a - b)); setTitle(d.event.title); setEventTitle(d.event.title); }
+      if (d.event) {
+        setDays(Array.from(new Set(d.event.days)).sort((a, b) => a - b)); setTitle(d.event.title); setEventTitle(d.event.title);
+        setForSocieties(takesSocieties(d.event));
+        if (d.event.minMembersToRank) setMinToRank(d.event.minMembersToRank);
+      }
     } catch (e: any) {
       setError(e?.message || "Couldn't load the leaderboard.");
     }
@@ -65,10 +74,20 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
         <EventHubHeader navigation={navigation} title={title} subtitle="Ranked by verified points. Ties go to whoever got there first." active="events" />
         <View style={styles.page}>
           <View style={styles.tabs} accessibilityRole="tablist">
-            {!isOverall && tab('This event', 'event')}
+            {!isOverall && tab(forSocieties ? 'People' : 'This event', 'event')}
+            {!isOverall && forSocieties && tab('Top societies', 'community')}
+            {!isOverall && forSocieties && tab('Most engaged', 'community_avg')}
             {!isOverall && days.length > 1 && tab('Daily', 'day')}
             {tab('Overall', 'overall')}
           </View>
+          {societies && (
+            <Text style={styles.sub}>
+              {scope === 'community'
+                ? 'Verified societies by the total verified points of their members.'
+                : `Verified societies by points per active member (dividing by at least ${minToRank}), so smaller societies can win too.`}
+              {` A society needs ${minToRank} active members to appear.`}
+            </Text>
+          )}
           {scope === 'day' && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
               {days.map((d) => (
@@ -79,7 +98,10 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
             </ScrollView>
           )}
 
-          <StateView loading={!data && !error} error={error} onRetry={load} empty={!!data && data.rows.length === 0} emptyText="No verified points yet. Rankings appear once the first submissions are approved.">
+          <StateView loading={!data && !error} error={error} onRetry={load} empty={!!data && data.rows.length === 0}
+            emptyText={societies
+              ? `No society is ranked yet. A verified society appears once ${minToRank} of its members have verified points.`
+              : 'No verified points yet. Rankings appear once the first submissions are approved.'}>
             {data && (
               <>
                 {data.page === 1 && data.rows.length >= 3 && (
@@ -95,10 +117,10 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
                             </View>
                           </Pop>
                           <Text style={styles.podiumName} numberOfLines={1}>{r.name}</Text>
-                          <Text style={styles.podiumSub} numberOfLines={1}>{r.college}</Text>
+                          <Text style={styles.podiumSub} numberOfLines={1}>{societies ? r.locality : r.college}</Text>
                           <RiseBlock height={[96, 72, 56][i]} delay={i === 0 ? 400 : i === 1 ? 200 : 0} style={[styles.podiumBlock, { backgroundColor: medal.bg }]}>
                             <CountUp value={r.points} style={[styles.podiumPts, { color: medal.ink }]} />
-                            <Text style={[styles.podiumUnit, { color: medal.ink }]}>{r.points === 1 ? 'pt' : 'pts'}</Text>
+                            <Text style={[styles.podiumUnit, { color: medal.ink }]}>{scope === 'community_avg' ? 'avg' : r.points === 1 ? 'pt' : 'pts'}</Text>
                           </RiseBlock>
                         </View>
                       );
@@ -108,19 +130,20 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
                 <View style={styles.table} accessibilityRole="list">
                   <View style={[styles.tr, styles.th]}>
                     <Text style={[styles.cRank, styles.thText]}>#</Text>
-                    <Text style={[styles.cName, styles.thText]}>Participant</Text>
-                    {!isPhone && <Text style={[styles.cCollege, styles.thText]}>College</Text>}
+                    <Text style={[styles.cName, styles.thText]}>{societies ? 'Society' : 'Participant'}</Text>
+                    {!isPhone && <Text style={[styles.cCollege, styles.thText]}>{societies ? 'Locality' : 'College'}</Text>}
                     {!isPhone && <Text style={[styles.cCity, styles.thText]}>City</Text>}
-                    <Text style={[styles.cPts, styles.thText]}>Points</Text>
+                    <Text style={[styles.cPts, styles.thText]}>{scope === 'community_avg' ? 'Avg' : 'Points'}</Text>
                   </View>
                   {data.rows.map((r, idx) => (
                     <FadeIn key={r.rank} delay={Math.min(idx, 12) * 50} distance={10} style={[styles.tr, r.rank <= 3 && styles.top3]}>
                       <Text style={[styles.cRank, styles.rank, r.rank <= 3 && { color: colors.primary }]}>{r.rank}</Text>
-                      <View style={styles.cName}>
-                        <Text style={styles.name} numberOfLines={1}>{r.name}</Text>
-                        {isPhone && <Text style={styles.sub} numberOfLines={1}>{[r.college, r.city].filter(Boolean).join(' · ')}</Text>}
-                      </View>
-                      {!isPhone && <Text style={[styles.cCollege, styles.cell]} numberOfLines={1}>{r.college}</Text>}
+                      <TouchableOpacity style={styles.cName} disabled={!societies || !r.slug} accessibilityRole={societies ? 'link' : undefined}
+                        onPress={() => navigation.navigate('CommunityDetail', { slug: r.slug })}>
+                        <Text style={[styles.name, societies && styles.link]} numberOfLines={1}>{r.name}</Text>
+                        {(isPhone || societies) && <Text style={styles.sub} numberOfLines={1}>{rowSub(r, societies, isPhone)}</Text>}
+                      </TouchableOpacity>
+                      {!isPhone && <Text style={[styles.cCollege, styles.cell]} numberOfLines={1}>{societies ? r.locality : r.college}</Text>}
                       {!isPhone && <Text style={[styles.cCity, styles.cell]} numberOfLines={1}>{r.city}</Text>}
                       <Text style={[styles.cPts, styles.pts]}>{r.points}</Text>
                     </FadeIn>
@@ -135,7 +158,7 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
                     <ChevronRight size={18} color={colors.text} />
                   </TouchableOpacity>
                 </View>
-                <Text style={styles.sub}>Updated {fmtDate(data.updatedAt, true)}. Only first names and initials are shown.</Text>
+                <Text style={styles.sub}>Updated {fmtDate(data.updatedAt, true)}.{societies ? '' : ' Only first names and initials are shown.'}</Text>
               </>
             )}
           </StateView>
@@ -144,6 +167,13 @@ export function EventLeaderboardScreen({ navigation, route }: any) {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** The small line under a name: place on phones, and active members for societies. */
+function rowSub(r: LeaderboardRow, societies: boolean, isPhone: boolean) {
+  if (!societies) return [r.college, r.city].filter(Boolean).join(' · ');
+  const members = `${r.activeMembers || 0} active ${r.activeMembers === 1 ? 'member' : 'members'}`;
+  return isPhone ? [r.locality, members].filter(Boolean).join(' · ') : members;
 }
 
 /** A podium step that grows up from the floor. */
@@ -191,6 +221,7 @@ const useStyles = makeStyles((c) => ({
   cPts: { width: 60, textAlign: 'right' },
   rank: { fontSize: 15, fontWeight: '900', color: c.textMuted, fontVariant: ['tabular-nums'] },
   name: { fontSize: 15, fontWeight: '700', color: c.text },
+  link: { color: c.primaryDeep },
   cell: { fontSize: 13, color: c.textMuted },
   pts: { fontSize: 16, fontWeight: '900', color: c.text, fontVariant: ['tabular-nums'] },
   sub: { fontSize: 12, color: c.textMuted },

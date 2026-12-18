@@ -57,7 +57,25 @@ admin('admin.event.publish', { eventId: created.event.id, published: true });
 // A second demo participant with an approved Day 1, so the leaderboard has a row.
 s.post({ action: 'register', slug: 'green-impact-challenge', token: 'demo-2', name: 'Second Student', email: 'second@example.test', phone: '9876543210', college: 'Demo College', city: 'Pune', consent: true });
 s.post({ action: 'submission.create', slug: 'green-impact-challenge', token: 'demo-2', taskId: 'T-GIC1D', text: 'Local demo pledge: carry a bottle, refuse bags, compost at home.' });
+// Societies: the live challenge takes housing societies too. "Demo Greens" (captain demo-3) is
+// verified and entered, with two members on its board; demo-1 (you) can join it with its code.
+ev('Participation mode', 'both');
+ev('Min members to rank', 2);
+const society = s.post({ action: 'community.create', token: 'demo-3', name: 'Demo Greens', city: 'Gurugram', locality: 'Sector 54',
+  address: 'Demo address, Sector 54, Gurugram', households: 240, phone: '9810012345', joinMode: 'code', adult: true }).data.community;
+admin('admin.community.update', { communityId: society.id, op: 'verify', note: 'Local demo' });
+s.post({ action: 'community.enroll', token: 'demo-3', communityId: society.id, slug: 'green-impact-challenge' });
+for (const t of ['demo-4', 'demo-5']) {
+  const p = demoProfile(t);
+  s.post({ action: 'community.join', token: t, code: society.joinCode, adult: true });
+  s.post({ action: 'register', slug: 'green-impact-challenge', token: t, name: p.name, email: p.email, phone: '9876543210', college: 'Demo Greens', city: 'Gurugram', consent: true, communityId: society.id });
+  s.post({ action: 'submission.create', slug: 'green-impact-challenge', token: t, taskId: 'T-GIC1D', text: 'Local demo pledge: segregate waste, carry a bottle, compost.' });
+}
+// A second, unverified society waits on /admin/communities.
+s.post({ action: 'community.create', token: 'demo-2', name: 'Pending Towers', city: 'Gurugram', locality: 'Sector 10',
+  address: 'Demo address, Sector 10, Gurugram', households: 80, phone: '9810054321', adult: true });
 s.ctx.rebuildLeaderboards();
+console.log(`Demo society invite: http://localhost:8081/c/${society.joinCode}`);
 
 const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS' });

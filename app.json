@@ -57,7 +57,10 @@
             { "pathPrefix": "/Transfer" },
             { "pathPrefix": "/events" },
             { "pathPrefix": "/my-events" },
-            { "pathPrefix": "/verify" }
+            { "pathPrefix": "/verify" },
+            { "pathPrefix": "/communities" },
+            { "pathPrefix": "/my-society" },
+            { "pathPrefix": "/c/" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

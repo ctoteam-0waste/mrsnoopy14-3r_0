@@ -83,6 +83,13 @@ const TransferScreen = lazyScreen(() => import('../screens/TransferScreen'), (m)
 const ParticipateScreen = lazyScreen(() => import('../screens/events/ParticipateScreen'), (m) => m.ParticipateScreen);
 const MyEventsScreen = lazyScreen(() => import('../screens/events/MyEventsScreen'), (m) => m.MyEventsScreen);
 const AdminEventsScreen = lazyScreen(() => import('../screens/events/AdminEventsScreen'), (m) => m.AdminEventsScreen);
+// EventHub societies (housing societies taking part as teams).
+const CommunitiesScreen = lazyScreen(() => import('../screens/communities/CommunitiesScreen'), (m) => m.CommunitiesScreen);
+const CommunityDetailScreen = lazyScreen(() => import('../screens/communities/CommunityDetailScreen'), (m) => m.CommunityDetailScreen);
+const CreateCommunityScreen = lazyScreen(() => import('../screens/communities/CreateCommunityScreen'), (m) => m.CreateCommunityScreen);
+const JoinCommunityScreen = lazyScreen(() => import('../screens/communities/JoinCommunityScreen'), (m) => m.JoinCommunityScreen);
+const ManageCommunityScreen = lazyScreen(() => import('../screens/communities/ManageCommunityScreen'), (m) => m.ManageCommunityScreen);
+const AdminCommunitiesScreen = lazyScreen(() => import('../screens/communities/AdminCommunitiesScreen'), (m) => m.AdminCommunitiesScreen);
 
 // EventHub URLs, the same whether or not the visitor is logged in.
 const EVENTHUB_LINKS = {
@@ -93,6 +100,12 @@ const EVENTHUB_LINKS = {
   MyEvents: 'my-events',
   AdminEvents: 'admin/events',
   CertificateVerify: 'verify/:certId',
+  Communities: 'communities',
+  CommunityCreate: 'communities/new',
+  CommunityDetail: 'communities/:slug',
+  CommunityManage: 'my-society/:id',
+  JoinCommunity: 'c/:code?', // the invite link and QR code: karmaverse.earth/c/<code>
+  AdminCommunities: 'admin/communities',
 };
 
 export function RootNavigator() {
@@ -275,6 +288,12 @@ export function RootNavigator() {
         <Stack.Screen name="MyEvents" component={MyEventsScreen} />
         <Stack.Screen name="AdminEvents" component={AdminEventsScreen} />
         <Stack.Screen name="CertificateVerify" component={CertificateVerifyScreen} />
+        <Stack.Screen name="Communities" component={CommunitiesScreen} />
+        <Stack.Screen name="CommunityCreate" component={CreateCommunityScreen} />
+        <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
+        <Stack.Screen name="CommunityManage" component={ManageCommunityScreen} />
+        <Stack.Screen name="JoinCommunity" component={JoinCommunityScreen} />
+        <Stack.Screen name="AdminCommunities" component={AdminCommunitiesScreen} />
         <Stack.Screen name="NotFound" component={NotFoundScreen} />
       </Stack.Navigator>
     </NavigationContainer>

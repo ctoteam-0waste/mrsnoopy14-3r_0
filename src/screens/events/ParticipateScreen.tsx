@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Platform, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Lock, CheckCircle2, Clock, XCircle, ImagePlus, Camera, Trash2, Truck, Award, Trophy, Check, PartyPopper } from 'lucide-react-native';
+import { Lock, CheckCircle2, Clock, XCircle, ImagePlus, Camera, Trash2, Truck, Award, Trophy, Check, PartyPopper, Users } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { setPageMeta } from '../../utils/pageMeta';
 import { trackEvent } from '../../utils/analytics';
@@ -114,6 +114,22 @@ export function ParticipateScreen({ navigation, route }: any) {
                     <TouchableOpacity onPress={() => navigation.navigate('EventDetail', { slug })} style={styles.inlineLink}><Text style={styles.linkText}>Rules and FAQ</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => navigation.navigate('EventLeaderboard', { slug })} style={styles.inlineLink}><Trophy size={14} color={colors.primary} /><Text style={styles.linkText}>Leaderboard</Text></TouchableOpacity>
                   </View>
+
+                  {!!data.community && (
+                    <TouchableOpacity style={[styles.side, { marginTop: 14 }]} accessibilityRole="link"
+                      onPress={() => navigation.navigate('EventLeaderboard', { slug, scope: 'community' })}>
+                      <View style={styles.row}><Users size={18} color={colors.primary} /><Text style={styles.sideTitle}>Your society: {data.community.name}</Text></View>
+                      <Text style={styles.muted}>
+                        {data.community.rank
+                          ? `#${data.community.rank} in Top societies with ${pts(data.community.points)} from ${data.community.activeMembers} active members.${data.community.rankAverage ? ` #${data.community.rankAverage} in Most engaged.` : ''}`
+                          : !data.community.verified
+                            ? 'Your points count for your society. It appears on the society leaderboards once the KarmaVerse team verifies it.'
+                            : data.community.membersNeeded > 0
+                              ? `${data.community.activeMembers} active ${data.community.activeMembers === 1 ? 'member' : 'members'} so far. ${data.community.membersNeeded} more neighbour${data.community.membersNeeded === 1 ? '' : 's'} with verified points and your society joins the leaderboard. Invite them!`
+                              : 'Your society will appear on the leaderboard at the next update (every few minutes).'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
 
                   {data.event.status === 'upcoming' && <View style={{ marginTop: 16 }}><Notice>The challenge starts on {fmtDate(data.event.startAt, true)}. Day 1 opens then.</Notice></View>}
 

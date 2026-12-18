@@ -55,6 +55,14 @@
   for = "/verify/*"
   [headers.values]
     X-Robots-Tag = "noindex"
+[[headers]]
+  for = "/my-society/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+[[headers]]
+  for = "/c/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
 
 [[redirects]]
   from = "/privacy-policy/*"
@@ -190,6 +198,30 @@
   status = 200
 [[redirects]]
   from = "/verify/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/communities"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/communities/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/my-society/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/c"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/c/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/admin/communities"
   to = "/index.html"
   status = 200
 
