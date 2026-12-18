@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_PUBLIC_API_URL: ${{ inputs.backend_url }}
+      # EventHub (Google Apps Script web app). Same value as every profile in eas.json;
+      # without it the Events tab and the Dashboard events card stay empty.
+      EXPO_PUBLIC_EVENTHUB_API: https://script.google.com/macros/s/AKfycbwbzrEs7-DJ0L8tV6sfulwB0G369EBsHlypxfIv-OwpdlNEaDsbD9PzLUoNXQoCMcdG/exec
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
