@@ -29,6 +29,7 @@ import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
 import { getStableUserSuffix } from '../utils/userId';
 import { isLaunchDay } from '../utils/launchDay';
 import { EARLY_BIRD_COINS } from '../utils/earlyBird';
+import { DashboardEventsCard } from '../components/events/DashboardEventsCard';
 
 
 const STATUS_COLOR: any = {
@@ -679,6 +680,9 @@ export function DashboardScreen({ navigation, route }: any) {
           )}
         </LinearGradient>
       </View>
+
+      {/* EventHub: live and upcoming events (hidden when there are none) */}
+      <DashboardEventsCard navigation={navigation} style={styles.section} />
 
       {/* Smart Quick Actions — context-aware based on user state */}
       {(() => {
