@@ -901,10 +901,12 @@ export function LoginScreen({ navigation, route }: any) {
 
   const handleSignupSubmit = async () => {
     const errs: { name?: string; email?: string; phone?: string; password?: string; general?: string } = {};
-    if (!name.trim() || !email.trim() || !phone.trim() || !password) return;
+    if (!email.trim() || !phone.trim() || !password) return;
     if (EMOJI_REGEX.test(email)) errs.email = 'Email address cannot contain emojis.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = 'Please enter a valid email address.';
-    if (!/^[a-zA-Z\s]+$/.test(name.trim())) errs.name = 'Full name should contain only letters.';
+    // KAR-1182: at least 2 characters (a name of only spaces counts as empty)
+    if (name.trim().length < 2) errs.name = 'Please enter your full name (at least 2 characters).';
+    else if (!/^[a-zA-Z\s]+$/.test(name.trim())) errs.name = 'Full name should contain only letters.';
     if (!/^[6-9]\d{9}$/.test(phone.trim())) errs.phone = 'Please enter a valid Indian mobile number (must start with 6, 7, 8 or 9).';
     if (password.length < 8 || !/\d/.test(password)) errs.password = 'Password must be at least 8 characters and include a number.';
     if (Object.keys(errs).length > 0) { setSignupErrors(errs); return; }
