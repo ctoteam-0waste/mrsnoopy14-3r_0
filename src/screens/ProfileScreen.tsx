@@ -210,6 +210,8 @@ export function ProfileScreen({ navigation, route }: any) {
   const ownerTokenAt = useRef(0);
   const [emailFlowCode, setEmailFlowCode] = useState('');
   const [emailFlowError, setEmailFlowError] = useState('');
+  // KAR-1191: the email format message under the Email box (checked before any password step)
+  const [emailFormatError, setEmailFormatError] = useState('');
   const [emailFlowNote, setEmailFlowNote] = useState('');
   const [emailFlowWait, setEmailFlowWait] = useState(0);
   const [emailFlowBusy, setEmailFlowBusy] = useState(false);
@@ -492,6 +494,7 @@ export function ProfileScreen({ navigation, route }: any) {
 
   const openEditModal = () => {
     setEditForm({ ...userProfile });
+    setEmailFormatError('');
     setModalVisible(true);
   };
 
@@ -584,8 +587,9 @@ export function ProfileScreen({ navigation, route }: any) {
       showAlert('Invalid mobile number', 'Please enter a valid 10-digit mobile number.');
       return;
     }
-    if (emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim())) {
-      showAlert('Invalid email', 'Please enter a valid email address.');
+    // KAR-1191: the part after the last dot needs at least 2 letters (gmail.c is refused, gmail.co is allowed)
+    if (emailChanged && !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(editForm.email.trim())) {
+      setEmailFormatError('Please enter a valid email address.');
       return;
     }
 
@@ -1278,11 +1282,16 @@ export function ProfileScreen({ navigation, route }: any) {
                     <TextInput 
                       style={styles.input} 
                       value={editForm.email} 
-                      onChangeText={(t) => setEditForm({...editForm, email: t})}
+                      onChangeText={(t) => { setEditForm({...editForm, email: t}); setEmailFormatError(''); }}
+                      onBlur={() => {
+                        const e = (editForm.email || '').trim();
+                        if (e && editForm.email !== userProfile?.email && !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(e)) setEmailFormatError('Please enter a valid email address.');
+                      }}
                       keyboardType="email-address"
                       autoCapitalize="none"
                     />
                   </View>
+                  {!!emailFormatError && <Text style={styles.fieldError}>{emailFormatError}</Text>}
                 </View>
 
                 <TouchableOpacity 
