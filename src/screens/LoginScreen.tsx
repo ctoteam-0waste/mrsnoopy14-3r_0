@@ -1796,7 +1796,7 @@ export function LoginScreen({ navigation, route }: any) {
               value={email}
               onChange={(v: string) => { setEmail(v.replace(EMOJI_REGEX_GLOBAL, '')); setSignupErrors(e => ({ ...e, email: undefined })); }}
               keyboardType="email-address"
-              icon={<User size={18} color={colors.textFaint} />}
+              icon={<Mail size={18} color={colors.textFaint} />}
             />
             {signupErrors.email ? <Text style={styles.fieldError}>{signupErrors.email}</Text> : null}
             <InputField
@@ -1812,7 +1812,7 @@ export function LoginScreen({ navigation, route }: any) {
               onChange={(v: string) => { setPhone(v.replace(/[^0-9]/g, '')); setSignupErrors(e => ({ ...e, phone: undefined })); }}
               keyboardType="number-pad"
               maxLength={10}
-              icon={<User size={18} color={colors.textFaint} />}
+              icon={<Smartphone size={18} color={colors.textFaint} />}
             />
             {signupErrors.phone ? <Text style={styles.fieldError}>{signupErrors.phone}</Text> : null}
             <InputField
