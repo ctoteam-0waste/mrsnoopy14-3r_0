@@ -1,0 +1,164 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PICKUP_RATE } from '../utils/streakTiers';
+
+// Karma Haat (store). There is no store API yet, so the catalogue and orders below are
+// sample data kept on the device. When the backend is ready, replace these functions
+// with API calls; the screens only use this file.
+export const HAAT_API_READY = false;
+
+export type Tone = 'g' | 'b' | 'y' | 'p';
+export type HaatIcon =
+  | 'sparkles' | 'bag' | 'bottle' | 'wrap' | 'sprout' | 'notebook' | 'shirt' | 'trees' | 'snowflake';
+
+export interface HaatProduct {
+  id: string;
+  name: string;
+  inr: number;          // price in rupees (0 for app perks)
+  mrp?: number;
+  cat: string;
+  tone: Tone;
+  eco: string;          // short tag on the card
+  icon: HaatIcon;
+  desc: string;
+  donate?: boolean;     // a donation: nothing is shipped
+  perk?: boolean;       // app perk: reward coins only, bought on its own
+  reward?: number;      // reward coins for a perk
+}
+
+export const MAX_QTY = 9;
+
+export const CATEGORIES: { id: string; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'eco', label: 'Eco essentials' },
+  { id: 'compost', label: 'Compost' },
+  { id: 'upcycled', label: 'Upcycled' },
+  { id: 'donate', label: 'Donate' },
+  { id: 'perks', label: 'App perks' },
+];
+
+const PRODUCTS: HaatProduct[] = [
+  { id: 'brush', name: 'Bamboo toothbrush, pack of 4', inr: 199, mrp: 249, cat: 'eco', tone: 'g', eco: 'Plastic-free', icon: 'sparkles', desc: 'Soft bristles and a bamboo handle that breaks down in compost. One pack replaces 4 plastic toothbrushes.' },
+  { id: 'tote', name: 'Cotton tote bag', inr: 149, mrp: 199, cat: 'eco', tone: 'b', eco: 'Reusable', icon: 'bag', desc: 'Thick cotton bag for groceries that folds into a pocket.' },
+  { id: 'bottle', name: 'Steel water bottle, 750 ml', inr: 399, mrp: 499, cat: 'eco', tone: 'b', eco: 'Reusable', icon: 'bottle', desc: 'Double-wall steel bottle with no plastic inside. Keeps water cold through the day.' },
+  { id: 'wrap', name: 'Beeswax food wraps, set of 3', inr: 349, mrp: 399, cat: 'eco', tone: 'y', eco: 'No cling film', icon: 'wrap', desc: 'Wrap bread, cheese or half a lemon. Wash in cold water and use again.' },
+  { id: 'compost', name: 'Home compost kit', inr: 899, mrp: 1099, cat: 'compost', tone: 'g', eco: 'Kitchen waste to soil', icon: 'sprout', desc: 'Two-bin kit with coco peat and a starter culture to turn kitchen waste into soil.' },
+  { id: 'seed', name: 'Seed paper notebook', inr: 129, mrp: 159, cat: 'upcycled', tone: 'y', eco: 'Plant the cover', icon: 'notebook', desc: 'Notebook from recycled paper. Its cover has seeds in it: plant it when you are done.' },
+  { id: 'tshirt', name: 'Upcycled cotton T-shirt', inr: 499, mrp: 599, cat: 'upcycled', tone: 'b', eco: 'Made from offcuts', icon: 'shirt', desc: 'Soft T-shirt woven from factory cotton offcuts.' },
+  { id: 'tree', name: 'Plant a tree', inr: 50, cat: 'donate', tone: 'g', eco: 'With a partner NGO', icon: 'trees', donate: true, desc: 'A partner NGO plants a native sapling for you and shares a photo update.' },
+  { id: 'freeze', name: 'Streak freeze', inr: 0, reward: 3000, cat: 'perks', tone: 'p', eco: 'Reward coins only', icon: 'snowflake', perk: true, desc: 'Keeps your reward streak alive for one missed day.' },
+];
+
+export const haatService = {
+  getProducts: async (): Promise<HaatProduct[]> => PRODUCTS,
+};
+
+export const productById = (id: string) => PRODUCTS.find((p) => p.id === id);
+
+// ---------- Paying ----------
+
+export interface Line { id: string; qty: number }
+
+export const linesTotal = (lines: Line[]) =>
+  lines.reduce((sum, l) => sum + (productById(l.id)?.inr || 0) * l.qty, 0);
+
+export const linesCount = (lines: Line[]) => lines.reduce((n, l) => n + l.qty, 0);
+
+export const shipsSomething = (lines: Line[]) =>
+  lines.some((l) => { const p = productById(l.id); return !!p && !p.perk && !p.donate; });
+
+export interface Balances { pickup: number; reward: number; rate: number; tier: string }
+
+// Coins in whole steps: pickup coins in tens (₹1 each), reward coins in steps of the tier rate.
+export function maxPickup(total: number, rewardUsed: number, b: Balances) {
+  const v = Math.min(b.pickup, (total - rewardUsed / b.rate) * PICKUP_RATE);
+  return Math.max(0, v - (v % PICKUP_RATE));
+}
+
+export function maxReward(total: number, pickupUsed: number, b: Balances) {
+  const v = Math.min(b.reward - (b.reward % b.rate), (total - pickupUsed / PICKUP_RATE) * b.rate);
+  return Math.max(0, v - (v % b.rate));
+}
+
+export function payBreakdown(total: number, pickupUsed: number, rewardUsed: number, rate: number) {
+  const pv = pickupUsed / PICKUP_RATE;
+  const rv = rewardUsed / rate;
+  return { total, pv, rv, cash: Math.max(0, total - pv - rv) };
+}
+
+// What coins could cover for a cart, before the shopper chooses at checkout.
+export function coinCover(total: number, b: Balances) {
+  const pc = Math.min(Math.floor(b.pickup / PICKUP_RATE), total);
+  const rc = Math.min(Math.floor(b.reward / b.rate), total - pc);
+  return { pc, rc, left: total - pc - rc };
+}
+
+// ---------- Orders (sample, on this device) ----------
+
+export type OrderStatus = 'Scheduled' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active';
+
+export interface HaatOrder {
+  id: string;
+  lines: Line[];
+  name: string;
+  createdAt: string;
+  pickupCoins: number;
+  rewardCoins: number;
+  cash: number;
+  cashMethod?: 'upi' | 'card';
+  status: OrderStatus;
+  arriving?: string;   // e.g. "24–26 Dec 2026"
+  address?: string;
+}
+
+const ORDERS_KEY = 'haatOrders';
+
+const dayMonth = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const dayMonthYear = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export function arrivalWindow(from = new Date()) {
+  const a = new Date(from); a.setDate(a.getDate() + 4);
+  const b = new Date(from); b.setDate(b.getDate() + 6);
+  return `${dayMonth(a)} – ${dayMonthYear(b)}`;
+}
+
+export function orderName(lines: Line[]) {
+  const first = productById(lines[0]?.id);
+  if (!first) return 'Order';
+  return first.name + (lines[0].qty > 1 ? ` × ${lines[0].qty}` : '') + (lines.length > 1 ? ` + ${lines.length - 1} more` : '');
+}
+
+export const haatOrders = {
+  list: async (): Promise<HaatOrder[]> => {
+    try {
+      const raw = await AsyncStorage.getItem(ORDERS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
+  get: async (id: string) => (await haatOrders.list()).find((o) => o.id === id) || null,
+  place: async (o: Omit<HaatOrder, 'id' | 'createdAt' | 'status' | 'name' | 'arriving'>): Promise<HaatOrder> => {
+    const list = await haatOrders.list();
+    const perk = o.lines.length === 1 && !!productById(o.lines[0].id)?.perk;
+    const ships = shipsSomething(o.lines);
+    const order: HaatOrder = {
+      ...o,
+      id: 'KH' + Date.now().toString(36).toUpperCase().slice(-6),
+      name: orderName(o.lines),
+      createdAt: new Date().toISOString(),
+      status: perk ? 'Active' : ships ? 'Scheduled' : 'Planting',
+      arriving: ships ? arrivalWindow() : undefined,
+    };
+    await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify([order, ...list]));
+    return order;
+  },
+};
+
+export function paidLine(o: Pick<HaatOrder, 'pickupCoins' | 'rewardCoins' | 'cash' | 'cashMethod'>, fmt: (n: number) => string) {
+  const parts: string[] = [];
+  if (o.pickupCoins) parts.push(`${fmt(o.pickupCoins)} pickup coins`);
+  if (o.rewardCoins) parts.push(`${fmt(o.rewardCoins)} reward coins`);
+  if (o.cash) parts.push(`₹${fmt(o.cash)}${o.cashMethod === 'card' ? ' by card' : ' by UPI'}`);
+  return parts.join(' + ');
+}

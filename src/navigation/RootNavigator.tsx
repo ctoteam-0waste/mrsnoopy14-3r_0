@@ -78,6 +78,11 @@ const CarbonFootprintScreen = lazyScreen(() => import('../screens/CarbonFootprin
 const CarbonAssessmentScreen = lazyScreen(() => import('../screens/CarbonAssessmentScreen'), (m) => m.CarbonAssessmentScreen);
 const CarbonJourneyScreen = lazyScreen(() => import('../screens/CarbonJourneyScreen'), (m) => m.CarbonJourneyScreen);
 const CarbonInsightsScreen = lazyScreen(() => import('../screens/CarbonInsightsScreen'), (m) => m.CarbonInsightsScreen);
+const HaatProductScreen = lazyScreen(() => import('../screens/HaatProductScreen'), (m) => m.HaatProductScreen);
+const HaatCartScreen = lazyScreen(() => import('../screens/HaatCartScreen'), (m) => m.HaatCartScreen);
+const HaatCheckoutScreen = lazyScreen(() => import('../screens/HaatCheckoutScreen'), (m) => m.HaatCheckoutScreen);
+const HaatOrdersScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrdersScreen);
+const HaatOrderScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrderScreen);
 const ManageAccountScreen = lazyScreen(() => import('../screens/ManageAccountScreen'), (m) => m.ManageAccountScreen);
 const NotificationSettingsScreen = lazyScreen(() => import('../screens/NotificationSettingsScreen'), (m) => m.NotificationSettingsScreen);
 
@@ -191,6 +196,11 @@ export function RootNavigator() {
             CarbonAssessment: 'CarbonAssessment',
             CarbonJourney: 'CarbonJourney',
             CarbonInsights: 'CarbonInsights',
+            HaatProduct: 'store/product/:id',
+            HaatCart: 'store/cart',
+            HaatCheckout: 'store/checkout',
+            HaatOrders: 'store/orders',
+            HaatOrder: 'store/orders/:id',
             // Public "delete my account" URL for the Play Store listing:
             // /ManageAccount?mode=delete (logged-out visitors sign in first).
             ManageAccount: 'ManageAccount',
@@ -278,6 +288,11 @@ export function RootNavigator() {
         <Stack.Screen name="CarbonAssessment" component={CarbonAssessmentScreen} />
         <Stack.Screen name="CarbonJourney" component={CarbonJourneyScreen} />
         <Stack.Screen name="CarbonInsights" component={CarbonInsightsScreen} />
+        <Stack.Screen name="HaatProduct" component={HaatProductScreen} />
+        <Stack.Screen name="HaatCart" component={HaatCartScreen} />
+        <Stack.Screen name="HaatCheckout" component={HaatCheckoutScreen} />
+        <Stack.Screen name="HaatOrders" component={HaatOrdersScreen} />
+        <Stack.Screen name="HaatOrder" component={HaatOrderScreen} />
         <Stack.Screen name="ManageAccount" component={ManageAccountScreen} />
         <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
         <Stack.Screen name="AboutUs" component={AboutUsScreen} />
