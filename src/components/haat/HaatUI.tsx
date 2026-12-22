@@ -1,11 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent, Modal, Pressable } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Sparkles, ShoppingBag, Milk, Sandwich, Sprout, NotebookPen, Shirt, Trees, Snowflake,
-  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX,
+  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check,
 } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { KarmaCoin } from '../shared/KarmaCoin';
@@ -16,7 +16,7 @@ import { formatNumber } from '../../utils/numberFormat';
 import { PICKUP_RATE } from '../../utils/streakTiers';
 import { profileService } from '../../services/profile';
 import { streakService } from '../../services/streak';
-import { Balances, HaatIcon, HaatProduct, MAX_QTY, Tone } from '../../services/haat';
+import { Balances, HaatIcon, HaatProduct, MAX_QTY, Tone, TrailStep } from '../../services/haat';
 import { SUPPORT_EMAIL } from '../../utils/support';
 import { openEmail } from '../../utils/email';
 import { showAlert } from '../../utils/alert';
@@ -278,6 +278,75 @@ export function DamageNote({ orderId }: { orderId?: string }) {
   );
 }
 
+// One bottom sheet for every store screen: slides up on phones, a centred box on the website.
+export function BottomSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType={isWeb ? 'fade' : 'slide'} onRequestClose={onClose}>
+      <View style={s.overlay}>
+        <Pressable style={s.overlayHit} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} accessibilityViewIsModal>
+          {!isWeb && <View style={s.grab} />}
+          <View style={s.sheetHead}>
+            <Text style={s.sheetTitle} accessibilityRole="header">{title}</Text>
+            <TouchableOpacity style={s.sheetClose} onPress={onClose} accessibilityLabel="Close"><X size={22} color={colors.textMuted} /></TouchableOpacity>
+          </View>
+          {children}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const trailDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+// Order timeline, e.g. Placed → Packed → Shipped → Delivered. Each step says in words whether it is done.
+export function StatusTrail({ steps }: { steps: TrailStep[] }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const current = steps.reduce((n, st, i) => (st.done ? i : n), -1);
+  return (
+    <View accessibilityRole="list">
+      {steps.map((st, i) => {
+        const last = i === steps.length - 1;
+        const now = i === current;
+        const state = st.done ? (now && !last ? 'Now' : 'Done') : 'Next';
+        return (
+          <View key={`${st.label}${i}`} style={s.trow} accessible accessibilityLabel={`${st.label}, ${state === 'Next' ? 'not yet' : state === 'Now' ? 'current step' : 'done'}${st.done && st.at ? `, ${trailDate(st.at)}` : ''}`}>
+            <View style={s.trailCol}>
+              <View style={[s.dot, st.done && s.dotDone, now && s.dotNow]}>
+                {st.done && <Check size={13} color="#fff" />}
+              </View>
+              {!last && <View style={[s.trailLine, steps[i + 1].done && { backgroundColor: colors.primary }]} />}
+            </View>
+            <View style={[s.trailText, last && { paddingBottom: 0 }]}>
+              <Text style={[s.trailLabel, !st.done && { color: colors.textMuted }]}>{st.label}</Text>
+              <Text style={s.trailSub}>{st.done ? (st.at ? trailDate(st.at) : 'Done') : 'Not yet'}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// Policy box: unticked by default (PRD 10.4). The links open the policy pages.
+export function PolicyCheck({ checked, onChange, onOpenTerms, onOpenPrivacy }: { checked: boolean; onChange: (v: boolean) => void; onOpenTerms: () => void; onOpenPrivacy: () => void }) {
+  const s = useStyles();
+  return (
+    <View style={s.policy}>
+      <TouchableOpacity style={s.policyHit} onPress={() => onChange(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel="I agree to the Terms and conditions and the Privacy policy">
+        <View style={[s.box, checked && s.boxOn]}>{checked && <Check size={15} color="#fff" />}</View>
+      </TouchableOpacity>
+      <Text style={s.policyText}>
+        I agree to the <Text style={s.policyLink} onPress={onOpenTerms} accessibilityRole="link">Terms and conditions</Text> and the <Text style={s.policyLink} onPress={onOpenPrivacy} accessibilityRole="link">Privacy policy</Text>. Orders cannot be returned from the app.
+      </Text>
+    </View>
+  );
+}
+
 export const isWeb = Platform.OS === 'web';
 
 export const useStyles = makeStyles((c) => ({
@@ -339,4 +408,29 @@ export const useStyles = makeStyles((c) => ({
   damageText: { fontSize: 13, fontWeight: '600', color: c.textMuted, lineHeight: 19 },
   damageBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 14, borderRadius: 100, backgroundColor: c.primarySoft },
   damageBtnText: { color: c.primary, fontWeight: '800', fontSize: 13.5 },
+
+  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', padding: Platform.OS === 'web' ? 20 : 0 },
+  overlayHit: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: Platform.OS === 'web' ? 24 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 24 : 0, paddingHorizontal: 20, paddingTop: 12, width: '100%', maxWidth: 520, gap: 10 },
+  grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.borderStrong, marginBottom: 2 },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text, flex: 1 },
+  sheetClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
+
+  trow: { flexDirection: 'row', gap: 12 },
+  trailCol: { alignItems: 'center', width: 24 },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.borderStrong, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  dotDone: { backgroundColor: c.primary, borderColor: c.primary },
+  dotNow: { shadowColor: '#16a34a', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.5, shadowRadius: 6, elevation: 3 },
+  trailLine: { width: 2, flex: 1, minHeight: 18, backgroundColor: c.border, marginVertical: 2 },
+  trailText: { flex: 1, paddingBottom: 16 },
+  trailLabel: { fontSize: 14.5, fontWeight: '800', color: c.text },
+  trailSub: { fontSize: 12, fontWeight: '600', color: c.textMuted, marginTop: 2 },
+
+  policy: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  policyHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginTop: -10 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: c.borderStrong, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: '#16a34a', borderColor: '#16a34a' },
+  policyText: { flex: 1, fontSize: 13, fontWeight: '600', color: c.textMuted, lineHeight: 19 },
+  policyLink: { color: c.primary, fontWeight: '800', textDecorationLine: 'underline' },
 }));

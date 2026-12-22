@@ -5,8 +5,8 @@ import { Check, ChevronRight, Clock, CircleCheck, Truck, ArrowLeft, MapPin, Rece
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
-import { HaatOrder, OrderStatus, haatOrders, linesCount, paidLine, productById, shipsSomething } from '../services/haat';
-import { DamageNote, HaatHeader, ProductIcon, fmt, items, rs, useTones } from '../components/haat/HaatUI';
+import { HaatOrder, OrderStatus, haatOrders, linesCount, orderTrail, paidLine, productById, shipsSomething } from '../services/haat';
+import { DamageNote, HaatHeader, ProductIcon, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
 
 const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -14,7 +14,7 @@ function useStatusLook() {
   const { isDark, colors } = useTheme();
   return (st: OrderStatus) => {
     if (st === 'Shipped') return { bg: isDark ? '#3a3010' : '#fef9c3', fg: isDark ? '#fde68a' : '#a16207', Icon: Truck };
-    if (st === 'Scheduled' || st === 'Planting') return { bg: isDark ? '#0c2a3a' : '#e0f2fe', fg: isDark ? '#7dd3fc' : '#0369a1', Icon: Clock };
+    if (st === 'Scheduled' || st === 'Packed' || st === 'Planting') return { bg: isDark ? '#0c2a3a' : '#e0f2fe', fg: isDark ? '#7dd3fc' : '#0369a1', Icon: Clock };
     return { bg: colors.primarySoft, fg: colors.primary, Icon: CircleCheck };
   };
 }
@@ -126,6 +126,7 @@ export function HaatOrderScreen({ navigation, route }: any) {
               {!!order.address && (
                 <View style={s.addr}><MapPin size={16} color={colors.textMuted} /><Text style={[s.osub, { flex: 1 }]}>{order.address}</Text></View>
               )}
+              <StatusTrail steps={orderTrail(order)} />
             </View>
 
             <View style={s.card}>

@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Modal, Pressable, Platform, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { MapPin, ChevronRight, Wallet, Receipt, Recycle, Gift, Banknote, Check, X } from 'lucide-react-native';
+import { MapPin, ChevronRight, Wallet, Receipt, Recycle, Gift, Banknote, Check } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { Line, haatOrders, linesCount, linesTotal, maxPickup, maxReward, payBreakdown, productById, shipsSomething } from '../services/haat';
@@ -10,7 +10,7 @@ import { addressService, SavedAddress } from '../services/address';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { showAlert } from '../utils/alert';
 import { PICKUP_RATE } from '../utils/streakTiers';
-import { CoinSlider, HaatHeader, ProductIcon, SplitBar, fmt, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
+import { BottomSheet, CoinSlider, HaatHeader, PolicyCheck, ProductIcon, SplitBar, fmt, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
 
 type Preset = 'pickup' | 'coins' | 'cash' | '';
 
@@ -44,6 +44,8 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   const [addrId, setAddrId] = useState<string | null>(null);
   const [addrOpen, setAddrOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const placingRef = useRef(false);
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HaatCart'));
 
   useFocusEffect(useCallback(() => {
@@ -80,7 +82,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   };
 
   const place = async () => {
-    if (placing || !lines.length) return;
+    if (placingRef.current || !agreed || !lines.length) return;
     if (ships && !address) {
       showAlert('Add a delivery address', 'Add an address in Profile > Saved addresses, then come back to place the order.', [
         { text: 'Not now', style: 'cancel' },
@@ -88,7 +90,9 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
       ]);
       return;
     }
+    placingRef.current = true;
     setPlacing(true);
+    let placed = false;
     try {
       const order = await haatOrders.place({
         lines,
@@ -98,11 +102,14 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
         cashMethod: cash ? method : undefined,
         address: ships && address ? addrLine(address) : undefined,
       });
+      placed = true;
       if (!now) haatCart.clear();
       navigation.reset({ index: 1, routes: [{ name: 'App', params: { screen: 'Store' } }, { name: 'HaatOrders', params: { placed: order.id } }] });
     } catch {
       showAlert('Could not place the order', 'Please try again.');
     } finally {
+      // After a placed order the screen goes away; keep the guard on so a second tap does nothing.
+      if (!placed) placingRef.current = false;
       setPlacing(false);
     }
   };
@@ -209,12 +216,19 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     </View>
   );
 
+  const blocked = placing || !agreed || !lines.length;
   const payBtn = (
     <>
-      <TouchableOpacity style={[s.go, (placing || !lines.length) && { opacity: 0.6 }]} onPress={place} disabled={placing || !lines.length} activeOpacity={0.85}>
-        <Text style={s.goText}>{cash ? `Pay ${rs(cash)} and place order` : 'Place order'}</Text>
+      <PolicyCheck
+        checked={agreed}
+        onChange={setAgreed}
+        onOpenTerms={() => navigation.navigate('Legal', { type: 'terms' })}
+        onOpenPrivacy={() => navigation.navigate('Legal', { type: 'privacy' })}
+      />
+      <TouchableOpacity style={[s.go, blocked && { opacity: 0.5 }]} onPress={place} disabled={blocked} activeOpacity={0.85} accessibilityState={{ disabled: blocked }}>
+        <Text style={s.goText}>{placing ? 'Placing order' : cash ? `Pay ${rs(cash)} and place order` : 'Place order'}</Text>
       </TouchableOpacity>
-      <Text style={s.fnote}>Left after this: {fmt(b.pickup - p)} pickup · {fmt(b.reward - r)} reward coins</Text>
+      <Text style={s.fnote}>{agreed ? `Left after this: ${fmt(b.pickup - p)} pickup · ${fmt(b.reward - r)} reward coins` : 'Tick the box above to place the order'}</Text>
     </>
   );
 
@@ -241,26 +255,17 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
       </ScrollView>
       {!wide && lines.length > 0 && <View style={[s.foot, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>{payBtn}</View>}
 
-      <Modal visible={addrOpen} transparent animationType="fade" onRequestClose={() => setAddrOpen(false)}>
-        <View style={s.overlay}>
-          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setAddrOpen(false)} accessibilityLabel="Close" />
-          <View style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]}>
-            <View style={s.sheetHead}>
-              <Text style={s.sheetTitle}>Deliver to</Text>
-              <TouchableOpacity onPress={() => setAddrOpen(false)} accessibilityLabel="Close"><X size={22} color={colors.textMuted} /></TouchableOpacity>
-            </View>
-            {addresses.map((x) => (
-              <TouchableOpacity key={x._id} style={[s.addrOpt, x._id === addrId && s.addrOptOn]} onPress={() => { setAddrId(x._id); setAddrOpen(false); }}>
-                <View style={{ flex: 1 }}><Text style={s.txTitle}>{x.label}</Text><Text style={s.txSub} numberOfLines={2}>{addrLine(x)}</Text></View>
-                {x._id === addrId && <Check size={20} color={colors.primary} />}
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity onPress={() => { setAddrOpen(false); navigation.navigate('Profile'); }} style={s.lnk}>
-              <Text style={s.lnkText}>Add or edit addresses in Profile</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={addrOpen} title="Deliver to" onClose={() => setAddrOpen(false)}>
+        {addresses.map((x) => (
+          <TouchableOpacity key={x._id} style={[s.addrOpt, x._id === addrId && s.addrOptOn]} onPress={() => { setAddrId(x._id); setAddrOpen(false); }} accessibilityState={{ selected: x._id === addrId }}>
+            <View style={{ flex: 1 }}><Text style={s.txTitle}>{x.label}</Text><Text style={s.txSub} numberOfLines={2}>{addrLine(x)}</Text></View>
+            {x._id === addrId && <Check size={20} color={colors.primary} />}
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity onPress={() => { setAddrOpen(false); navigation.navigate('Profile'); }} style={s.lnk}>
+          <Text style={s.lnkText}>Add or edit addresses in Profile</Text>
+        </TouchableOpacity>
+      </BottomSheet>
     </View>
   );
 }
@@ -329,10 +334,6 @@ const useStyles = makeStyles((c) => ({
   lnkText: { color: c.primary, fontWeight: '800', fontSize: 13.5 },
   emptyBox: { alignItems: 'center', gap: 14, paddingTop: 40 },
   emptyText: { fontSize: 14, fontWeight: '700', color: c.textMuted },
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', padding: Platform.OS === 'web' ? 20 : 0 },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderBottomLeftRadius: Platform.OS === 'web' ? 24 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 24 : 0, padding: 20, width: '100%', maxWidth: 520, gap: 10 },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: c.text },
   addrOpt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.border },
   addrOptOn: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
 }));

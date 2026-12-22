@@ -94,7 +94,7 @@ export function coinCover(total: number, b: Balances) {
 
 // ---------- Orders (sample, on this device) ----------
 
-export type OrderStatus = 'Scheduled' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active';
+export type OrderStatus = 'Scheduled' | 'Packed' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active';
 
 export interface HaatOrder {
   id: string;
@@ -108,6 +108,24 @@ export interface HaatOrder {
   status: OrderStatus;
   arriving?: string;   // e.g. "24–26 Dec 2026"
   address?: string;
+  history?: { status: OrderStatus; at: string }[];
+}
+
+export interface TrailStep { label: string; done: boolean; at?: string }
+
+// Steps for the order timeline: shipped goods, a tree, or an app perk.
+export function orderTrail(o: HaatOrder): TrailStep[] {
+  const steps: [OrderStatus, string][] = o.status === 'Active'
+    ? [['Active', 'Active']]
+    : shipsSomething(o.lines)
+      ? [['Scheduled', 'Placed'], ['Packed', 'Packed'], ['Shipped', 'Shipped'], ['Delivered', 'Delivered']]
+      : [['Planting', 'Placed'], ['Planted', 'Planted']];
+  const reached = steps.findIndex(([st]) => st === o.status);
+  return steps.map(([st, label], i) => ({
+    label,
+    done: i <= reached,
+    at: o.history?.find((h) => h.status === st)?.at || (i === 0 ? o.createdAt : undefined),
+  }));
 }
 
 const ORDERS_KEY = 'haatOrders';
@@ -150,6 +168,7 @@ export const haatOrders = {
       status: perk ? 'Active' : ships ? 'Scheduled' : 'Planting',
       arriving: ships ? arrivalWindow() : undefined,
     };
+    order.history = [{ status: order.status, at: order.createdAt }];
     await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify([order, ...list]));
     return order;
   },
