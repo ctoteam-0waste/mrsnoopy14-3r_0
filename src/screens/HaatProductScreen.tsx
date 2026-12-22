@@ -129,7 +129,7 @@ export function HaatProductScreen({ navigation, route }: any) {
       {!p.perk && !p.donate && (
         <View style={s.noReturn}>
           <PackageX size={18} color={colors.textMuted} />
-          <Text style={s.noReturnText}>No returns from the app. If it arrives broken or damaged, email us with your order ID and a photo.</Text>
+          <Text style={s.noReturnText}>No returns from the app. If it arrives defective or damaged, email us a photo of it with your order ID.</Text>
         </View>
       )}
     </View>

@@ -94,7 +94,7 @@ export function coinCover(total: number, b: Balances) {
 
 // ---------- Orders (sample, on this device) ----------
 
-export type OrderStatus = 'Scheduled' | 'Packed' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active';
+export type OrderStatus = 'Scheduled' | 'Packed' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active' | 'Cancelled';
 
 export interface HaatOrder {
   id: string;
@@ -111,11 +111,16 @@ export interface HaatOrder {
   history?: { status: OrderStatus; at: string }[];
 }
 
+// Cancel is allowed until the order is packed (PRD 10.5). App perks start at once, so they cannot be cancelled.
+export const canCancel = (o: HaatOrder) => o.status === 'Scheduled' || o.status === 'Planting';
+
 export interface TrailStep { label: string; done: boolean; at?: string }
 
 // Steps for the order timeline: shipped goods, a tree, or an app perk.
 export function orderTrail(o: HaatOrder): TrailStep[] {
-  const steps: [OrderStatus, string][] = o.status === 'Active'
+  const steps: [OrderStatus, string][] = o.status === 'Cancelled'
+    ? [[shipsSomething(o.lines) ? 'Scheduled' : 'Planting', 'Placed'], ['Cancelled', 'Cancelled']]
+    : o.status === 'Active'
     ? [['Active', 'Active']]
     : shipsSomething(o.lines)
       ? [['Scheduled', 'Placed'], ['Packed', 'Packed'], ['Shipped', 'Shipped'], ['Delivered', 'Delivered']]
@@ -171,6 +176,17 @@ export const haatOrders = {
     order.history = [{ status: order.status, at: order.createdAt }];
     await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify([order, ...list]));
     return order;
+  },
+  cancel: async (id: string): Promise<HaatOrder | null> => {
+    const list = await haatOrders.list();
+    const o = list.find((x) => x.id === id);
+    if (!o) return null;
+    if (!canCancel(o)) return o;
+    o.status = 'Cancelled';
+    o.arriving = undefined;
+    o.history = [...(o.history || []), { status: 'Cancelled', at: new Date().toISOString() }];
+    await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify(list));
+    return o;
   },
 };
 

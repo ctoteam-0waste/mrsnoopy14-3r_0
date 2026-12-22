@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Sparkles, ShoppingBag, Milk, Sandwich, Sprout, NotebookPen, Shirt, Trees, Snowflake,
-  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check,
+  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check, Phone,
 } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { KarmaCoin } from '../shared/KarmaCoin';
@@ -17,7 +17,8 @@ import { PICKUP_RATE } from '../../utils/streakTiers';
 import { profileService } from '../../services/profile';
 import { streakService } from '../../services/streak';
 import { Balances, HaatIcon, HaatProduct, MAX_QTY, Tone, TrailStep } from '../../services/haat';
-import { SUPPORT_EMAIL } from '../../utils/support';
+import { SUPPORT_EMAIL, SUPPORT_PHONES } from '../../utils/support';
+import { callPhone } from '../../utils/phoneCall';
 import { openEmail } from '../../utils/email';
 import { showAlert } from '../../utils/alert';
 
@@ -251,30 +252,69 @@ export function InfoNote({ title, text }: { title: string; text: string }) {
   );
 }
 
-// No returns from the app: a broken or damaged item is reported to us by email.
+export function emailDefect(orderId?: string) {
+  openEmail(
+    {
+      to: SUPPORT_EMAIL,
+      subject: orderId ? `Defective item in order ${orderId}` : 'Defective item from Karma Haat',
+      body: `Order ID: ${orderId || ''}\nItem:\nWhat is wrong with it:\n\nPhoto attached: yes`,
+    },
+    () => showAlert('Could not open email', `Please write to ${SUPPORT_EMAIL} with your order ID and a photo of the item attached.`),
+  );
+}
+
+export const DEFECT_STEPS = [
+  'Take a clear photo of the item, and of the box if that is damaged too.',
+  `Email us at ${SUPPORT_EMAIL} with your order ID and attach the photo.`,
+  'Tell us what is wrong with it. We reply by email and sort it out.',
+];
+
+// No returns from the app. A defective, broken or damaged item is reported to us by email with a photo.
 export function DamageNote({ orderId }: { orderId?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const email = () => openEmail(
-    {
-      to: SUPPORT_EMAIL,
-      subject: orderId ? `Damaged item in order ${orderId}` : 'Damaged item from Karma Haat',
-      body: `Order ID: ${orderId || ''}\nWhat is broken or damaged:\n\nPlease attach a photo of the item.`,
-    },
-    () => showAlert('Could not open email', `Please write to ${SUPPORT_EMAIL} with your order ID and a photo of the item.`),
-  );
   return (
     <View style={s.damage}>
       <View style={s.damageHead}>
         <PackageX size={20} color={colors.textMuted} />
-        <Text style={s.damageTitle}>Something arrived broken or damaged?</Text>
+        <Text style={s.damageTitle} accessibilityRole="header">Got a defective or damaged item?</Text>
       </View>
-      <Text style={s.damageText}>Orders cannot be returned from the app. If an item reaches you broken or damaged, email us at {SUPPORT_EMAIL} with your order ID and a photo, and we will sort it out.</Text>
-      <TouchableOpacity style={s.damageBtn} onPress={email} activeOpacity={0.85}>
+      <Text style={s.damageText}>Orders cannot be returned from the app. If an item arrives defective, broken or damaged:</Text>
+      {DEFECT_STEPS.map((t, i) => (
+        <View key={i} style={s.stepRow}>
+          <View style={s.stepNumBox}><Text style={s.stepNumText}>{i + 1}</Text></View>
+          <Text style={[s.damageText, { flex: 1 }]}>{t}</Text>
+        </View>
+      ))}
+      <TouchableOpacity style={s.damageBtn} onPress={() => emailDefect(orderId)} activeOpacity={0.85} accessibilityLabel="Email us about a defective item">
         <Mail size={16} color={colors.primary} />
-        <Text style={s.damageBtnText}>Email us</Text>
+        <Text style={s.damageBtnText}>Email us with a photo</Text>
       </TouchableOpacity>
     </View>
+  );
+}
+
+// Help for one order: email the support desk with the order ID filled in, or call.
+export function HelpSheet({ visible, orderId, onClose }: { visible: boolean; orderId: string; onClose: () => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const email = () => openEmail(
+    { to: SUPPORT_EMAIL, subject: `Help with order ${orderId}`, body: `Order ID: ${orderId}\nHow can we help?\n` },
+    () => showAlert('Could not open email', `Please write to ${SUPPORT_EMAIL} with your order ID ${orderId}.`),
+  );
+  const row = (Icon: any, title: string, sub: string, onPress: () => void, label: string) => (
+    <TouchableOpacity style={s.helpRow} onPress={onPress} activeOpacity={0.85} accessibilityLabel={label}>
+      <View style={s.helpIco}><Icon size={20} color={colors.primary} /></View>
+      <View style={{ flex: 1 }}><Text style={s.helpTitle}>{title}</Text><Text style={s.helpSub}>{sub}</Text></View>
+    </TouchableOpacity>
+  );
+  return (
+    <BottomSheet visible={visible} title="Need help?" onClose={onClose}>
+      <Text style={s.helpSub}>Order #{orderId}. Our support team answers within 48 hours.</Text>
+      {row(Mail, 'Email support', `${SUPPORT_EMAIL} · order ID filled in`, email, 'Email support about this order')}
+      {SUPPORT_PHONES.map((ph) => row(Phone, `Call ${ph}`, 'Support desk', () => { callPhone(ph, 'support'); }, `Call support ${ph}`))}
+      {row(PackageX, 'Defective or damaged item', 'Email us a photo with your order ID', () => { onClose(); emailDefect(orderId); }, 'Report a defective or damaged item')}
+    </BottomSheet>
   );
 }
 
@@ -316,8 +356,8 @@ export function StatusTrail({ steps }: { steps: TrailStep[] }) {
         return (
           <View key={`${st.label}${i}`} style={s.trow} accessible accessibilityLabel={`${st.label}, ${state === 'Next' ? 'not yet' : state === 'Now' ? 'current step' : 'done'}${st.done && st.at ? `, ${trailDate(st.at)}` : ''}`}>
             <View style={s.trailCol}>
-              <View style={[s.dot, st.done && s.dotDone, now && s.dotNow]}>
-                {st.done && <Check size={13} color="#fff" />}
+              <View style={[s.dot, st.done && s.dotDone, now && s.dotNow, st.label === 'Cancelled' && { backgroundColor: colors.danger, borderColor: colors.danger }]}>
+                {st.done && (st.label === 'Cancelled' ? <X size={13} color="#fff" /> : <Check size={13} color="#fff" />)}
               </View>
               {!last && <View style={[s.trailLine, steps[i + 1].done && { backgroundColor: colors.primary }]} />}
             </View>
@@ -408,6 +448,14 @@ export const useStyles = makeStyles((c) => ({
   damageText: { fontSize: 13, fontWeight: '600', color: c.textMuted, lineHeight: 19 },
   damageBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 14, borderRadius: 100, backgroundColor: c.primarySoft },
   damageBtnText: { color: c.primary, fontWeight: '800', fontSize: 13.5 },
+  stepRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  stepNumBox: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  stepNumText: { fontSize: 12, fontWeight: '900', color: c.primary },
+
+  helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border },
+  helpIco: { width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  helpTitle: { fontSize: 14.5, fontWeight: '800', color: c.text },
+  helpSub: { fontSize: 12.5, fontWeight: '600', color: c.textMuted, marginTop: 2, lineHeight: 18 },
 
   overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', padding: Platform.OS === 'web' ? 20 : 0 },
   overlayHit: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },

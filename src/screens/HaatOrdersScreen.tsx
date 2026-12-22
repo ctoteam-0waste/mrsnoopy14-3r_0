@@ -1,18 +1,29 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Check, ChevronRight, Clock, CircleCheck, Truck, ArrowLeft, MapPin, Receipt } from 'lucide-react-native';
+import { Check, ChevronRight, Clock, CircleCheck, Truck, ArrowLeft, MapPin, Receipt, CircleX, LifeBuoy, RotateCcw } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
-import { HaatOrder, OrderStatus, haatOrders, linesCount, orderTrail, paidLine, productById, shipsSomething } from '../services/haat';
-import { DamageNote, HaatHeader, ProductIcon, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
+import { HaatOrder, OrderStatus, canCancel, haatOrders, linesCount, orderTrail, paidLine, productById, shipsSomething } from '../services/haat';
+import { haatCart } from '../utils/haatCart';
+import { showAlert } from '../utils/alert';
+import { BottomSheet, DamageNote, HaatHeader, HelpSheet, ProductIcon, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
 
 const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// Puts the order's items back in the cart (app perks are bought on their own, so they are left out).
+function buyAgain(o: HaatOrder, navigation: any) {
+  const lines = o.lines.filter((l) => { const p = productById(l.id); return !!p && !p.perk; });
+  if (!lines.length) { showAlert('Nothing to add', 'The items in this order are no longer in the store.'); return; }
+  lines.forEach((l) => haatCart.set(l.id, haatCart.qty(l.id) + l.qty));
+  navigation.navigate('HaatCart');
+}
 
 function useStatusLook() {
   const { isDark, colors } = useTheme();
   return (st: OrderStatus) => {
+    if (st === 'Cancelled') return { bg: colors.dangerSoft, fg: colors.danger, Icon: CircleX };
     if (st === 'Shipped') return { bg: isDark ? '#3a3010' : '#fef9c3', fg: isDark ? '#fde68a' : '#a16207', Icon: Truck };
     if (st === 'Scheduled' || st === 'Packed' || st === 'Planting') return { bg: isDark ? '#0c2a3a' : '#e0f2fe', fg: isDark ? '#7dd3fc' : '#0369a1', Icon: Clock };
     return { bg: colors.primarySoft, fg: colors.primary, Icon: CircleCheck };
@@ -64,7 +75,7 @@ export function HaatOrdersScreen({ navigation, route }: any) {
 
         {loaded && !orders.length && (
           <View style={s.empty}>
-            <Text style={s.emptyTitle}>No store orders yet</Text>
+            <Text style={s.emptyTitle}>No orders yet</Text>
             <Text style={s.emptyText}>Things you buy in Karma Haat show up here.</Text>
             <TouchableOpacity style={s.go} onPress={toStore}><Text style={s.goText}>Browse the store</Text></TouchableOpacity>
           </View>
@@ -74,8 +85,10 @@ export function HaatOrdersScreen({ navigation, route }: any) {
           const first = productById(o.lines[0]?.id);
           const t = tones(first?.tone || 'g');
           const coins = o.pickupCoins + o.rewardCoins;
+          const again = o.lines.some((l) => !productById(l.id)?.perk);
           return (
-            <TouchableOpacity key={o.id} style={s.card} onPress={() => navigation.navigate('HaatOrder', { id: o.id })} activeOpacity={0.85} accessibilityLabel={`Order ${o.id}, ${o.status}`}>
+            <View key={o.id} style={s.card}>
+            <TouchableOpacity style={{ gap: 12 }} onPress={() => navigation.navigate('HaatOrder', { id: o.id })} activeOpacity={0.85} accessibilityLabel={`Order ${o.id}, ${o.status}`}>
               <View style={s.chead}><Text style={s.cid}>#{o.id}</Text><StatusBadge status={o.status} /></View>
               <View style={s.obody}>
                 <View style={[s.obox, { backgroundColor: t.bg }]}>{first && <ProductIcon icon={first.icon} size={24} color={t.fg} />}</View>
@@ -89,6 +102,12 @@ export function HaatOrdersScreen({ navigation, route }: any) {
                 </View>
               </View>
             </TouchableOpacity>
+            {again && (
+              <TouchableOpacity style={s.again} onPress={() => buyAgain(o, navigation)} activeOpacity={0.85} accessibilityLabel={`Buy again, order ${o.id}`}>
+                <RotateCcw size={16} color={colors.primary} /><Text style={s.againText}>Buy again</Text>
+              </TouchableOpacity>
+            )}
+            </View>
           );
         })}
 
@@ -107,7 +126,23 @@ export function HaatOrderScreen({ navigation, route }: any) {
   const tones = useTones();
   const web = Platform.OS === 'web';
   const [order, setOrder] = useState<HaatOrder | null | undefined>(undefined);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const id: string = route?.params?.id;
+  const cancel = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    try {
+      const o = await haatOrders.cancel(id);
+      setOrder(o);
+      setCancelOpen(false);
+    } catch {
+      showAlert('Could not cancel the order', 'Please try again.');
+    } finally {
+      setCancelling(false);
+    }
+  };
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HaatOrders'));
 
   useFocusEffect(useCallback(() => { haatOrders.get(id).then(setOrder); }, [id]));
@@ -122,6 +157,12 @@ export function HaatOrderScreen({ navigation, route }: any) {
             <View style={s.card}>
               <View style={s.chead}><Text style={s.cheadText}>Status</Text><StatusBadge status={order.status} /></View>
               <Text style={s.osub}>Placed on {dateOf(order.createdAt)}</Text>
+              {order.status === 'Cancelled' && (
+                <View style={[s.cancelled, { backgroundColor: colors.dangerSoft }]}>
+                  <CircleX size={18} color={colors.danger} />
+                  <Text style={[s.cancelledText, { color: colors.danger }]}>You cancelled this order. It will not be shipped.</Text>
+                </View>
+              )}
               {!!order.arriving && <Text style={s.oname}>Arriving {order.arriving}</Text>}
               {!!order.address && (
                 <View style={s.addr}><MapPin size={16} color={colors.textMuted} /><Text style={[s.osub, { flex: 1 }]}>{order.address}</Text></View>
@@ -152,7 +193,30 @@ export function HaatOrderScreen({ navigation, route }: any) {
               {!!order.cash && <View style={s.srow}><Text style={s.srowL}>Cash · {order.cashMethod === 'card' ? 'Card' : 'UPI'}</Text><Text style={s.srowR}>{rs(order.cash)}</Text></View>}
             </View>
 
-            {shipsSomething(order.lines) && <DamageNote orderId={order.id} />}
+            <View style={s.actions}>
+              <TouchableOpacity style={[s.act, s.actHelp]} onPress={() => setHelpOpen(true)} activeOpacity={0.85} accessibilityLabel="Need help with this order">
+                <LifeBuoy size={18} color={colors.primary} /><Text style={[s.actText, { color: colors.primary }]}>Need help</Text>
+              </TouchableOpacity>
+              {canCancel(order) && (
+                <TouchableOpacity style={[s.act, { borderColor: colors.danger }]} onPress={() => setCancelOpen(true)} activeOpacity={0.85} accessibilityLabel="Cancel order">
+                  <CircleX size={18} color={colors.danger} /><Text style={[s.actText, { color: colors.danger }]}>Cancel order</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            {canCancel(order) && <Text style={s.hint}>You can cancel until the order is packed.</Text>}
+
+            {shipsSomething(order.lines) && order.status !== 'Cancelled' && <DamageNote orderId={order.id} />}
+
+            <HelpSheet visible={helpOpen} orderId={order.id} onClose={() => setHelpOpen(false)} />
+            <BottomSheet visible={cancelOpen} title="Cancel this order?" onClose={() => setCancelOpen(false)}>
+              <Text style={s.osub}>{order.name}. The order will not be packed or shipped. You cannot undo this.</Text>
+              <TouchableOpacity style={[s.sheetBtn, { backgroundColor: colors.danger }, cancelling && { opacity: 0.6 }]} onPress={cancel} disabled={cancelling} activeOpacity={0.85}>
+                <Text style={s.sheetBtnText}>{cancelling ? 'Cancelling' : 'Cancel order'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.sheetBtn, s.sheetBtnAlt]} onPress={() => setCancelOpen(false)} activeOpacity={0.85}>
+                <Text style={[s.sheetBtnText, { color: colors.text }]}>Keep order</Text>
+              </TouchableOpacity>
+            </BottomSheet>
           </>
         )}
         {web && <View style={{ marginTop: 24, marginHorizontal: -20 }}><WebFooter /></View>}
@@ -201,6 +265,18 @@ const useStyles = makeStyles((c) => ({
   emptyText: { fontSize: 13.5, fontWeight: '600', color: c.textMuted, textAlign: 'center' },
   go: { alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 16, backgroundColor: '#16a34a', paddingHorizontal: 24, marginTop: 6 },
   goText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  again: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 100, borderWidth: 1.5, borderColor: '#16a34a' },
+  againText: { color: c.primary, fontWeight: '800', fontSize: 14 },
+  cancelled: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+  cancelledText: { flex: 1, fontSize: 13, fontWeight: '800' },
+  actions: { flexDirection: 'row', gap: 10 },
+  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 16, borderWidth: 1.5, backgroundColor: c.surface },
+  actHelp: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
+  actText: { fontSize: 14.5, fontWeight: '900' },
+  hint: { fontSize: 12, fontWeight: '600', color: c.textMuted, textAlign: 'center', marginTop: -6 },
+  sheetBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 16 },
+  sheetBtnAlt: { borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface },
+  sheetBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   lnk: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 40 },
   lnkText: { color: c.primary, fontWeight: '800', fontSize: 14 },
 }));
