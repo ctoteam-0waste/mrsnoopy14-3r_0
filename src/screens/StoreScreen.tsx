@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StatusBar, ScrollView, TextInput, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StatusBar, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Search, X, PackageCheck, LayoutGrid, Leaf, Sprout, Recycle, Heart, Zap, ShoppingCart, ChevronRight } from 'lucide-react-native';
+import { Search, PackageCheck, LayoutGrid, Leaf, Sprout, Recycle, Heart, Zap, ShoppingCart, ChevronRight } from 'lucide-react-native';
 import { WebFooter } from '../components/shared/WebFooter';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { makeStyles, useTheme } from '../theme';
 import { trackEvent } from '../utils/analytics';
 import { festiveHeaderColors, festiveEdge } from '../theme/festival';
 import { FestiveHeaderDecor, FestiveTicker } from '../components/festive/Festival';
-import { CATEGORIES, HaatProduct, haatService, linesCount, linesTotal, coinCover } from '../services/haat';
+import { CATEGORIES, HaatProduct, haatService, linesCount, linesTotal, coinCover, isSoldOut } from '../services/haat';
+import { haatTrack } from '../utils/haatTrack';
 import { haatCart, useHaatCart } from '../utils/haatCart';
-import { CartButton, InfoNote, ProductCard, ProductIcon, WalletCard, fmt, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
+import { CartButton, InfoNote, LoadProblem, ProductCard, ProductGridSkeleton, ProductIcon, StateView, WalletCard, fmt, items, problemOf, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
 import { PICKUP_RATE } from '../utils/streakTiers';
 
 const CAT_ICONS: Record<string, any> = { all: LayoutGrid, eco: Leaf, compost: Sprout, upcycled: Recycle, donate: Heart, perks: Zap };
@@ -23,15 +24,26 @@ export function StoreScreen({ navigation }: any) {
   const a = useAccent();
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web';
-  const { balances: b } = useHaatWallet();
+  const { balances: b, problem: walletProblem, reload: reloadWallet } = useHaatWallet();
   const cart = useHaatCart();
-  const [products, setProducts] = useState<HaatProduct[]>([]);
+  const [all, setAll] = useState<HaatProduct[] | null>(null);
+  const [listProblem, setListProblem] = useState<LoadProblem>(null);
   const [cat, setCat] = useState('all');
-  const [query, setQuery] = useState('');
 
-  useEffect(() => { haatService.getProducts().then(setProducts); }, []);
+  const loadProducts = useCallback(() => {
+    setListProblem(null);
+    haatService.getProducts().then(setAll).catch((e) => { setListProblem(problemOf(e)); setAll((cur) => cur ?? []); });
+  }, []);
+  useEffect(() => { loadProducts(); }, [loadProducts]);
   // Tab screens stay mounted, so count each time the tab is focused rather than on mount.
-  useFocusEffect(useCallback(() => { trackEvent('reward_view', { reward_context: 'store' }); }, []));
+  useFocusEffect(useCallback(() => {
+    trackEvent('reward_view', { reward_context: 'store' });
+    haatTrack.opened();
+    haatTrack.screen('store_home');
+  }, []));
+  const retry = () => { loadProducts(); reloadWallet(); };
+  const problem = listProblem || walletProblem;
+  const products = all || [];
 
   const pad = 20;
   const inner = Math.min(width, 1100) - pad * 2;
@@ -40,10 +52,8 @@ export function StoreScreen({ navigation }: any) {
   const cardW = Math.floor((inner - gap * (cols - 1)) / cols);
 
   const shop = products.filter((p) => !p.perk && !p.donate);
-  const q = query.trim().toLowerCase();
-  const results = q ? products.filter((p) => `${p.name} ${p.eco} ${p.desc}`.toLowerCase().includes(q)) : [];
   const list = cat === 'all' ? (web ? products.filter((p) => !p.perk) : shop.filter((p) => p.cat === 'eco')) : products.filter((p) => p.cat === cat);
-  const canBuyNow = shop.filter((p) => p.inr * PICKUP_RATE <= b.pickup);
+  const canBuyNow = shop.filter((p) => !isSoldOut(p) && p.inr * PICKUP_RATE <= b.pickup);
   const tree = products.find((p) => p.donate);
   const freeze = products.find((p) => p.perk);
   const total = linesTotal(cart);
@@ -52,7 +62,7 @@ export function StoreScreen({ navigation }: any) {
 
   const open = (p: HaatProduct) => navigation.navigate('HaatProduct', { id: p.id });
   const card = (p: HaatProduct, w?: number) => (
-    <ProductCard key={p.id} p={p} b={b} width={w ?? cardW} qty={cart.find((l) => l.id === p.id)?.qty || 0} onOpen={() => open(p)} onSet={(n) => haatCart.set(p.id, n)} />
+    <ProductCard key={p.id} p={p} b={b} width={w ?? cardW} qty={cart.find((l) => l.id === p.id)?.qty || 0} onOpen={() => open(p)} onSet={(n) => { const was = haatCart.qty(p.id); haatCart.set(p.id, n); if (n > was) haatTrack.addToCart(p.id, n - was, 'card'); }} />
   );
   const section = (title: string, sub?: string) => (
     <View style={s.stitle}><Text style={s.stitleText}>{title}</Text>{!!sub && <Text style={s.stitleSub}>{sub}</Text>}</View>
@@ -96,26 +106,15 @@ export function StoreScreen({ navigation }: any) {
         </LinearGradient>
 
         <View style={[s.body, { paddingHorizontal: pad }]}>
-          <View style={s.search}>
+          <TouchableOpacity style={s.search} onPress={() => navigation.navigate('HaatSearch')} activeOpacity={0.85} accessibilityRole="search" accessibilityLabel="Search the store">
             <Search size={18} color={colors.textFaint} />
-            <TextInput
-              style={s.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search bottles, bags, compost"
-              placeholderTextColor={colors.textFaint}
-              returnKeyType="search"
-              maxLength={60}
-              accessibilityLabel="Search the store"
-            />
-            {!!query && <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Clear search" style={s.clear}><X size={16} color={colors.textMuted} /></TouchableOpacity>}
-          </View>
+            <Text style={s.searchHint}>Search bottles, bags, compost</Text>
+          </TouchableOpacity>
 
-          {q ? (
-            <>
-              {section(results.length ? 'Results' : 'No products found', results.length ? items(results.length) : undefined)}
-              {results.length ? <View style={[s.grid, { gap }]}>{results.map((p) => card(p))}</View> : <Text style={s.empty}>Try another word, like bottle, bag or compost.</Text>}
-            </>
+          {problem && <StateView kind={problem} onRetry={retry} compact={!!all?.length} />}
+
+          {all === null ? (
+            <ProductGridSkeleton count={cols * 2} cardW={cardW} gap={gap} />
           ) : (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={s.chipsWrap}>
@@ -179,8 +178,7 @@ const useStyles = makeStyles((c) => ({
 
   body: { paddingTop: 18, paddingBottom: 28, gap: 14, maxWidth: 1100, width: '100%', alignSelf: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, paddingHorizontal: 14, height: 48 },
-  searchInput: { flex: 1, height: 46, fontSize: 14.5, fontWeight: '600', color: c.text, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as any : null) },
-  clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  searchHint: { flex: 1, fontSize: 14.5, fontWeight: '600', color: c.textFaint },
   chipsWrap: { marginHorizontal: -20, flexGrow: 0 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface, borderRadius: 100, paddingHorizontal: 16, minHeight: 42 },

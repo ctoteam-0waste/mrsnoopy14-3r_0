@@ -83,6 +83,7 @@ const HaatCartScreen = lazyScreen(() => import('../screens/HaatCartScreen'), (m)
 const HaatCheckoutScreen = lazyScreen(() => import('../screens/HaatCheckoutScreen'), (m) => m.HaatCheckoutScreen);
 const HaatOrdersScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrdersScreen);
 const HaatOrderScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrderScreen);
+const HaatSearchScreen = lazyScreen(() => import('../screens/HaatSearchScreen'), (m) => m.HaatSearchScreen);
 const ManageAccountScreen = lazyScreen(() => import('../screens/ManageAccountScreen'), (m) => m.ManageAccountScreen);
 const NotificationSettingsScreen = lazyScreen(() => import('../screens/NotificationSettingsScreen'), (m) => m.NotificationSettingsScreen);
 
@@ -196,6 +197,7 @@ export function RootNavigator() {
             CarbonAssessment: 'CarbonAssessment',
             CarbonJourney: 'CarbonJourney',
             CarbonInsights: 'CarbonInsights',
+            HaatSearch: 'store/search',
             HaatProduct: 'store/product/:id',
             HaatCart: 'store/cart',
             HaatCheckout: 'store/checkout',
@@ -288,6 +290,7 @@ export function RootNavigator() {
         <Stack.Screen name="CarbonAssessment" component={CarbonAssessmentScreen} />
         <Stack.Screen name="CarbonJourney" component={CarbonJourneyScreen} />
         <Stack.Screen name="CarbonInsights" component={CarbonInsightsScreen} />
+        <Stack.Screen name="HaatSearch" component={HaatSearchScreen} />
         <Stack.Screen name="HaatProduct" component={HaatProductScreen} />
         <Stack.Screen name="HaatCart" component={HaatCartScreen} />
         <Stack.Screen name="HaatCheckout" component={HaatCheckoutScreen} />

@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Trash2, Plus, Coins, ShoppingCart } from 'lucide-react-native';
+import { Trash2, Plus, Coins, ShoppingCart, CircleAlert } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { Line, coinCover, linesCount, linesTotal, productById } from '../services/haat';
+import { Line, coinCover, isSoldOut, linesCount, linesTotal, productById } from '../services/haat';
+import { haatTrack } from '../utils/haatTrack';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { HaatHeader, ProductIcon, SplitBar, Stepper, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
 
@@ -23,9 +25,11 @@ export function HaatCartScreen({ navigation }: any) {
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App', { screen: 'Store' }));
   const toStore = () => navigation.navigate('App', { screen: 'Store' });
 
+  useFocusEffect(useCallback(() => { haatTrack.screen('cart'); }, []));
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 6000); return () => clearTimeout(t); }, [undo]);
 
   const lines = cart.filter((l) => productById(l.id));
+  const soldLines = lines.filter((l) => isSoldOut(productById(l.id)));
   const total = linesTotal(lines);
   const count = linesCount(lines);
   const { pc, rc, left } = coinCover(total, b);
@@ -42,6 +46,12 @@ export function HaatCartScreen({ navigation }: any) {
             <View style={{ flex: 1, gap: 6 }}>
               <TouchableOpacity onPress={() => navigation.navigate('HaatProduct', { id: p.id })}><Text style={s.nm}>{p.name}</Text></TouchableOpacity>
               <Text style={s.un}>{rs(p.inr)} each{p.donate ? ' · donation' : ''}</Text>
+              {isSoldOut(p) && (
+                <View style={[s.soldMsg, { backgroundColor: colors.dangerSoft }]}>
+                  <CircleAlert size={14} color={colors.danger} />
+                  <Text style={[s.soldMsgText, { color: colors.danger }]}>Sold out. Remove it to check out.</Text>
+                </View>
+              )}
               <View style={s.lrow}>
                 <View style={{ width: 132 }}><Stepper qty={l.qty} name={p.name} onDec={() => setQty(p.id, l.qty - 1)} onInc={() => setQty(p.id, l.qty + 1)} /></View>
                 <Text style={s.lp}>{rs(p.inr * l.qty)}</Text>
@@ -69,10 +79,10 @@ export function HaatCartScreen({ navigation }: any) {
 
   const checkout = (
     <>
-      <TouchableOpacity style={s.go} onPress={() => navigation.navigate('HaatCheckout')} activeOpacity={0.85}>
+      <TouchableOpacity style={[s.go, soldLines.length > 0 && { opacity: 0.5 }]} disabled={soldLines.length > 0} onPress={() => { haatTrack.checkoutStarted(count, total); navigation.navigate('HaatCheckout'); }} activeOpacity={0.85} accessibilityState={{ disabled: soldLines.length > 0 }}>
         <Text style={s.goText}>Checkout · {rs(total)}</Text>
       </TouchableOpacity>
-      <Text style={s.fnote}>Coins are taken when you place the order</Text>
+      <Text style={s.fnote}>{soldLines.length ? `Remove the sold out ${soldLines.length === 1 ? 'item' : 'items'} to check out` : 'Coins are taken when you place the order'}</Text>
     </>
   );
 
@@ -132,6 +142,8 @@ const useStyles = makeStyles((c) => ({
   lrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   lp: { fontSize: 16, fontWeight: '900', color: c.text },
   rm: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', minHeight: 32 },
+  soldMsg: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderRadius: 10, paddingVertical: 5, paddingHorizontal: 8 },
+  soldMsgText: { fontSize: 12, fontWeight: '800' },
   rmText: { fontSize: 12.5, fontWeight: '700', color: c.textMuted },
   srow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   srowL: { fontSize: 13.5, fontWeight: '600', color: c.textMuted },

@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Minus, Plus, Wallet, Gift, ShoppingCart, PackageX } from 'lucide-react-native';
+import { Minus, Plus, Wallet, Gift, ShoppingCart, PackageX, Truck, ShieldCheck } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { MAX_QTY, productById, linesCount } from '../services/haat';
+import { MAX_QTY, productById, linesCount, isSoldOut, stockTag, arrivalWindow } from '../services/haat';
+import { haatTrack } from '../utils/haatTrack';
 import { streakService } from '../services/streak';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { showAlert } from '../utils/alert';
 import { PICKUP_RATE, STREAK_FREEZE_COST } from '../utils/streakTiers';
-import { CartButton, HaatHeader, ProductIcon, fmt, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
+import { CartButton, HaatHeader, ProductGallery, fmt, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
 
 export function HaatProductScreen({ navigation, route }: any) {
   const s = useStyles();
@@ -26,6 +28,8 @@ export function HaatProductScreen({ navigation, route }: any) {
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App', { screen: 'Store' }));
+  const pid: string | undefined = route?.params?.id;
+  useFocusEffect(useCallback(() => { haatTrack.screen('product'); if (pid && productById(pid)) haatTrack.productViewed(pid); }, [pid]));
 
   if (!p) {
     return (
@@ -42,8 +46,11 @@ export function HaatProductScreen({ navigation, route }: any) {
   const pc = Math.min(b.pickup / PICKUP_RATE, T);
   const rc = Math.min(Math.floor(b.reward / b.rate), T);
   const atMax = inCart >= MAX_QTY;
+  const sold = isSoldOut(p);
+  const tag = stockTag(p);
+  const ships = !p.perk && !p.donate;
 
-  const addToCart = () => { haatCart.set(p.id, inCart + qty); setQty(1); };
+  const addToCart = () => { haatCart.set(p.id, inCart + qty); haatTrack.addToCart(p.id, qty, 'product'); setQty(1); };
   const buyNow = () => navigation.navigate('HaatCheckout', { buy: p.id, qty });
   const getPerk = () => {
     const cost = p.reward || STREAK_FREEZE_COST;
@@ -81,8 +88,8 @@ export function HaatProductScreen({ navigation, route }: any) {
   const info = (
     <View style={{ gap: 14 }}>
       <View style={s.tags}>
+        {!!tag && <Text style={[s.tag, sold ? s.tagSold : tag !== 'In stock' ? s.tagLow : null]}>{tag}</Text>}
         <Text style={s.tag}>{p.eco}</Text>
-        {!p.perk && !p.donate && <Text style={s.tag}>Free delivery</Text>}
       </View>
       <Text style={s.pname}>{p.name}</Text>
       <View style={s.price}>
@@ -98,7 +105,30 @@ export function HaatProductScreen({ navigation, route }: any) {
       </View>
       <Text style={s.desc}>{p.desc}</Text>
 
-      {!p.perk && (
+      {ships && (
+        <View style={s.card}>
+          <View style={s.row}>
+            <Truck size={20} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.rowTitle}>Free delivery</Text>
+              <Text style={s.rowSub}>{sold ? 'Not available while sold out' : `Arrives ${arrivalWindow()} if you order today`}</Text>
+            </View>
+          </View>
+          <View style={s.row}>
+            <ShieldCheck size={20} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.rowTitle}>Warranty and returns</Text>
+              <Text style={s.rowSub}>{p.warranty || 'No warranty on this item'}. No returns from the app.</Text>
+            </View>
+          </View>
+          <View style={s.row}>
+            <PackageX size={20} color={colors.textMuted} />
+            <Text style={[s.rowSub, { flex: 1 }]}>If it arrives defective or damaged, email us a photo of it with your order ID.</Text>
+          </View>
+        </View>
+      )}
+
+      {!p.perk && !sold && (
         <View style={[s.card, s.qtyCard]}>
           <Text style={s.qtyLabel}>{p.donate ? 'Trees' : 'Quantity'}</Text>
           <View style={s.qty}>
@@ -126,12 +156,6 @@ export function HaatProductScreen({ navigation, route }: any) {
         </View>
       )}
 
-      {!p.perk && !p.donate && (
-        <View style={s.noReturn}>
-          <PackageX size={18} color={colors.textMuted} />
-          <Text style={s.noReturnText}>No returns from the app. If it arrives defective or damaged, email us a photo of it with your order ID.</Text>
-        </View>
-      )}
     </View>
   );
 
@@ -141,6 +165,13 @@ export function HaatProductScreen({ navigation, route }: any) {
         <Gift size={18} color="#fff" /><Text style={s.goText}>Get it for {fmt(p.reward || 0)} reward coins</Text>
       </TouchableOpacity>
       <Text style={s.fnote}>Reward coins only, bought on its own</Text>
+    </>
+  ) : sold ? (
+    <>
+      <View style={[s.go, s.goOff, { backgroundColor: colors.surfaceAlt }]} accessibilityLabel={`${p.name} is sold out`} accessible>
+        <Text style={[s.goText, { color: colors.textMuted }]}>Sold out</Text>
+      </View>
+      <Text style={s.fnote}>This item is sold out right now. Check back soon.</Text>
     </>
   ) : (
     <>
@@ -157,8 +188,8 @@ export function HaatProductScreen({ navigation, route }: any) {
   );
 
   const hero = (
-    <View style={[s.hero, { backgroundColor: tone.bg }, wide && { height: 340, flex: 1 }]}>
-      <ProductIcon icon={p.icon} size={wide ? 130 : 96} color={tone.fg} />
+    <View style={wide ? { flex: 1 } : undefined}>
+      <ProductGallery p={p} height={wide ? 340 : 230} bg={tone.bg} fg={tone.fg} iconSize={wide ? 130 : 96} />
     </View>
   );
 
@@ -188,7 +219,7 @@ const useStyles = makeStyles((c) => ({
   body: { padding: 20, gap: 14, paddingBottom: 32 },
   bodyWide: { maxWidth: 1100, width: '100%', alignSelf: 'center' },
   wtwo: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
-  hero: { borderRadius: 24, height: 230, alignItems: 'center', justifyContent: 'center' },
+
   tags: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   tag: { fontSize: 11, fontWeight: '800', color: c.primary, backgroundColor: c.primarySoft, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 100, overflow: 'hidden' },
   pname: { fontSize: 22, fontWeight: '900', color: c.text, lineHeight: 28 },
@@ -212,8 +243,11 @@ const useStyles = makeStyles((c) => ({
   meterFill: { height: '100%', borderRadius: 4 },
   warn: { fontSize: 12.5, fontWeight: '700', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, lineHeight: 18, overflow: 'hidden' },
   note: { fontSize: 12.5, fontWeight: '700', color: c.textMuted, backgroundColor: c.surfaceAlt, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, lineHeight: 18, overflow: 'hidden' },
-  noReturn: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingHorizontal: 4 },
-  noReturnText: { flex: 1, fontSize: 12.5, fontWeight: '600', color: c.textMuted, lineHeight: 18 },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  rowTitle: { fontSize: 14, fontWeight: '800', color: c.text },
+  rowSub: { fontSize: 12.5, fontWeight: '600', color: c.textMuted, marginTop: 2, lineHeight: 18 },
+  tagSold: { color: c.danger, backgroundColor: c.dangerSoft },
+  tagLow: { color: '#b45309', backgroundColor: '#fef3c7' },
   foot: { backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12, paddingHorizontal: 20, gap: 6 },
   two: { flexDirection: 'row', gap: 10 },
   go: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: '#16a34a', paddingHorizontal: 10 },

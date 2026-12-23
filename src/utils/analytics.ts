@@ -25,6 +25,8 @@ const ALLOWED_PARAMS = new Set([
   'page_title', 'page_location', 'page_referrer',
   'method', 'category_count', 'item_quantity', 'reward_context', 'ledger',
   'redemption_type', 'coins_redeemed', 'value', 'currency',
+  // Karma Haat (store): product ids, counts and fixed labels only.
+  'screen_name', 'search_type', 'results_count', 'item_id', 'payment_method', 'filter_name', 'source',
 ]);
 const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE_RE = /\+?\d[\d\s-]{8,}\d/;

@@ -1,11 +1,11 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent, Modal, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent, Modal, Pressable, Animated, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Sparkles, ShoppingBag, Milk, Sandwich, Sprout, NotebookPen, Shirt, Trees, Snowflake,
-  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check, Phone,
+  ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check, Phone, WifiOff, CircleAlert, RotateCw,
 } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { KarmaCoin } from '../shared/KarmaCoin';
@@ -16,7 +16,8 @@ import { formatNumber } from '../../utils/numberFormat';
 import { PICKUP_RATE } from '../../utils/streakTiers';
 import { profileService } from '../../services/profile';
 import { streakService } from '../../services/streak';
-import { Balances, HaatIcon, HaatProduct, MAX_QTY, Tone, TrailStep } from '../../services/haat';
+import { Balances, HaatIcon, HaatProduct, MAX_QTY, Tone, TrailStep, isSoldOut, stockTag } from '../../services/haat';
+import { RemoteImage } from '../shared/RemoteImage';
 import { SUPPORT_EMAIL, SUPPORT_PHONES } from '../../utils/support';
 import { callPhone } from '../../utils/phoneCall';
 import { openEmail } from '../../utils/email';
@@ -50,14 +51,25 @@ export function useAccent() {
 }
 
 // Pickup and reward balances plus the reward tier rate, refreshed when a store screen is focused.
+export type LoadProblem = 'offline' | 'error' | null;
+
+// No answer at all (or the browser says it is offline) means offline; any other failure is an error.
+export function problemOf(e: any): Exclude<LoadProblem, null> {
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+  return e && !e.response ? 'offline' : 'error';
+}
+
 export function useHaatWallet() {
   const [b, setB] = useState<Balances>({ pickup: 0, reward: 0, rate: 100, tier: 'Bronze' });
   const [loaded, setLoaded] = useState(false);
+  const [problem, setProblem] = useState<LoadProblem>(null);
   const load = useCallback(async () => {
+    let failed: LoadProblem = null;
     const [profile, streak]: [any, any] = await Promise.all([
-      profileService.getProfile().catch(() => ({})),
+      profileService.getProfile().catch((e: any) => { failed = problemOf(e); return {}; }),
       streakService.getStatus().catch(() => null),
     ]);
+    setProblem(failed);
     setB({
       pickup: Number(profile?.pickupCoins) || 0,
       reward: Number(profile?.rewardCoins ?? profile?.coins ?? profile?.balance) || 0,
@@ -67,7 +79,84 @@ export function useHaatWallet() {
     setLoaded(true);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  return { balances: b, loaded, reload: load };
+  return { balances: b, loaded, problem, reload: load };
+}
+
+// Grey blocks that pulse while a screen loads.
+export function Skeleton({ width, height, radius = 12, style }: { width?: number | string; height: number; radius?: number; style?: any }) {
+  const { colors } = useTheme();
+  const pulse = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return <Animated.View style={[{ width: width ?? '100%', height, borderRadius: radius, backgroundColor: colors.surfaceAlt, opacity: pulse }, style]} />;
+}
+
+export function ProductGridSkeleton({ count, cardW, gap }: { count: number; cardW: number; gap: number }) {
+  const s = useStyles();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }} accessibilityLabel="Loading products" accessible>
+      {Array.from({ length: count }).map((_, i) => (
+        <View key={i} style={[s.pc, { width: cardW, padding: 8, gap: 10 }]}>
+          <Skeleton height={110} radius={16} />
+          <Skeleton height={14} width="80%" />
+          <Skeleton height={14} width="50%" />
+          <Skeleton height={44} radius={100} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Offline or something went wrong, with Retry. Shared by every store screen.
+export function StateView({ kind, onRetry, compact }: { kind: 'offline' | 'error'; onRetry: () => void; compact?: boolean }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const offline = kind === 'offline';
+  const Icon = offline ? WifiOff : CircleAlert;
+  return (
+    <View style={[s.state, compact && s.stateCompact]} accessibilityRole="alert">
+      <View style={s.stateIco}><Icon size={compact ? 20 : 28} color={colors.textMuted} /></View>
+      <View style={compact ? { flex: 1 } : { alignItems: 'center' }}>
+        <Text style={[s.stateTitle, !compact && { textAlign: 'center' }]}>{offline ? 'You are offline' : 'Something went wrong'}</Text>
+        <Text style={[s.stateText, !compact && { textAlign: 'center' }]}>{offline ? 'Check your internet connection and try again.' : 'We could not load this. Please try again.'}</Text>
+      </View>
+      <TouchableOpacity style={s.retry} onPress={onRetry} activeOpacity={0.85} accessibilityLabel="Retry">
+        <RotateCw size={16} color={colors.primary} /><Text style={s.retryText}>Retry</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// Product photos as a swipeable gallery with dots; the icon tile until photos come from the API.
+export function ProductGallery({ p, height, bg, fg, iconSize }: { p: HaatProduct; height: number; bg: string; fg: string; iconSize: number }) {
+  const s = useStyles();
+  const [w, setW] = useState(0);
+  const [i, setI] = useState(0);
+  const imgs = p.images?.filter(Boolean) || [];
+  if (!imgs.length) {
+    return <View style={[s.gal, { height, backgroundColor: bg }]} accessibilityLabel={`${p.name}, picture`}><ProductIcon icon={p.icon} size={iconSize} color={fg} /></View>;
+  }
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { if (w) setI(Math.round(e.nativeEvent.contentOffset.x / w)); };
+  return (
+    <View style={[s.gal, { height, backgroundColor: bg }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32} style={{ alignSelf: 'stretch' }}>
+        {imgs.map((u, k) => (
+          <View key={k} style={{ width: w || 1, height }} accessibilityLabel={`${p.name}, picture ${k + 1} of ${imgs.length}`} accessible>
+            <RemoteImage uri={u} style={{ width: '100%', height: '100%' }} fallbackColor={bg} />
+          </View>
+        ))}
+      </ScrollView>
+      {imgs.length > 1 && (
+        <View style={s.dots}>{imgs.map((_, k) => <View key={k} style={[s.dotG, k === i && s.dotGOn]} />)}</View>
+      )}
+    </View>
+  );
 }
 
 // Green header used by every store screen after the store home.
@@ -147,13 +236,17 @@ export function ProductCard({ p, b, qty, onOpen, onSet, width }: { p: HaatProduc
   const s = useStyles();
   const tone = useTones()(p.tone);
   const a = useAccent();
-  const short = !p.perk && b.pickup >= PICKUP_RATE && p.inr * PICKUP_RATE > b.pickup;
+  const sold = isSoldOut(p);
+  const tag = stockTag(p);
+  const short = !sold && !p.perk && b.pickup >= PICKUP_RATE && p.inr * PICKUP_RATE > b.pickup;
   return (
     <View style={[s.pc, width ? { width } : { flex: 1 }]}>
       <TouchableOpacity onPress={onOpen} activeOpacity={0.85} accessibilityLabel={`${p.name}, open`}>
         <View style={[s.pimg, { backgroundColor: tone.bg }]}>
           <ProductIcon icon={p.icon} size={44} color={tone.fg} />
           <View style={s.eco}><Text style={s.ecoText} numberOfLines={1}>{p.eco}</Text></View>
+          {sold && <View style={s.soldOver}><Text style={s.soldText}>Sold out</Text></View>}
+          {!sold && tag && tag !== 'In stock' && <View style={s.lowTag}><Text style={s.lowText}>{tag}</Text></View>}
         </View>
         <View style={s.pb}>
           <Text style={s.pn} numberOfLines={2}>{p.name}</Text>
@@ -179,6 +272,8 @@ export function ProductCard({ p, b, qty, onOpen, onSet, width }: { p: HaatProduc
       <View style={s.addWrap}>
         {p.perk ? (
           <TouchableOpacity style={s.add} onPress={onOpen}><Text style={s.addText}>View</Text></TouchableOpacity>
+        ) : sold ? (
+          <View style={[s.add, s.addOff]} accessibilityLabel={`${p.name} is sold out`} accessible><Text style={[s.addText, s.addOffText]}>Sold out</Text></View>
         ) : qty > 0 ? (
           <Stepper qty={qty} name={p.name} trashAtOne onDec={() => onSet(qty - 1)} onInc={() => onSet(qty + 1)} />
         ) : (
@@ -427,6 +522,23 @@ export const useStyles = makeStyles((c) => ({
   addWrap: { paddingHorizontal: 12, paddingBottom: 12 },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 100, borderWidth: 1.5, borderColor: '#16a34a', backgroundColor: c.surface },
   addText: { color: c.primary, fontWeight: '800', fontSize: 13.5 },
+  addOff: { borderColor: c.border, backgroundColor: c.surfaceAlt },
+  addOffText: { color: c.textMuted },
+  soldOver: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, borderRadius: 16, backgroundColor: 'rgba(15,23,42,0.45)', alignItems: 'center', justifyContent: 'center' },
+  soldText: { color: '#fff', fontSize: 13, fontWeight: '900', backgroundColor: 'rgba(15,23,42,0.75)', paddingVertical: 5, paddingHorizontal: 12, borderRadius: 100, overflow: 'hidden' },
+  lowTag: { position: 'absolute', right: 6, bottom: 6, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 100, backgroundColor: '#fef3c7' },
+  lowText: { fontSize: 10, fontWeight: '900', color: '#b45309' },
+  gal: { borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dotG: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
+  dotGOn: { width: 18, backgroundColor: '#fff' },
+  state: { alignItems: 'center', gap: 10, paddingVertical: 28, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  stateCompact: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 14 },
+  stateIco: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  stateTitle: { fontSize: 15, fontWeight: '900', color: c.text },
+  stateText: { fontSize: 12.5, fontWeight: '600', color: c.textMuted, marginTop: 2, lineHeight: 18 },
+  retry: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 100, backgroundColor: c.primarySoft },
+  retryText: { color: c.primary, fontWeight: '900', fontSize: 14 },
   step: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderRadius: 100, backgroundColor: '#16a34a' },
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 100 },
   stepNum: { color: '#fff', fontWeight: '900', fontSize: 15, minWidth: 18, textAlign: 'center' },

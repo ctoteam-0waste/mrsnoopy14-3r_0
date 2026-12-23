@@ -5,7 +5,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { MapPin, ChevronRight, Wallet, Receipt, Recycle, Gift, Banknote, Check } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { Line, haatOrders, linesCount, linesTotal, maxPickup, maxReward, payBreakdown, productById, shipsSomething } from '../services/haat';
+import { Line, haatOrders, isSoldOut, linesCount, linesTotal, maxPickup, maxReward, payBreakdown, productById, shipsSomething } from '../services/haat';
+import { haatTrack } from '../utils/haatTrack';
 import { addressService, SavedAddress } from '../services/address';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { showAlert } from '../utils/alert';
@@ -48,6 +49,9 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   const placingRef = useRef(false);
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HaatCart'));
 
+  useFocusEffect(useCallback(() => { haatTrack.screen('checkout'); }, []));
+  useEffect(() => { if (now) haatTrack.checkoutStarted(now.qty, linesTotal([now])); }, [now]);
+
   useFocusEffect(useCallback(() => {
     if (!ships) return;
     addressService.list().then((list) => {
@@ -56,8 +60,9 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     }).catch(() => {});
   }, [ships]));
 
-  const preset = useCallback((k: Preset) => {
+  const preset = useCallback((k: Preset, user?: boolean) => {
     setPre(k);
+    if (user) haatTrack.paymentMethod(k === 'pickup' ? 'pickup_first' : k === 'coins' ? 'all_coins' : 'cash_only');
     const up = k === 'pickup' || k === 'coins';
     const ur = k === 'coins';
     const np = up ? maxPickup(total, 0, b) : 0;
@@ -83,6 +88,10 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
 
   const place = async () => {
     if (placingRef.current || !agreed || !lines.length) return;
+    if (lines.some((l) => isSoldOut(productById(l.id)))) {
+      showAlert('An item is sold out', 'Remove the sold out item from your cart, then place the order.');
+      return;
+    }
     if (ships && !address) {
       showAlert('Add a delivery address', 'Add an address in Profile > Saved addresses, then come back to place the order.', [
         { text: 'Not now', style: 'cancel' },
@@ -103,6 +112,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
         address: ships && address ? addrLine(address) : undefined,
       });
       placed = true;
+      haatTrack.orderPlaced(linesCount(lines), total, cash ? (p || r ? 'coins_and_' + method : method) : 'coins');
       if (!now) haatCart.clear();
       navigation.reset({ index: 1, routes: [{ name: 'App', params: { screen: 'Store' } }, { name: 'HaatOrders', params: { placed: order.id } }] });
     } catch {
@@ -172,7 +182,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
       <View style={s.chead}><Text style={s.cheadText}>Pay with</Text><Wallet size={18} color={colors.textMuted} /></View>
       <View style={s.presets}>
         {([['pickup', 'Pickup coins first'], ['coins', 'All coins'], ['cash', 'Cash only']] as [Preset, string][]).map(([k, l]) => (
-          <TouchableOpacity key={k} style={[s.pre, pre === k && s.preOn]} onPress={() => preset(k)} accessibilityState={{ selected: pre === k }}>
+          <TouchableOpacity key={k} style={[s.pre, pre === k && s.preOn]} onPress={() => preset(k, true)} accessibilityState={{ selected: pre === k }}>
             <Text style={[s.preText, pre === k && s.preTextOn]}>{l}</Text>
           </TouchableOpacity>
         ))}
@@ -187,7 +197,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
         {cash > 0 ? (
           <View style={s.meth}>
             {(['upi', 'card'] as const).map((m) => (
-              <TouchableOpacity key={m} style={[s.m, method === m && s.mOn]} onPress={() => setMethod(m)} accessibilityState={{ selected: method === m }}>
+              <TouchableOpacity key={m} style={[s.m, method === m && s.mOn]} onPress={() => { setMethod(m); haatTrack.paymentMethod(m); }} accessibilityState={{ selected: method === m }}>
                 <Text style={[s.mText, method === m && s.mTextOn]}>{m === 'upi' ? 'UPI' : 'Card'}</Text>
               </TouchableOpacity>
             ))}

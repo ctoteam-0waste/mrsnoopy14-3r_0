@@ -7,8 +7,9 @@ import { WebFooter } from '../components/shared/WebFooter';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { HaatOrder, OrderStatus, canCancel, haatOrders, linesCount, orderTrail, paidLine, productById, shipsSomething } from '../services/haat';
 import { haatCart } from '../utils/haatCart';
+import { haatTrack } from '../utils/haatTrack';
 import { showAlert } from '../utils/alert';
-import { BottomSheet, DamageNote, HaatHeader, HelpSheet, ProductIcon, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
+import { BottomSheet, DamageNote, HaatHeader, HelpSheet, ProductIcon, Skeleton, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
 
 const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -17,6 +18,7 @@ function buyAgain(o: HaatOrder, navigation: any) {
   const lines = o.lines.filter((l) => { const p = productById(l.id); return !!p && !p.perk; });
   if (!lines.length) { showAlert('Nothing to add', 'The items in this order are no longer in the store.'); return; }
   lines.forEach((l) => haatCart.set(l.id, haatCart.qty(l.id) + l.qty));
+  haatTrack.buyAgain(lines.reduce((n, l) => n + l.qty, 0));
   navigation.navigate('HaatCart');
 }
 
@@ -52,7 +54,7 @@ export function HaatOrdersScreen({ navigation, route }: any) {
   const toStore = () => navigation.navigate('App', { screen: 'Store' });
   const back = () => (navigation.canGoBack() ? navigation.goBack() : toStore());
 
-  useFocusEffect(useCallback(() => { haatOrders.list().then((l) => { setOrders(l); setLoaded(true); }); }, []));
+  useFocusEffect(useCallback(() => { haatTrack.screen('orders'); haatOrders.list().then((l) => { setOrders(l); setLoaded(true); }); }, []));
 
   return (
     <View style={s.root}>
@@ -72,6 +74,14 @@ export function HaatOrdersScreen({ navigation, route }: any) {
         {placed && shipsSomething(placed.lines) && <DamageNote orderId={placed.id} />}
 
         <View style={s.stitle}><Text style={s.stitleText}>{placed ? 'My store orders' : 'All orders'}</Text><Text style={s.stitleSub}>{orders.length} {orders.length === 1 ? 'order' : 'orders'}</Text></View>
+
+        {!loaded && [0, 1].map((i) => (
+          <View key={i} style={[s.card, { gap: 12 }]} accessibilityLabel="Loading orders" accessible>
+            <Skeleton height={16} width="40%" />
+            <View style={{ flexDirection: 'row', gap: 12 }}><Skeleton height={48} width={48} radius={14} /><View style={{ flex: 1, gap: 8 }}><Skeleton height={14} width="80%" /><Skeleton height={12} width="60%" /></View></View>
+            <Skeleton height={44} radius={16} />
+          </View>
+        ))}
 
         {loaded && !orders.length && (
           <View style={s.empty}>
@@ -145,7 +155,7 @@ export function HaatOrderScreen({ navigation, route }: any) {
   };
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HaatOrders'));
 
-  useFocusEffect(useCallback(() => { haatOrders.get(id).then(setOrder); }, [id]));
+  useFocusEffect(useCallback(() => { haatTrack.screen('order'); haatOrders.get(id).then(setOrder); }, [id]));
 
   return (
     <View style={s.root}>

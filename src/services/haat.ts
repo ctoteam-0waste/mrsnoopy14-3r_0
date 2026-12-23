@@ -23,6 +23,9 @@ export interface HaatProduct {
   donate?: boolean;     // a donation: nothing is shipped
   perk?: boolean;       // app perk: reward coins only, bought on its own
   reward?: number;      // reward coins for a perk
+  stock?: number;       // units left; leave out when there is plenty
+  warranty?: string;
+  images?: string[];    // product photos from the API; the icon tile is shown until then
 }
 
 export const MAX_QTY = 9;
@@ -39,11 +42,11 @@ export const CATEGORIES: { id: string; label: string }[] = [
 const PRODUCTS: HaatProduct[] = [
   { id: 'brush', name: 'Bamboo toothbrush, pack of 4', inr: 199, mrp: 249, cat: 'eco', tone: 'g', eco: 'Plastic-free', icon: 'sparkles', desc: 'Soft bristles and a bamboo handle that breaks down in compost. One pack replaces 4 plastic toothbrushes.' },
   { id: 'tote', name: 'Cotton tote bag', inr: 149, mrp: 199, cat: 'eco', tone: 'b', eco: 'Reusable', icon: 'bag', desc: 'Thick cotton bag for groceries that folds into a pocket.' },
-  { id: 'bottle', name: 'Steel water bottle, 750 ml', inr: 399, mrp: 499, cat: 'eco', tone: 'b', eco: 'Reusable', icon: 'bottle', desc: 'Double-wall steel bottle with no plastic inside. Keeps water cold through the day.' },
+  { id: 'bottle', name: 'Steel water bottle, 750 ml', inr: 399, mrp: 499, cat: 'eco', tone: 'b', eco: 'Reusable', icon: 'bottle', stock: 3, warranty: '6 months warranty against leaks', desc: 'Double-wall steel bottle with no plastic inside. Keeps water cold through the day.' },
   { id: 'wrap', name: 'Beeswax food wraps, set of 3', inr: 349, mrp: 399, cat: 'eco', tone: 'y', eco: 'No cling film', icon: 'wrap', desc: 'Wrap bread, cheese or half a lemon. Wash in cold water and use again.' },
-  { id: 'compost', name: 'Home compost kit', inr: 899, mrp: 1099, cat: 'compost', tone: 'g', eco: 'Kitchen waste to soil', icon: 'sprout', desc: 'Two-bin kit with coco peat and a starter culture to turn kitchen waste into soil.' },
+  { id: 'compost', name: 'Home compost kit', inr: 899, mrp: 1099, cat: 'compost', tone: 'g', eco: 'Kitchen waste to soil', icon: 'sprout', warranty: '1 year warranty on the bins', desc: 'Two-bin kit with coco peat and a starter culture to turn kitchen waste into soil.' },
   { id: 'seed', name: 'Seed paper notebook', inr: 129, mrp: 159, cat: 'upcycled', tone: 'y', eco: 'Plant the cover', icon: 'notebook', desc: 'Notebook from recycled paper. Its cover has seeds in it: plant it when you are done.' },
-  { id: 'tshirt', name: 'Upcycled cotton T-shirt', inr: 499, mrp: 599, cat: 'upcycled', tone: 'b', eco: 'Made from offcuts', icon: 'shirt', desc: 'Soft T-shirt woven from factory cotton offcuts.' },
+  { id: 'tshirt', name: 'Upcycled cotton T-shirt', inr: 499, mrp: 599, cat: 'upcycled', tone: 'b', eco: 'Made from offcuts', icon: 'shirt', stock: 0, desc: 'Soft T-shirt woven from factory cotton offcuts.' },
   { id: 'tree', name: 'Plant a tree', inr: 50, cat: 'donate', tone: 'g', eco: 'With a partner NGO', icon: 'trees', donate: true, desc: 'A partner NGO plants a native sapling for you and shares a photo update.' },
   { id: 'freeze', name: 'Streak freeze', inr: 0, reward: 3000, cat: 'perks', tone: 'p', eco: 'Reward coins only', icon: 'snowflake', perk: true, desc: 'Keeps your reward streak alive for one missed day.' },
 ];
@@ -53,6 +56,76 @@ export const haatService = {
 };
 
 export const productById = (id: string) => PRODUCTS.find((p) => p.id === id);
+
+export const isSoldOut = (p?: HaatProduct) => !!p && p.stock !== undefined && p.stock <= 0;
+
+// Stock in words for the product page and cards. Null when there is nothing to say.
+export function stockTag(p: HaatProduct): string | null {
+  if (p.perk || p.donate || p.stock === undefined) return null;
+  if (p.stock <= 0) return 'Sold out';
+  if (p.stock <= 5) return `Only ${p.stock} left`;
+  return 'In stock';
+}
+
+// ---------- Search ----------
+
+export const POPULAR_SEARCHES = ['Bottle', 'Tote bag', 'Compost', 'Toothbrush', 'Notebook', 'T-shirt'];
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Best matches first: name starts with the words, then name contains them, then tag or description.
+export function searchProducts(all: HaatProduct[], query: string): HaatProduct[] {
+  const q = norm(query);
+  if (!q) return [];
+  const words = q.split(' ');
+  const scored = all.map((p) => {
+    const name = norm(p.name);
+    const rest = norm(`${p.eco} ${p.desc}`);
+    const inName = words.every((w) => name.includes(w));
+    const anywhere = words.every((w) => name.includes(w) || rest.includes(w));
+    const score = name.startsWith(q) ? 3 : inName ? 2 : anywhere ? 1 : 0;
+    return { p, score };
+  });
+  return scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.p);
+}
+
+// Product names to suggest while typing.
+export function searchSuggestions(all: HaatProduct[], query: string, max = 5): string[] {
+  return searchProducts(all, query).slice(0, max).map((p) => p.name);
+}
+
+export type SortKey = 'relevance' | 'low' | 'high';
+
+export const SORTS: { id: SortKey; label: string }[] = [
+  { id: 'relevance', label: 'Best match' },
+  { id: 'low', label: 'Price: low to high' },
+  { id: 'high', label: 'Price: high to low' },
+];
+
+const RECENT_KEY = 'haatRecentSearches';
+const RECENT_MAX = 8;
+
+// Recent searches stay on this device only.
+export const recentSearches = {
+  list: async (): Promise<string[]> => {
+    try {
+      const raw = await AsyncStorage.getItem(RECENT_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  },
+  add: async (q: string): Promise<string[]> => {
+    const t = q.trim().slice(0, 60);
+    if (!t) return recentSearches.list();
+    const list = (await recentSearches.list()).filter((x) => x.toLowerCase() !== t.toLowerCase());
+    const next = [t, ...list].slice(0, RECENT_MAX);
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    return next;
+  },
+  clear: async () => { await AsyncStorage.removeItem(RECENT_KEY); },
+};
 
 // ---------- Paying ----------
 
@@ -83,6 +156,12 @@ export function payBreakdown(total: number, pickupUsed: number, rewardUsed: numb
   const pv = pickupUsed / PICKUP_RATE;
   const rv = rewardUsed / rate;
   return { total, pv, rv, cash: Math.max(0, total - pv - rv) };
+}
+
+// True when the user's coins alone pay the full price (app perks: reward coins only).
+export function fitsBalance(p: HaatProduct, b: Balances) {
+  if (p.perk) return b.reward >= (p.reward || 0);
+  return p.inr <= Math.floor(b.pickup / PICKUP_RATE) + Math.floor(b.reward / b.rate);
 }
 
 // What coins could cover for a cart, before the shopper chooses at checkout.
