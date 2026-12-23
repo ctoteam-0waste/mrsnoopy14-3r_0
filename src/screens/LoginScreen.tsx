@@ -9,6 +9,8 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields, placeNameError } from '../components/shared/StateCityFields';
+import { DateOfBirthField } from '../components/shared/DateOfBirthField';
+import { isValidDob, dobError } from '../utils/dateOfBirth';
 import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check } from 'lucide-react-native';
 import { authService } from '../services/auth';
 import { BACKEND_BASE } from '../services/api';
@@ -458,7 +460,7 @@ export function LoginScreen({ navigation, route }: any) {
   }, [linkReferralCode]);
 
   // Demographics State
-  const [age, setAge] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState(''); // YYYY-MM-DD
   const [gender, setGender] = useState('');
   const [maritalStatus, setMaritalStatus] = useState('');
   const [employment, setEmployment] = useState('');
@@ -1019,14 +1021,13 @@ export function LoginScreen({ navigation, route }: any) {
   };
 
   const handleCompleteRegistration = async () => {
-    const ageNum = parseInt(age);
-    if (!age || isNaN(ageNum) || ageNum < 18 || ageNum > 100) {
-      showAlert('Invalid age', 'You must be 18 or older to use KarmaVerse.');
+    if (!isValidDob(dateOfBirth)) {
+      showAlert('Check your date of birth', dobError(dateOfBirth) || 'Please choose your date of birth.');
       return;
     }
     setIsLoading(true);
     try {
-      await profileService.updateDemographics({ age: ageNum, gender, maritalStatus, employment, state: stateName.trim(), city: city.trim() });
+      await profileService.updateDemographics({ dateOfBirth, gender, maritalStatus, employment, state: stateName.trim(), city: city.trim() });
       reconnect();
       navigation.replace('App', { screen: 'Dashboard', params: { justClaimedWelcomeBonus: true } });
     } catch (error: any) {
@@ -1779,9 +1780,9 @@ export function LoginScreen({ navigation, route }: any) {
     }
 
     if (step === 'demographics') {
-      // age + state + city are required on this onboarding PATCH (backend requires
+      // date of birth + state + city are required on this onboarding PATCH (backend requires
       // state/city here, not at account creation); gender/marital/employment stay optional.
-      const isComplete = !!age && !!stateName.trim() && !!city.trim()
+      const isComplete = isValidDob(dateOfBirth) && !!stateName.trim() && !!city.trim()
         && !placeNameError('State', stateName) && !placeNameError('City', city);
 
       return (
@@ -1797,15 +1798,9 @@ export function LoginScreen({ navigation, route }: any) {
             <View style={styles.fieldSection}>
               <View style={styles.labelRow}>
                 <CalendarDays size={18} color={colors.text} />
-                <Text style={styles.fieldLabel}>Your age</Text>
+                <Text style={styles.fieldLabel}>Date of birth</Text>
               </View>
-              <InputField
-                placeholder="e.g. 25"
-                value={age}
-                onChange={setAge}
-                keyboardType="number-pad"
-                maxLength={2}
-              />
+              <DateOfBirthField value={dateOfBirth} onChange={setDateOfBirth} />
             </View>
 
             <View style={styles.fieldDivider} />
