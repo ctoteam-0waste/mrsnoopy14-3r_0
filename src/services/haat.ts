@@ -150,18 +150,18 @@ export const needsApproval = (lines: Line[]) => lines.some((l) => !!productById(
 export type Fulfil = 'collect' | 'deliver';
 
 export const DELIVERY_CHARGE = 49;
-const SERVED_PIN_PREFIXES = ['110', '122', '201', '400', '411', '500', '560', '600'];
 
 export const validPin = (pin: string) => /^[1-9][0-9]{5}$/.test(pin);
 export const pinFromText = (text?: string) => text?.match(/\b[1-9][0-9]{5}\b/)?.[0] || '';
 
 export interface PinCheck { pin: string; served: boolean; charge: number }
 
-// Home delivery only reaches served PIN codes; collection at the office is always free (PRD 10.5).
+// We ship anywhere in India ourselves for now (a courier partner comes later), so every valid PIN is served.
+// The PIN code API can still mark a PIN as not served; checkout then offers only collection.
 export const haatDelivery = {
-  check: async (pin: string, subscriber: boolean): Promise<PinCheck> => {
-    const served = validPin(pin) && SERVED_PIN_PREFIXES.some((x) => pin.startsWith(x));
-    return { pin, served, charge: served && !subscriber ? DELIVERY_CHARGE : 0 };
+  check: async (pin: string): Promise<PinCheck> => {
+    const served = validPin(pin);
+    return { pin, served, charge: served ? DELIVERY_CHARGE : 0 };
   },
 };
 

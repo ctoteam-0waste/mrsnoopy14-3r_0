@@ -23,7 +23,7 @@ export function HaatProductScreen({ navigation, route }: any) {
   const wide = width >= 860;
   const web = Platform.OS === 'web';
   const cart = useHaatCart();
-  const { balances: b, subscriber, reload } = useHaatWallet();
+  const { balances: b, reload } = useHaatWallet();
   const p = productById(route?.params?.id);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -113,9 +113,9 @@ export function HaatProductScreen({ navigation, route }: any) {
           <View style={s.row}>
             <Truck size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={s.rowTitle}>{subscriber ? 'Free home delivery' : `Home delivery ${rs(DELIVERY_CHARGE)}`}</Text>
+              <Text style={s.rowTitle}>Home delivery {rs(DELIVERY_CHARGE)}, anywhere in India</Text>
               <Text style={s.rowSub}>
-                {sold ? 'Not available while sold out' : `Arrives ${arrivalWindow()} if you order today.${subscriber ? '' : ' Free for subscribers.'} Collection from our office is always free.`}
+                {sold ? 'Not available while sold out' : `Arrives ${arrivalWindow()} if you order today. Collection from our office is free.`}
               </Text>
             </View>
           </View>

@@ -28,7 +28,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   const wide = width >= 860;
   const web = Platform.OS === 'web';
   const cart = useHaatCart();
-  const { balances: b, subscriber, loaded } = useHaatWallet();
+  const { balances: b, loaded } = useHaatWallet();
   const buyId: string | undefined = route?.params?.buy;
   const buyQty = Math.max(1, Math.min(maxQty(productById(buyId || '')), Number(route?.params?.qty) || 1));
   const now: Line | null = useMemo(() => (buyId && productById(buyId) && !productById(buyId)?.perk ? { id: buyId, qty: buyQty } : null), [buyId, buyQty]);
@@ -65,7 +65,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     if (!validPin(code)) { setPin({ pin: code, served: false, charge: 0 }); return; }
     setChecking(true);
     try {
-      const res = await haatDelivery.check(code, subscriber);
+      const res = await haatDelivery.check(code);
       setPin(res);
       setPinFailed(!res.served);
       if (!res.served) setFulfil('collect');
@@ -75,7 +75,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     } finally {
       setChecking(false);
     }
-  }, [subscriber]);
+  }, []);
 
   useFocusEffect(useCallback(() => {
     if (!ships) return;
@@ -212,7 +212,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     <View style={s.card}>
       <View style={s.chead}><Text style={s.cheadText}>How you get it</Text></View>
       {option('collect', 'Collect from our office', 'We message you the address and hours when it is ready. Bring your order ID.', 'Free', Store)}
-      {option('deliver', 'Home delivery', notServed ? `We do not deliver to ${pin!.pin} yet` : subscriber ? 'Free for you as a subscriber' : `${rs(DELIVERY_CHARGE)}, free for subscribers`, notServed ? 'Not available' : pin?.served ? (pin.charge ? rs(pin.charge) : 'Free') : 'Check PIN', Truck, notServed)}
+      {option('deliver', 'Home delivery', notServed ? `We do not deliver to ${pin!.pin} yet` : `${rs(DELIVERY_CHARGE)}, anywhere in India`, notServed ? 'Not available' : pin?.served ? (pin.charge ? rs(pin.charge) : 'Free') : 'Check PIN', Truck, notServed)}
       {(fulfil === 'deliver' || pinFailed) && (
         <>
           <TouchableOpacity style={s.tx} onPress={() => (addresses.length ? setAddrOpen(true) : place())} activeOpacity={0.85} accessibilityLabel="Delivery address">
@@ -240,7 +240,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
               <Text style={s.pinBtnText}>{checking ? 'Checking' : 'Check'}</Text>
             </TouchableOpacity>
           </View>
-          {pin?.served && <Text style={[s.pinMsg, { color: colors.primary }]}>We deliver to {pin.pin}. {pin.charge ? `Delivery costs ${rs(pin.charge)}.` : 'Delivery is free for you.'}</Text>}
+          {pin?.served && <Text style={[s.pinMsg, { color: colors.primary }]}>We deliver to {pin.pin}. Delivery costs {rs(pin.charge)}.</Text>}
           {!!pin && !pin.served && <Text style={[s.pinMsg, { color: colors.danger }]}>{validPin(pin.pin) ? `We do not deliver to ${pin.pin} yet. Pick collection from our office.` : 'Enter a 6-digit PIN code.'}</Text>}
         </>
       )}

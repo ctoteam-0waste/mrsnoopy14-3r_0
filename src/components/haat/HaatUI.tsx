@@ -61,7 +61,6 @@ export function problemOf(e: any): Exclude<LoadProblem, null> {
 
 export function useHaatWallet() {
   const [b, setB] = useState<Balances>({ pickup: 0, reward: 0, rate: 100, tier: 'Bronze' });
-  const [subscriber, setSubscriber] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState<LoadProblem>(null);
   const load = useCallback(async () => {
@@ -77,11 +76,10 @@ export function useHaatWallet() {
       rate: Number(streak?.rewardRate) || 100,
       tier: streak?.tier || 'Bronze',
     });
-    setSubscriber(!!(profile?.isSubscriber || profile?.subscription?.active));
     setLoaded(true);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  return { balances: b, subscriber, loaded, problem, reload: load };
+  return { balances: b, loaded, problem, reload: load };
 }
 
 // Grey blocks that pulse while a screen loads.
