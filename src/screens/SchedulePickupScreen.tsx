@@ -121,8 +121,8 @@ const ALL_ITEMS: CatalogueItem[] = [
   { id: 'ba1', catId: '6', subCategory: 'Battery', unit: 'kg', coins: 200, minQty: 1, itemIcon: Battery, image: require('../../assets/catalogue/battery.jpg') },
 
   // 7. Footwear (piece)
-  { id: 'sh1', catId: '7', subCategory: 'Branded', unit: 'piece', coins: 2000, itemIcon: ShoppingBag, image: require('../../assets/catalogue/branded-shoes.jpg') },
-  { id: 'sh2', catId: '7', subCategory: 'Non-Branded', unit: 'piece', coins: 500, itemIcon: ShoppingBag, image: require('../../assets/catalogue/non-branded-shoes.jpg') },
+  { id: 'sh1', catId: '7', subCategory: 'Branded', label: 'Branded Wearable', unit: 'piece', coins: 200, itemIcon: ShoppingBag, image: require('../../assets/catalogue/branded-shoes.jpg') },
+  { id: 'sh2', catId: '7', subCategory: 'Non-Branded', label: 'Wearable', unit: 'piece', coins: 100, itemIcon: ShoppingBag, image: require('../../assets/catalogue/non-branded-shoes.jpg') },
 
   // 8. Metals (kg)
   { id: 'mt1', catId: '8', subCategory: 'Aluminium', unit: 'kg', coins: 500, itemIcon: Database, image: require('../../assets/catalogue/aluminium.jpg') },
