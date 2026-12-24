@@ -81,6 +81,14 @@
       "./plugins/withIosHideScrollEdgeEffect",
       "expo-apple-authentication",
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "KarmaVerse uses the microphone only when you tap the mic to search the store by voice.",
+          "speechRecognitionPermission": "KarmaVerse turns what you say into text to search the store.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+        }
+      ],
+      [
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.152765471990-c56hvo7q6pkqgaje639q9bupvoq0sa55"

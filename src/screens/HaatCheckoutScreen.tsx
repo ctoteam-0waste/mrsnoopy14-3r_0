@@ -95,8 +95,18 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     setUseP(up); setUseR(ur); setP(np); setR(nr);
   }, [total, b]);
 
-  // Start with "Both" (pickup coins first, the rest in money) once the balances are in, and again if the total changes.
-  useEffect(() => { if (loaded) preset('both'); }, [loaded, total]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Start with "Both" (pickup coins first, the rest in money) once the balances are in. When the total changes
+  // (delivery or collection, PIN check), keep the shopper's choice: re-apply it, or fit their own amounts to the new total.
+  const preRef = useRef<Preset>('both');
+  preRef.current = pre;
+  useEffect(() => {
+    if (!loaded) return;
+    const k = preRef.current;
+    if (k) { preset(k); return; }
+    const np = Math.min(p, maxPickup(total, 0, b));
+    setP(np);
+    setR(Math.min(r, maxReward(total, np, b)));
+  }, [loaded, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mp = maxPickup(total, r, b);
   const mr = maxReward(total, p, b);

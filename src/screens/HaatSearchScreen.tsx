@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, Platform, StatusBar, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, TextInput, Platform, StatusBar, Linking, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -201,13 +201,15 @@ export function HaatSearchScreen({ navigation, route }: any) {
               : voice.state === 'not-understood'
               ? 'We did not catch that. Try again and speak a little closer.'
               : voice.state === 'denied'
-              ? 'Microphone access is off. Allow the microphone for this site in your browser settings, then try again.'
+              ? (web ? 'Microphone access is off. Allow the microphone for this site in your browser settings, then try again.' : 'Microphone access is off. Allow the microphone for KarmaVerse in Settings, then try again.')
               : 'Voice search is not working right now. Type your search instead.'}
           </Text>
           {voice.state === 'listening' ? (
             <TouchableOpacity style={s.voiceBtn} onPress={voice.stop} accessibilityLabel="Stop listening"><Text style={s.voiceBtnText}>Done</Text></TouchableOpacity>
           ) : voice.state === 'not-understood' || voice.state === 'error' ? (
             <TouchableOpacity style={s.voiceBtn} onPress={voice.start}><Text style={s.voiceBtnText}>Try again</Text></TouchableOpacity>
+          ) : voice.state === 'denied' && !web ? (
+            <TouchableOpacity style={s.voiceBtn} onPress={() => { voice.cancel(); Linking.openSettings().catch(() => {}); }}><Text style={s.voiceBtnText}>Open settings</Text></TouchableOpacity>
           ) : null}
         </View>
       </BottomSheet>
