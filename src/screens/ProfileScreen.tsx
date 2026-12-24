@@ -17,6 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CompleteProfileBanner, profileGaps } from '../components/shared/CompleteProfileBanner';
 import { StateCityFields } from '../components/shared/StateCityFields';
+import { DateOfBirthField } from '../components/shared/DateOfBirthField';
+import { ageFromDob, formatDob, isValidDob, savedDob } from '../utils/dateOfBirth';
 import { INDIA_STATES_CITIES } from '../data/indiaStatesCities';
 import { profileService } from '../services/profile';
 import { accountService } from '../services/account';
@@ -136,9 +138,9 @@ export function ProfileScreen({ navigation, route }: any) {
             ? (typeof data.address === 'object' ? data.address.fullAddress : data.address)
             : '',
           demographics: {
+            dateOfBirth: savedDob(data.dateOfBirth),
             age: data.demographics?.age || data.age || '',
             gender: data.demographics?.gender || data.gender || 'Not Specified',
-            sexualOrientation: data.demographics?.sexualOrientation || data.sexualOrientation || 'Not Specified',
             maritalStatus: data.demographics?.maritalStatus || data.maritalStatus || 'Not Specified',
             employment: data.demographics?.employment || data.employment || 'Not Specified',
             city: data.demographics?.city || data.city || '',
@@ -220,9 +222,8 @@ export function ProfileScreen({ navigation, route }: any) {
   const [demoModalVisible, setDemoModalVisible] = useState(false);
   const [isDemoEditing, setIsDemoEditing] = useState(false);
   const [demoEditForm, setDemoEditForm] = useState({
-    age: '26',
+    dateOfBirth: '',
     gender: 'Male',
-    sexualOrientation: '',
     maritalStatus: 'Single',
     employment: 'Employed',
     state: '',
@@ -402,12 +403,11 @@ export function ProfileScreen({ navigation, route }: any) {
   const [demoTouched, setDemoTouched] = useState(false);
   const [demoError, setDemoError] = useState('');
   const [demoSaving, setDemoSaving] = useState(false);
-  const demoAge = parseInt(demoEditForm.age);
-  const demoComplete = !!demoEditForm.age && !isNaN(demoAge) && demoAge >= 13 && demoAge <= 100
+  const demoComplete = isValidDob(demoEditForm.dateOfBirth)
     && !!demoEditForm.state?.trim() && !!demoEditForm.city?.trim();
-  // Why Update & save is still grey: names what is missing (age, state, city are required).
+  // Why Update & save is still grey: names what is missing (date of birth, state, city are required).
   const demoMissing = [
-    !demoEditForm.age || isNaN(demoAge) || demoAge < 13 || demoAge > 100 ? 'your age (13–100)' : '',
+    !demoEditForm.dateOfBirth ? 'your date of birth' : '',
     !demoEditForm.state?.trim() ? 'your state' : '',
     !demoEditForm.city?.trim() ? 'your city' : '',
   ].filter(Boolean);
@@ -418,12 +418,8 @@ export function ProfileScreen({ navigation, route }: any) {
   const openDemoModal = () => {
     setDemoError('');
     setDemoEditForm({
-      age: userProfile?.demographics?.age?.toString() || '',
+      dateOfBirth: userProfile?.demographics?.dateOfBirth || '',
       gender: userProfile?.demographics?.gender || 'Not Specified',
-      // Absent/'Not Specified' → no chip pre-selected (SelectionPills matches exact value).
-      sexualOrientation: userProfile?.demographics?.sexualOrientation && userProfile.demographics.sexualOrientation !== 'Not Specified'
-        ? userProfile.demographics.sexualOrientation
-        : '',
       maritalStatus: userProfile?.demographics?.maritalStatus || 'Not Specified',
       employment: userProfile?.demographics?.employment || 'Not Specified',
       state: userProfile?.demographics?.state || userProfile?.state || '',
@@ -888,7 +884,7 @@ export function ProfileScreen({ navigation, route }: any) {
                <Text style={{ color: colors.textFaint, fontSize: 13, textAlign: 'center' }}>Check your internet connection and try again.</Text>
                <TouchableOpacity
                  style={{ backgroundColor: '#16a34a', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
-                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', isEmailVerified: data.isEmailVerified, coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { age: data.demographics?.age || data.age || '', gender: data.demographics?.gender || data.gender || 'Not Specified', sexualOrientation: data.demographics?.sexualOrientation || data.sexualOrientation || 'Not Specified', maritalStatus: data.demographics?.maritalStatus || 'Not Specified', employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
+                 onPress={() => { setIsLoadingProfile(true); profileService.getProfile().then(data => { setUserProfile({ name: data.name || 'User', phone: isRealPhone(data.phone) ? cleanPhone(data.phone) : '', email: data.email || '', isEmailVerified: data.isEmailVerified, coins: data.karmaCoins || data.coins || 0, address: data.address ? (typeof data.address === 'object' ? data.address.fullAddress : data.address) : '', demographics: { dateOfBirth: savedDob(data.dateOfBirth), age: data.demographics?.age || data.age || '', gender: data.demographics?.gender || data.gender || 'Not Specified', maritalStatus: data.demographics?.maritalStatus || 'Not Specified', employment: data.demographics?.employment || 'Not Specified' } }); }).catch(() => {}).finally(() => setIsLoadingProfile(false)); }}
                >
                  <Text style={{ color: 'white', fontWeight: '800' }}>Retry</Text>
                </TouchableOpacity>
@@ -975,7 +971,7 @@ export function ProfileScreen({ navigation, route }: any) {
               {/* Account Options */}
               <Text style={styles.sectionTitle}>My account</Text>
               <View style={styles.optionsBlock}>
-                <OptionRow onPress={openDemoModal} icon={<UserSquare2 size={18} color="#8b5cf6" />} bg="#f3e8ff" title="Personal details" sub="Age, gender, marital status..." />
+                <OptionRow onPress={openDemoModal} icon={<UserSquare2 size={18} color="#8b5cf6" />} bg="#f3e8ff" title="Personal details" sub={userProfile?.demographics?.dateOfBirth ? 'Date of birth, gender, marital status...' : 'Add your date of birth'} />
                 <View style={styles.divider} />
                 <OptionRow icon={<MapPin size={18} color="#0284c7" />} bg="#f0f9ff" title="Saved addresses" sub="Manage home, office & other locations" onPress={openAddrMgr} />
                 <View style={styles.divider} />
@@ -1096,8 +1092,16 @@ export function ProfileScreen({ navigation, route }: any) {
                   <View style={styles.demoListRow}>
                     <View style={[styles.demoListIconBg, { backgroundColor: '#f0fdf4' }]}><CalendarDays size={20} color="#16a34a" /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.demoListLabel}>Age</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.age ? `${userProfile.demographics.age} Years Old` : NOT_SPECIFIED_LABEL}</Text>
+                      <Text style={styles.demoListLabel}>Date of birth</Text>
+                      <Text style={styles.demoListValue}>
+                        {userProfile?.demographics?.dateOfBirth
+                          ? `${formatDob(userProfile.demographics.dateOfBirth)} (${ageFromDob(userProfile.demographics.dateOfBirth)} years old)`
+                          : 'Not added'}
+                      </Text>
+                      {/* Age typed in before dates of birth were asked for */}
+                      {!userProfile?.demographics?.dateOfBirth && !!userProfile?.demographics?.age && (
+                        <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '600', marginTop: 4 }}>Age: {userProfile.demographics.age}</Text>
+                      )}
                     </View>
                   </View>
                   
@@ -1106,14 +1110,6 @@ export function ProfileScreen({ navigation, route }: any) {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.demoListLabel}>Identity</Text>
                       <Text style={styles.demoListValue}>{shownValue(userProfile?.demographics?.gender)}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.demoListRow}>
-                    <View style={[styles.demoListIconBg, { backgroundColor: '#f3e8ff' }]}><Heart size={20} color="#8b5cf6" /></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.demoListLabel}>Sexual orientation</Text>
-                      <Text style={styles.demoListValue}>{userProfile?.demographics?.sexualOrientation && userProfile.demographics.sexualOrientation !== 'Not Specified' ? userProfile.demographics.sexualOrientation : '--'}</Text>
                     </View>
                   </View>
 
@@ -1148,19 +1144,12 @@ export function ProfileScreen({ navigation, route }: any) {
               ) : (
                 <View style={{ gap: 20 }}>
                   <View>
-                    <Text style={styles.fieldLabel}>Your Age</Text>
-                    <InputField placeholder="e.g. 24" value={demoEditForm.age} onChange={(t: any) => setDemoEditForm({...demoEditForm, age: t.replace(/[^0-9]/g, '')})} keyboardType="number-pad" maxLength={3} />
-                    {demoEditForm.age && (parseInt(demoEditForm.age) < 13 || parseInt(demoEditForm.age) > 100) && (
-                      <Text style={styles.fieldError}>Age must be between 13 and 100</Text>
-                    )}
+                    <Text style={styles.fieldLabel}>Date of birth</Text>
+                    <DateOfBirthField value={demoEditForm.dateOfBirth} onChange={(dob) => setDemoEditForm(f => ({ ...f, dateOfBirth: dob }))} />
                   </View>
                   <View>
                     <Text style={styles.fieldLabel}>Identity (Gender)</Text>
                     <SelectionPills options={['Male', 'Female', 'Other']} selected={demoEditForm.gender} onSelect={(t) => setDemoEditForm({...demoEditForm, gender: t})} />
-                  </View>
-                  <View>
-                    <Text style={styles.fieldLabel}>Sexual orientation</Text>
-                    <SelectionPills options={['Straight', 'Lesbian', 'Gay', 'Others']} selected={demoEditForm.sexualOrientation} onSelect={(t) => setDemoEditForm({...demoEditForm, sexualOrientation: t})} />
                   </View>
                   <View>
                     <Text style={styles.fieldLabel}>Marital Status</Text>
@@ -1185,16 +1174,14 @@ export function ProfileScreen({ navigation, route }: any) {
                       // it on iOS and freezes the screen.
                       setDemoTouched(true);
                       if (!demoComplete || demoSaving) return;
-                      const parsedAge = demoAge;
                       setDemoError('');
                       setDemoSaving(true);
                       try {
-                        // Omit an empty sexualOrientation — the backend rejects '' (it
-                        // must be one of the allowed values); no selection = don't send it.
-                        const payload: any = { ...demoEditForm, age: parsedAge, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
-                        if (!payload.sexualOrientation) delete payload.sexualOrientation;
+                        // Leave out options never chosen: the backend rejects 'Not Specified'.
+                        const payload: any = { ...demoEditForm, state: demoEditForm.state.trim(), city: demoEditForm.city.trim() };
+                        for (const k of ['gender', 'maritalStatus', 'employment']) if (payload[k] === 'Not Specified') delete payload[k];
                         await profileService.updateDemographics(payload);
-                        setUserProfile({...userProfile, demographics: { ...demoEditForm, age: parsedAge }});
+                        setUserProfile({...userProfile, demographics: { ...demoEditForm, age: ageFromDob(demoEditForm.dateOfBirth) }});
                         setIsDemoEditing(false);
                       } catch (e: any) {
                         setDemoError(!e?.response

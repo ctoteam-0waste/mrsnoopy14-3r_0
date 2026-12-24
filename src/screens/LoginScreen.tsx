@@ -9,6 +9,8 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { StateCityFields } from '../components/shared/StateCityFields';
+import { DateOfBirthField } from '../components/shared/DateOfBirthField';
+import { isValidDob, dobError } from '../utils/dateOfBirth';
 import { ArrowRight, Lock, User, CheckCircle2, CalendarDays, Heart, Briefcase, Eye, EyeOff, Gift, Info, Check, Mail, Smartphone } from 'lucide-react-native';
 import { OtpInput } from '../components/shared/OtpInput';
 import { requestSetPasswordOffer, takeSetPasswordOffer, cancelSetPasswordOffer } from '../utils/passwordOffer';
@@ -461,9 +463,8 @@ export function LoginScreen({ navigation, route }: any) {
   }, []);
 
   // Demographics State
-  const [age, setAge] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState(''); // YYYY-MM-DD
   const [gender, setGender] = useState('');
-  const [sexualOrientation, setSexualOrientation] = useState('');
   const [maritalStatus, setMaritalStatus] = useState('');
   const [employment, setEmployment] = useState('');
   const [stateName, setStateName] = useState(''); // required
@@ -1208,14 +1209,13 @@ export function LoginScreen({ navigation, route }: any) {
   };
 
   const handleCompleteRegistration = async () => {
-    const ageNum = parseInt(age);
-    if (!age || isNaN(ageNum) || ageNum < 13 || ageNum > 100) {
-      showAlert('Invalid age', 'You must be at least 13 years old to use KarmaVerse.');
+    if (!isValidDob(dateOfBirth)) {
+      showAlert('Check your date of birth', dobError(dateOfBirth) || 'Please choose your date of birth.');
       return;
     }
     setIsLoading(true);
     try {
-      await profileService.updateDemographics({ age: ageNum, gender, sexualOrientation, maritalStatus, employment, state: stateName.trim(), city: city.trim() });
+      await profileService.updateDemographics({ dateOfBirth, gender, maritalStatus, employment, state: stateName.trim(), city: city.trim() });
       reconnect();
       navigation.replace('App', { screen: 'Dashboard', params: { justClaimedWelcomeBonus: true } });
     } catch (error: any) {
@@ -2143,10 +2143,10 @@ export function LoginScreen({ navigation, route }: any) {
     }
 
     if (step === 'demographics') {
-      // age + state + city are required on this onboarding PATCH (backend requires
-      // state/city here, not at account creation); gender/orientation/marital/employment
-      // stay optional. A recycling signup must never be blocked on sexual orientation.
-      const isComplete = !!age && !!stateName.trim() && !!city.trim();
+      // Date of birth + state + city are required on this onboarding PATCH (backend
+      // requires state/city here, not at account creation); gender/marital/employment
+      // stay optional.
+      const isComplete = isValidDob(dateOfBirth) && !!stateName.trim() && !!city.trim();
 
       return (
         <ScrollView style={{flex: 1, marginHorizontal: 0}} contentContainerStyle={[styles.scrollStepContent, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
@@ -2161,15 +2161,9 @@ export function LoginScreen({ navigation, route }: any) {
             <View style={styles.fieldSection}>
               <View style={styles.labelRow}>
                 <CalendarDays size={18} color={colors.text} />
-                <Text style={styles.fieldLabel}>Your age</Text>
+                <Text style={styles.fieldLabel}>Date of birth</Text>
               </View>
-              <InputField
-                placeholder="e.g. 25"
-                value={age}
-                onChange={setAge}
-                keyboardType="number-pad"
-                maxLength={2}
-              />
+              <DateOfBirthField value={dateOfBirth} onChange={setDateOfBirth} />
             </View>
 
             <View style={styles.fieldDivider} />
@@ -2183,20 +2177,6 @@ export function LoginScreen({ navigation, route }: any) {
                 options={['Male', 'Female', 'Other']}
                 selected={gender}
                 onSelect={setGender}
-              />
-            </View>
-
-            <View style={styles.fieldDivider} />
-
-            <View style={styles.fieldSection}>
-              <View style={styles.labelRow}>
-                <Heart size={18} color={colors.text} />
-                <Text style={styles.fieldLabel}>Sexual orientation</Text>
-              </View>
-              <SelectionPills
-                options={['Straight', 'Lesbian', 'Gay', 'Others']}
-                selected={sexualOrientation}
-                onSelect={setSexualOrientation}
               />
             </View>
 
