@@ -2,7 +2,8 @@
  * Admin API (PRD 10.9, launch minimum). Every change is written to the audit log.
  * An admin UI (AdminJS or similar) sits on top of these endpoints.
  */
-import { Router } from 'express';
+import { Router, raw } from 'express';
+import { MAX_IMAGE_BYTES, saveProductImage } from '../integrations/storage.js';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
@@ -104,6 +105,16 @@ adminRouter.post('/products/:id/hide', async (req, res) => {
   await audit(req, 'product.hide', 'product', String(p._id), { status: p.status }, { status: 'hidden' });
   clearCatalogCache();
   res.json({ ok: true });
+});
+
+/**
+ * Upload one product image (KAR-1222). Send the file itself as the body with its Content-Type
+ * (image/jpeg, image/png or image/webp), at most 5 MB. Returns the URL to put in the product's images.
+ */
+adminRouter.post('/uploads', raw({ type: () => true, limit: MAX_IMAGE_BYTES }), async (req, res) => {
+  const saved = await saveProductImage(req.body, req.header('content-type'));
+  await audit(req, 'image.upload', 'image', saved.key, null, saved);
+  res.status(201).json(saved);
 });
 
 // --- Settings and PIN codes ---------------------------------------------------

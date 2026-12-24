@@ -7,6 +7,22 @@ const Env = z.object({
   // MongoDB must run as a replica set: order placement uses transactions.
   MONGO_URI: z.string().default('mongodb://localhost:27017/karmahaat?replicaSet=rs0'),
   PUBLIC_WEB_URL: z.string().default('http://localhost:3000'),
+  /** This API's own public address, used for locally stored image URLs. */
+  PUBLIC_API_URL: z.string().default(''),
+  /** Browser origins allowed to call the API, comma separated. "*" allows any (development only). */
+  CORS_ORIGINS: z.string().default('*'),
+
+  // Product images. local = files in UPLOAD_DIR served at /uploads (development).
+  // s3 = any S3-compatible store (AWS S3, Cloudflare R2, DigitalOcean Spaces).
+  STORAGE_MODE: z.enum(['local', 's3']).default('local'),
+  UPLOAD_DIR: z.string().default('uploads'),
+  S3_BUCKET: z.string().default(''),
+  S3_REGION: z.string().default('ap-south-1'),
+  S3_ENDPOINT: z.string().default(''),
+  S3_ACCESS_KEY_ID: z.string().default(''),
+  S3_SECRET_ACCESS_KEY: z.string().default(''),
+  /** Public address of the bucket or its CDN, e.g. https://cdn.example.com */
+  S3_PUBLIC_URL: z.string().default(''),
   APP_DEEP_LINK_BASE: z.string().default('karmaverse://haat'),
 
   // Karmaverse login, KC wallet, subscription and notifications.
@@ -46,6 +62,14 @@ if (config.NODE_ENV === 'production') {
   if (config.KARMAVERSE_MODE !== 'live' || config.RAZORPAY_MODE !== 'live') {
     throw new Error('Production must run with KARMAVERSE_MODE=live and RAZORPAY_MODE=live');
   }
+  if (config.STORAGE_MODE !== 's3' || !config.S3_BUCKET || !config.S3_PUBLIC_URL) {
+    throw new Error('Production must store images in S3-compatible storage: set STORAGE_MODE=s3, S3_BUCKET and S3_PUBLIC_URL');
+  }
+  if (config.CORS_ORIGINS.trim() === '*') {
+    throw new Error('Production must list the allowed browser origins in CORS_ORIGINS');
+  }
 }
+
+export const publicApiUrl = (config.PUBLIC_API_URL || `http://localhost:${config.PORT}`).replace(/\/$/, '');
 
 export const adminUserIds = new Set(config.ADMIN_USER_IDS.split(',').map((s) => s.trim()).filter(Boolean));

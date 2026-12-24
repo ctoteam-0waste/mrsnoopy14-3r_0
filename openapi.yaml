@@ -1,0 +1,774 @@
+openapi: 3.1.0
+info:
+  title: Karma Haat API
+  version: 1.0.0
+  description: |
+    API for the Karma Haat store inside the KarmaVerse app (launch scope).
+
+    **Money** is always in paise (integer): 99900 = ₹999. **KC** is an integer.
+
+    **Errors** are always `{ "error": { "code", "message", "details" } }`. `message` is safe to show the user.
+
+    **Sign-in:** send the KarmaVerse login token as `Authorization: Bearer <token>`.
+    On the dev server (mock mode) use `Bearer dev:<anyUserId>`; an admin is `Bearer dev:<id>:admin`.
+    Each mock user starts with 2,450 KC.
+
+    **Checkout flow:**
+    1. `POST /checkout/quote` whenever the cart, fulfilment, PIN or KC slider changes. Show `issues`; disable Pay while any is `blocking`.
+    2. User taps Pay → `POST /orders` with a new `Idempotency-Key` per tap (reuse it if you retry the same tap) and the totals the user saw in `expected`.
+    3. If `payment` is null, KC paid for everything: show the order. Otherwise open Razorpay Checkout with `payment.keyId`, `payment.razorpayOrderId`, `payment.amountPaise`.
+    4. Checkout success → `POST /orders/{id}/payment/verify`. Checkout dismissed or failed → `POST /orders/{id}/payment/failed`.
+    5. On any 409, show `error.message` and refresh the screen from `error.details.quote`.
+servers:
+  - url: http://localhost:4000
+    description: Local dev server (npm run dev:memory)
+tags:
+  - name: Store
+  - name: Checkout
+  - name: Orders
+  - name: Tracking
+  - name: Admin
+security: []
+paths:
+  /health:
+    get:
+      tags: [Store]
+      summary: Health check
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } }
+
+  /store-info:
+    get:
+      tags: [Store]
+      summary: Seller, support, grievance officer and office details (footer, policies)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  seller: { type: object, properties: { name: { type: string }, address: { type: string }, gstin: { type: string } } }
+                  support: { type: object, properties: { email: { type: string }, phone: { type: string } } }
+                  grievanceOfficer: { type: object, properties: { name: { type: string }, email: { type: string } } }
+                  office: { $ref: '#/components/schemas/Office' }
+
+  /categories:
+    get:
+      tags: [Store]
+      summary: Categories with live products
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { categories: { type: array, items: { type: string } } } } } } }
+
+  /products:
+    get:
+      tags: [Store]
+      summary: Store home and product listing
+      description: Works logged out. Signed in, `balanceKc` is filled and `fitsBalance=true` works.
+      security: [{}, { bearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/category'
+        - $ref: '#/components/parameters/inStock'
+        - $ref: '#/components/parameters/fitsBalance'
+        - $ref: '#/components/parameters/maxKc'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProductList' } } } }
+
+  /search:
+    get:
+      tags: [Store]
+      summary: Search (typo-tolerant, text or voice)
+      description: When nothing matches, `items` is empty and `closeMatches` and `popular` are filled.
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: type, in: query, schema: { type: string, enum: [text, voice], default: text } }
+        - $ref: '#/components/parameters/category'
+        - $ref: '#/components/parameters/inStock'
+        - $ref: '#/components/parameters/fitsBalance'
+        - $ref: '#/components/parameters/maxKc'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProductList' } } } }
+        '400': { $ref: '#/components/responses/Invalid' }
+
+  /search/suggest:
+    get:
+      tags: [Store]
+      summary: Suggestions as the user types
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { suggestions: { type: array, items: { type: string } } } } } } }
+
+  /products/{slug}:
+    get:
+      tags: [Store]
+      summary: Product page (also logged out)
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: slug, in: path, required: true, description: Product slug or id, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product: { $ref: '#/components/schemas/ProductDetail' }
+                  viewer:
+                    type: object
+                    properties:
+                      signedIn: { type: boolean }
+                      isSubscriber: { type: boolean }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /delivery/check:
+    get:
+      tags: [Store]
+      summary: Is this PIN serviceable, and the delivery charge (0 for subscribers)
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: pin, in: query, required: true, schema: { type: string, pattern: '^\d{6}$' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pin: { type: string }
+                  serviceable: { type: boolean }
+                  message: { type: [string, 'null'], description: Shown when not serviceable }
+                  chargeKc: { type: integer }
+                  chargePaise: { type: integer }
+                  freeForSubscriber: { type: boolean }
+        '400': { $ref: '#/components/responses/Invalid' }
+
+  /sitemap.xml:
+    get:
+      tags: [Store]
+      summary: Sitemap of live product pages for the web
+      responses:
+        '200': { description: OK, content: { application/xml: { schema: { type: string } } } }
+
+  /me/wallet:
+    get:
+      tags: [Checkout]
+      summary: KC balance and subscriber status
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { balanceKc: { type: integer }, isSubscriber: { type: boolean } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /checkout/quote:
+    post:
+      tags: [Checkout]
+      summary: Server prices for a cart. The app never decides prices.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CartInput' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { quote: { $ref: '#/components/schemas/Quote' } } } } } }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /orders:
+    post:
+      tags: [Checkout]
+      summary: Place an order (user tapped Pay)
+      description: |
+        Takes stock and holds KC. If the same `Idempotency-Key` is sent again, the same order comes back.
+        A second order for the same cart from another phone, while the first is waiting for payment, also returns the first order.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, description: A new random id per Pay tap, schema: { type: string, pattern: '^[\w-]{8,100}$' } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlaceOrderInput' } } }
+      responses:
+        '201':
+          description: Order created (or the existing order for this key)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order: { $ref: '#/components/schemas/Order' }
+                  payment: { oneOf: [{ $ref: '#/components/schemas/PaymentParams' }, { type: 'null' }], description: Null when KC paid for everything }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { description: 'NOT_ENOUGH_KC: the wallet refused the hold', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { $ref: '#/components/responses/QuoteConflict' }
+    get:
+      tags: [Orders]
+      summary: My orders (newest first)
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { orders: { type: array, items: { $ref: '#/components/schemas/Order' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /orders/{id}/payment/verify:
+    post:
+      tags: [Checkout]
+      summary: Razorpay Checkout succeeded
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [razorpayOrderId, razorpayPaymentId, razorpaySignature]
+              properties:
+                razorpayOrderId: { type: string, description: razorpay_order_id from Checkout }
+                razorpayPaymentId: { type: string, description: razorpay_payment_id from Checkout }
+                razorpaySignature: { type: string, description: razorpay_signature from Checkout }
+      responses:
+        '200': { description: Order placed, content: { application/json: { schema: { type: object, properties: { order: { $ref: '#/components/schemas/OrderDetail' } } } } } }
+        '400': { description: BAD_SIGNATURE, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{id}/payment/failed:
+    post:
+      tags: [Checkout]
+      summary: Razorpay Checkout was closed or failed; KC and stock come back now
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderId' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 200 } } } } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { status: { type: string }, message: { type: [string, 'null'] } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      summary: Order detail with status trail and collection details
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { order: { $ref: '#/components/schemas/OrderDetail' } } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel (only while `canCancel` is true). KC comes back at once; a money refund starts.
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderId' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 200 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { order: { $ref: '#/components/schemas/OrderDetail' } } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: CANNOT_CANCEL, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /orders/{id}/invoice:
+    get:
+      tags: [Orders]
+      summary: GST invoice PDF (when `invoiceUrl` is set)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderId' }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /events:
+    post:
+      tags: [Tracking]
+      summary: Send app analytics events (PRD 10.8). Unknown names are ignored.
+      security: [{}, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [name]
+                    properties:
+                      name:
+                        type: string
+                        enum: [screen_viewed, button_clicked, haat_opened, search, filter_used, product_viewed, added_to_cart, checkout_started, payment_method_picked, order_placed, buy_again_tapped, message_opened]
+                      props: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { accepted: { type: integer } } } } } }
+
+  /payments/razorpay/webhook:
+    post:
+      tags: [Checkout]
+      summary: Razorpay webhook (server to server, not for the app)
+      description: Signed with `X-Razorpay-Signature`. Subscribe to payment.captured, payment.authorized and payment.failed.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ---------------------------------------------------------------- Admin
+  /admin/products:
+    get: { tags: [Admin], summary: All products (any status), security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    post:
+      tags: [Admin]
+      summary: Create a product (starts as draft)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductInput' } } } }
+      responses: { '201': { description: Created }, '400': { $ref: '#/components/responses/Invalid' } }
+  /admin/products/{id}:
+    patch:
+      tags: [Admin]
+      summary: Edit a product. Only the fields sent change. Optional `reason`.
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductInput' } } } }
+      responses: { '200': { description: OK } }
+  /admin/products/{id}/stock:
+    put:
+      tags: [Admin]
+      summary: Set stock to a number (after a stock take)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [stock, reason], properties: { stock: { type: integer, minimum: 0 }, reason: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/products/{id}/publish:
+    post:
+      tags: [Admin]
+      summary: Make live. Refused with NOT_READY and `details.missing` without images, stock, KC value or rupee price.
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      responses: { '200': { description: OK }, '400': { description: NOT_READY } }
+  /admin/products/{id}/hide:
+    post: { tags: [Admin], summary: Hide from the store, security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/adminId' }], responses: { '200': { description: OK } } }
+  /admin/uploads:
+    post:
+      tags: [Admin]
+      summary: Upload a product image (JPEG, PNG or WebP, at most 5 MB). Send the file itself as the body.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '201':
+          description: Stored. Put `url` in the product's `images`.
+          content: { application/json: { schema: { type: object, properties: { url: { type: string }, key: { type: string }, bytes: { type: integer }, contentType: { type: string } } } } }
+        '400': { description: BAD_IMAGE_TYPE or EMPTY_IMAGE }
+        '413': { description: TOO_LARGE }
+  /admin/settings:
+    get: { tags: [Admin], summary: Store settings, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    put:
+      tags: [Admin]
+      summary: Change delivery charge and office details
+      security: [{ bearer: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deliveryChargeKc: { type: integer }
+                deliveryChargePaise: { type: integer }
+                officeName: { type: string }
+                officeAddress: { type: string }
+                officeHours: { type: string }
+                collectionDays: { type: integer }
+      responses: { '200': { description: OK } }
+  /admin/pincodes:
+    get: { tags: [Admin], summary: Serviceable PIN codes, security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    put:
+      tags: [Admin]
+      summary: Add or change PIN codes in bulk
+      security: [{ bearer: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pins: { type: array, items: { type: object, required: [pin, serviceable], properties: { pin: { type: string }, serviceable: { type: boolean }, state: { type: string } } } }
+      responses: { '200': { description: OK } }
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: Orders (latest 200)
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: approval, in: query, description: '`pending` = laptop orders waiting for approval', schema: { type: string, enum: [pending] } }
+        - { name: q, in: query, description: Order number, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /admin/orders/{id}:
+    get: { tags: [Admin], summary: 'Order with payment, history and refunds', security: [{ bearer: [] }], parameters: [{ $ref: '#/components/parameters/adminId' }], responses: { '200': { description: OK } } }
+  /admin/orders/{id}/status:
+    post:
+      tags: [Admin]
+      summary: Move an order forward. `collected` needs the order number the customer shows.
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [confirmed, packed, ready_for_collection, shipped, collected, delivered] }
+                orderNumber: { type: string }
+                note: { type: string }
+      responses: { '200': { description: OK }, '400': { description: ORDER_ID_MISMATCH (wrong order number at collection) }, '409': { description: BAD_TRANSITION or STALE } }
+  /admin/orders/{id}/cancel:
+    post:
+      tags: [Admin]
+      summary: Cancel (up to shipped) and refund
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/orders/{id}/refund:
+    post:
+      tags: [Admin]
+      summary: Partial or full refund without cancelling
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/adminId' }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [kc, paise, reason], properties: { kc: { type: integer }, paise: { type: integer }, reason: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+  /admin/audit:
+    get:
+      tags: [Admin]
+      summary: Audit log (latest 200)
+      security: [{ bearer: [] }]
+      parameters: [{ name: entityId, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+  /admin/funnel:
+    get:
+      tags: [Admin]
+      summary: Quick funnel for the daily check
+      security: [{ bearer: [] }]
+      parameters: [{ name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 1 } }]
+      responses: { '200': { description: OK } }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: KarmaVerse login token. Dev server - `dev:user1`, admin `dev:ops1:admin`.
+
+  parameters:
+    category: { name: category, in: query, schema: { type: string } }
+    inStock: { name: inStock, in: query, schema: { type: string, enum: ['true', 'false'] } }
+    fitsBalance: { name: fitsBalance, in: query, description: Only items the user's KC can pay for (signed in), schema: { type: string, enum: ['true', 'false'] } }
+    maxKc: { name: maxKc, in: query, schema: { type: integer, minimum: 0 } }
+    sort: { name: sort, in: query, schema: { type: string, enum: [relevance, popular, kc_asc, kc_desc, newest], default: relevance } }
+    page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+    orderId: { name: id, in: path, required: true, schema: { type: string } }
+    adminId: { name: id, in: path, required: true, schema: { type: string } }
+
+  responses:
+    Invalid: { description: 'INVALID_INPUT, INVALID_JSON, IDEMPOTENCY_KEY or ADDRESS_REQUIRED', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Not signed in, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    QuoteConflict:
+      description: |
+        The order can't be placed as shown. `code` is one of the quote issue codes or PRICE_CHANGED.
+        Show `error.message` and refresh from `error.details.quote`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  details: { type: object, properties: { quote: { $ref: '#/components/schemas/Quote' } } }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [NOT_FOUND, INVALID_INPUT, UNAUTHORIZED, SOLD_OUT, PRICE_CHANGED] }
+            message: { type: string, description: Safe to show the user }
+            details: {}
+
+    ProductCard:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        category: { type: string }
+        image: { type: [string, 'null'] }
+        kcPrice: { type: integer }
+        pricePaise: { type: integer }
+        inStock: { type: boolean }
+        isNew: { type: boolean, description: Published in the last 7 days }
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductCard'
+        - type: object
+          properties:
+            description: { type: string }
+            images: { type: array, items: { type: string } }
+            stock: { type: integer }
+            warranty: { type: string }
+            returnTerms: { type: string }
+            partner: { type: string }
+            deliverable: { type: boolean }
+            collection: { type: boolean, description: Always true; every item can be collected from the office }
+            maxPerUser: { type: [integer, 'null'] }
+            delivery:
+              type: [object, 'null']
+              description: Null when the item can't be delivered
+              properties:
+                deliveryChargeKc: { type: integer }
+                deliveryChargePaise: { type: integer }
+                freeForSubscriber: { type: boolean }
+
+    ProductList:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/ProductCard' } }
+        closeMatches: { type: array, items: { $ref: '#/components/schemas/ProductCard' }, description: 'Search only, when nothing matched' }
+        popular: { type: array, items: { $ref: '#/components/schemas/ProductCard' }, description: 'Search only, when nothing matched' }
+        balanceKc: { type: [integer, 'null'], description: Signed in only }
+
+    ProductInput:
+      type: object
+      required: [slug, name, category, kcPrice, pricePaise]
+      properties:
+        slug: { type: string, pattern: '^[a-z0-9-]+$' }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string }
+        tags: { type: array, items: { type: string } }
+        images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
+        kcPrice: { type: integer }
+        pricePaise: { type: integer }
+        stock: { type: integer }
+        warranty: { type: string }
+        returnTerms: { type: string }
+        partner: { type: string }
+        gstRatePct: { type: number }
+        hsnCode: { type: string }
+        maxPerUser: { type: [integer, 'null'] }
+        requiresApproval: { type: boolean }
+        deliverable: { type: boolean }
+
+    CartInput:
+      type: object
+      required: [items, fulfilment]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [productId, qty]
+            properties:
+              productId: { type: string }
+              qty: { type: integer, minimum: 1, maximum: 10 }
+        fulfilment: { type: string, enum: [collect, deliver] }
+        pin: { type: string, pattern: '^\d{6}$', description: Needed for deliver }
+        kcToUse: { type: integer, minimum: 0, description: Leave out to use as much KC as the balance allows }
+
+    PlaceOrderInput:
+      allOf:
+        - $ref: '#/components/schemas/CartInput'
+        - type: object
+          required: [policyAccepted, expected]
+          properties:
+            policyAccepted: { type: boolean, const: true }
+            expected:
+              type: object
+              description: The totals the user saw (from the quote). If they changed, 409 PRICE_CHANGED.
+              required: [totalKc, totalPaise, kcUsed]
+              properties:
+                totalKc: { type: integer }
+                totalPaise: { type: integer }
+                kcUsed: { type: integer }
+            address: { $ref: '#/components/schemas/Address' }
+
+    Address:
+      type: object
+      description: Needed for deliver
+      required: [name, phone, line1, city, state, pin]
+      properties:
+        name: { type: string }
+        phone: { type: string, pattern: '^[6-9]\d{9}$' }
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pin: { type: string, pattern: '^\d{6}$' }
+
+    Totals:
+      type: object
+      properties:
+        itemsKc: { type: integer }
+        itemsPaise: { type: integer }
+        deliveryKc: { type: integer }
+        deliveryPaise: { type: integer }
+        totalKc: { type: integer }
+        totalPaise: { type: integer }
+        kcUsed: { type: integer }
+        moneyPaise: { type: integer, description: Money to pay online. 0 means KC only. }
+
+    Quote:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: string }
+              slug: { type: string }
+              name: { type: string }
+              image: { type: [string, 'null'] }
+              qty: { type: integer }
+              kcPrice: { type: integer }
+              pricePaise: { type: integer }
+              gstRatePct: { type: number }
+              hsnCode: { type: string }
+              requiresApproval: { type: boolean }
+        fulfilment: { type: string, enum: [collect, deliver] }
+        delivery:
+          type: object
+          properties:
+            chargeKc: { type: integer }
+            chargePaise: { type: integer }
+            serviceable: { type: [boolean, 'null'] }
+            freeForSubscriber: { type: boolean }
+        totals: { $ref: '#/components/schemas/Totals' }
+        payMode: { $ref: '#/components/schemas/PayMode' }
+        balanceKc: { type: integer }
+        maxKcUsable: { type: integer, description: Upper end of the KC slider }
+        requiresApproval: { type: boolean, description: Show "needs approval" (laptop) }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [UNAVAILABLE, SOLD_OUT, NOT_DELIVERABLE, LIMIT_REACHED, PIN_REQUIRED, PIN_NOT_SERVICEABLE, KC_OVER_TOTAL, NOT_ENOUGH_KC, MIN_PAYMENT] }
+              message: { type: string }
+              productId: { type: string }
+              blocking: { type: boolean, description: Disable Pay while any issue is blocking }
+
+    PayMode: { type: string, enum: [kc, money, both] }
+
+    PaymentParams:
+      type: object
+      description: Open Razorpay Checkout with these
+      properties:
+        keyId: { type: string }
+        razorpayOrderId: { type: string }
+        amountPaise: { type: integer }
+        currency: { type: string, const: INR }
+        orderNumber: { type: string }
+
+    OrderStatus:
+      type: string
+      enum: [pending_payment, payment_failed, placed, confirmed, packed, ready_for_collection, shipped, collected, delivered, cancelled]
+
+    Order:
+      type: object
+      properties:
+        id: { type: string }
+        orderNumber: { type: string, examples: [KV-100001] }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        statusLabel: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: { type: string }
+              slug: { type: string }
+              name: { type: string }
+              image: { type: string }
+              qty: { type: integer }
+              kcPrice: { type: integer, description: Price when ordered }
+              pricePaise: { type: integer, description: Price when ordered }
+        fulfilment: { type: string, enum: [collect, deliver] }
+        address: { oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }] }
+        totals: { $ref: '#/components/schemas/Totals' }
+        payMode: { $ref: '#/components/schemas/PayMode' }
+        requiresApproval: { type: boolean }
+        canCancel: { type: boolean }
+        trail:
+          type: array
+          description: Status steps for the tracker. Empty for cancelled orders.
+          items:
+            type: object
+            properties:
+              status: { type: string }
+              label: { type: string }
+              at: { type: [string, 'null'], format: date-time }
+              state: { type: string, enum: [done, current, next] }
+        invoiceUrl: { type: [string, 'null'] }
+        refunds:
+          type: array
+          items:
+            type: object
+            properties:
+              kc: { type: integer }
+              paise: { type: integer }
+              kcStatus: { type: string }
+              moneyStatus: { type: string }
+              createdAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            collection:
+              type: [object, 'null']
+              description: Collect orders only
+              properties:
+                officeName: { type: string }
+                officeAddress: { type: string }
+                officeHours: { type: string }
+                collectBy: { type: [string, 'null'], format: date-time, description: Set once ready for collection }
+
+    Office:
+      type: object
+      properties:
+        name: { type: string }
+        address: { type: string }
+        hours: { type: string }
+        collectionDays: { type: integer }
