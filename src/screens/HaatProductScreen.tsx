@@ -1,12 +1,12 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Minus, Plus, Wallet, Gift, ShoppingCart, PackageX, Truck, ShieldCheck } from 'lucide-react-native';
+import { Minus, Plus, Wallet, Gift, ShoppingCart, PackageX, Truck, ShieldCheck, Info } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { MAX_QTY, productById, linesCount, isSoldOut, stockTag, arrivalWindow } from '../services/haat';
-import { haatTrack } from '../utils/haatTrack';
+import { DELIVERY_CHARGE, maxQty, productById, linesCount, isSoldOut, stockTag, arrivalWindow } from '../services/haat';
+import { haatTrack, messageSource } from '../utils/haatTrack';
 import { streakService } from '../services/streak';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { showAlert } from '../utils/alert';
@@ -23,13 +23,15 @@ export function HaatProductScreen({ navigation, route }: any) {
   const wide = width >= 860;
   const web = Platform.OS === 'web';
   const cart = useHaatCart();
-  const { balances: b, reload } = useHaatWallet();
+  const { balances: b, subscriber, reload } = useHaatWallet();
   const p = productById(route?.params?.id);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('App', { screen: 'Store' }));
   const pid: string | undefined = route?.params?.id;
   useFocusEffect(useCallback(() => { haatTrack.screen('product'); if (pid && productById(pid)) haatTrack.productViewed(pid); }, [pid]));
+  const src = messageSource(route?.params?.src);
+  useEffect(() => { if (src) haatTrack.messageOpened(src, 'product'); }, [src]);
 
   if (!p) {
     return (
@@ -45,7 +47,8 @@ export function HaatProductScreen({ navigation, route }: any) {
   const T = p.inr * qty;
   const pc = Math.min(b.pickup / PICKUP_RATE, T);
   const rc = Math.min(Math.floor(b.reward / b.rate), T);
-  const atMax = inCart >= MAX_QTY;
+  const most = maxQty(p);
+  const atMax = inCart >= most;
   const sold = isSoldOut(p);
   const tag = stockTag(p);
   const ships = !p.perk && !p.donate;
@@ -110,8 +113,10 @@ export function HaatProductScreen({ navigation, route }: any) {
           <View style={s.row}>
             <Truck size={20} color={colors.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={s.rowTitle}>Free delivery</Text>
-              <Text style={s.rowSub}>{sold ? 'Not available while sold out' : `Arrives ${arrivalWindow()} if you order today`}</Text>
+              <Text style={s.rowTitle}>{subscriber ? 'Free home delivery' : `Home delivery ${rs(DELIVERY_CHARGE)}`}</Text>
+              <Text style={s.rowSub}>
+                {sold ? 'Not available while sold out' : `Arrives ${arrivalWindow()} if you order today.${subscriber ? '' : ' Free for subscribers.'} Collection from our office is always free.`}
+              </Text>
             </View>
           </View>
           <View style={s.row}>
@@ -125,6 +130,12 @@ export function HaatProductScreen({ navigation, route }: any) {
             <PackageX size={20} color={colors.textMuted} />
             <Text style={[s.rowSub, { flex: 1 }]}>If it arrives defective or damaged, email us a photo of it with your order ID.</Text>
           </View>
+          {p.approval && (
+            <View style={s.row}>
+              <Info size={20} color={colors.textMuted} />
+              <Text style={[s.rowSub, { flex: 1 }]}>Our team approves every order for this item before it is packed. One per person.</Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -134,7 +145,7 @@ export function HaatProductScreen({ navigation, route }: any) {
           <View style={s.qty}>
             <TouchableOpacity style={s.qtyBtn} onPress={() => setQty((n) => Math.max(1, n - 1))} accessibilityLabel="Fewer"><Minus size={18} color={colors.text} /></TouchableOpacity>
             <Text style={s.qtyNum}>{qty}</Text>
-            <TouchableOpacity style={s.qtyBtn} onPress={() => setQty((n) => Math.min(MAX_QTY, n + 1))} accessibilityLabel="More"><Plus size={18} color={colors.text} /></TouchableOpacity>
+            <TouchableOpacity style={s.qtyBtn} onPress={() => setQty((n) => Math.max(1, Math.min(most - inCart, n + 1)))} accessibilityLabel="More"><Plus size={18} color={colors.text} /></TouchableOpacity>
           </View>
         </View>
       )}
@@ -183,7 +194,7 @@ export function HaatProductScreen({ navigation, route }: any) {
           <Text style={s.goText}>Buy now · {rs(T)}</Text>
         </TouchableOpacity>
       </View>
-      <Text style={s.fnote}>{inCart ? (atMax ? `You have the most allowed, ${MAX_QTY}` : `${inCart} already in your cart`) : 'Pay with coins, cash or both at checkout'}</Text>
+      <Text style={s.fnote}>{inCart ? (atMax ? `You have the most allowed, ${most}` : `${inCart} already in your cart`) : 'Pay with coins, cash or both at checkout'}</Text>
     </>
   );
 

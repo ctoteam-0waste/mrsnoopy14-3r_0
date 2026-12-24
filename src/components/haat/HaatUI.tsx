@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent, Modal, Pressable, Animated, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, PanResponder, StatusBar, Platform, LayoutChangeEvent, Modal, Pressable, Animated, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  Sparkles, ShoppingBag, Milk, Sandwich, Sprout, NotebookPen, Shirt, Trees, Snowflake,
+  Sparkles, ShoppingBag, Milk, Sandwich, Sprout, NotebookPen, Shirt, Trees, Snowflake, Laptop,
   ChevronLeft, ShoppingCart, Minus, Plus, Trash2, Recycle, Gift, Info, Mail, PackageX, X, Check, Phone, WifiOff, CircleAlert, RotateCw,
 } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
@@ -29,7 +29,7 @@ export const items = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
 
 const ICONS: Record<HaatIcon, any> = {
   sparkles: Sparkles, bag: ShoppingBag, bottle: Milk, wrap: Sandwich, sprout: Sprout,
-  notebook: NotebookPen, shirt: Shirt, trees: Trees, snowflake: Snowflake,
+  notebook: NotebookPen, shirt: Shirt, trees: Trees, snowflake: Snowflake, laptop: Laptop,
 };
 
 export function ProductIcon({ icon, size, color }: { icon: HaatIcon; size: number; color: string }) {
@@ -61,6 +61,7 @@ export function problemOf(e: any): Exclude<LoadProblem, null> {
 
 export function useHaatWallet() {
   const [b, setB] = useState<Balances>({ pickup: 0, reward: 0, rate: 100, tier: 'Bronze' });
+  const [subscriber, setSubscriber] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState<LoadProblem>(null);
   const load = useCallback(async () => {
@@ -76,10 +77,11 @@ export function useHaatWallet() {
       rate: Number(streak?.rewardRate) || 100,
       tier: streak?.tier || 'Bronze',
     });
+    setSubscriber(!!(profile?.isSubscriber || profile?.subscription?.active));
     setLoaded(true);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  return { balances: b, loaded, problem, reload: load };
+  return { balances: b, subscriber, loaded, problem, reload: load };
 }
 
 // Grey blocks that pulse while a screen loads.
@@ -220,14 +222,14 @@ export function WalletCard({ b }: { b: Balances }) {
   );
 }
 
-export function Stepper({ qty, onDec, onInc, name, trashAtOne }: { qty: number; onDec: () => void; onInc: () => void; name: string; trashAtOne?: boolean }) {
+export function Stepper({ qty, onDec, onInc, name, trashAtOne, max = MAX_QTY }: { qty: number; onDec: () => void; onInc: () => void; name: string; trashAtOne?: boolean; max?: number }) {
   const s = useStyles();
   const Dec = qty === 1 && trashAtOne ? Trash2 : Minus;
   return (
     <View style={s.step}>
       <TouchableOpacity style={s.stepBtn} onPress={onDec} accessibilityLabel={`${qty === 1 ? 'Remove' : 'One fewer'} ${name}`}><Dec size={17} color="#fff" /></TouchableOpacity>
       <Text style={s.stepNum}>{qty}</Text>
-      <TouchableOpacity style={[s.stepBtn, qty >= MAX_QTY && { opacity: 0.4 }]} onPress={onInc} disabled={qty >= MAX_QTY} accessibilityLabel={`One more ${name}`}><Plus size={17} color="#fff" /></TouchableOpacity>
+      <TouchableOpacity style={[s.stepBtn, qty >= max && { opacity: 0.4 }]} onPress={onInc} disabled={qty >= max} accessibilityLabel={`One more ${name}`}><Plus size={17} color="#fff" /></TouchableOpacity>
     </View>
   );
 }
@@ -275,7 +277,7 @@ export function ProductCard({ p, b, qty, onOpen, onSet, width }: { p: HaatProduc
         ) : sold ? (
           <View style={[s.add, s.addOff]} accessibilityLabel={`${p.name} is sold out`} accessible><Text style={[s.addText, s.addOffText]}>Sold out</Text></View>
         ) : qty > 0 ? (
-          <Stepper qty={qty} name={p.name} trashAtOne onDec={() => onSet(qty - 1)} onInc={() => onSet(qty + 1)} />
+          <Stepper qty={qty} name={p.name} max={p.approval ? 1 : MAX_QTY} trashAtOne onDec={() => onSet(qty - 1)} onInc={() => onSet(qty + 1)} />
         ) : (
           <TouchableOpacity style={s.add} onPress={() => onSet(1)} accessibilityLabel={`Add ${p.name} to cart`}><Plus size={16} color="#16a34a" /><Text style={s.addText}>Add</Text></TouchableOpacity>
         )}
@@ -319,6 +321,45 @@ export function CoinSlider({ value, max, step, color, label, onChange }: { value
         <View style={[s.fill, { width: `${pct}%`, backgroundColor: color }]} />
       </View>
       <View pointerEvents="none" style={[s.thumb, { left: `${pct}%`, borderColor: color }]} />
+    </View>
+  );
+}
+
+// Minus, a typed amount and plus under a coin slider. Typed amounts snap down to the step and stay within 0 to max.
+export function CoinStepper({ value, max, step, label, onChange }: { value: number; max: number; step: number; label: string; onChange: (v: number) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [text, setText] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (!editing) setText(String(value)); }, [value, editing]);
+  const clamp = (n: number) => Math.max(0, Math.min(max, n - (n % step)));
+  const commit = () => {
+    setEditing(false);
+    const n = parseInt(text.replace(/[^0-9]/g, ''), 10);
+    const v = clamp(Number.isFinite(n) ? n : 0);
+    setText(String(v));
+    onChange(v);
+  };
+  return (
+    <View style={s.cstep}>
+      <TouchableOpacity style={[s.cstepBtn, value <= 0 && { opacity: 0.4 }]} disabled={value <= 0} onPress={() => onChange(clamp(value - step))} accessibilityLabel={`${step} fewer ${label}`}>
+        <Minus size={18} color={colors.text} />
+      </TouchableOpacity>
+      <TextInput
+        style={s.cstepInput}
+        value={text}
+        onChangeText={(t) => { setEditing(true); setText(t.replace(/[^0-9]/g, '').slice(0, 9)); }}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        keyboardType="number-pad"
+        returnKeyType="done"
+        maxLength={9}
+        selectTextOnFocus
+        accessibilityLabel={`${label}, type an amount`}
+      />
+      <TouchableOpacity style={[s.cstepBtn, value >= max && { opacity: 0.4 }]} disabled={value >= max} onPress={() => onChange(clamp(value + step))} accessibilityLabel={`${step} more ${label}`}>
+        <Plus size={18} color={colors.text} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -485,6 +526,9 @@ export function PolicyCheck({ checked, onChange, onOpenTerms, onOpenPrivacy }: {
 export const isWeb = Platform.OS === 'web';
 
 export const useStyles = makeStyles((c) => ({
+  cstep: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cstepBtn: { width: 44, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  cstepInput: { flex: 1, width: 0, minWidth: 0, minHeight: 44, borderRadius: 12, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface, color: c.text, fontSize: 16, fontWeight: '800', textAlign: 'center', paddingHorizontal: 8 },
   subHeader: { paddingBottom: 18, paddingHorizontal: 20 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
   eyebrow: { color: '#86efac', fontSize: 11, fontWeight: '800', letterSpacing: 1.5, marginBottom: 2 },

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Trash2, Plus, Coins, ShoppingCart, CircleAlert } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { Line, coinCover, isSoldOut, linesCount, linesTotal, productById } from '../services/haat';
+import { Line, coinCover, isSoldOut, linesCount, linesTotal, maxQty, productById } from '../services/haat';
 import { haatTrack } from '../utils/haatTrack';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { HaatHeader, ProductIcon, SplitBar, Stepper, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
@@ -53,7 +53,7 @@ export function HaatCartScreen({ navigation }: any) {
                 </View>
               )}
               <View style={s.lrow}>
-                <View style={{ width: 132 }}><Stepper qty={l.qty} name={p.name} onDec={() => setQty(p.id, l.qty - 1)} onInc={() => setQty(p.id, l.qty + 1)} /></View>
+                <View style={{ width: 132 }}><Stepper qty={l.qty} name={p.name} max={maxQty(p)} onDec={() => setQty(p.id, l.qty - 1)} onInc={() => setQty(p.id, l.qty + 1)} /></View>
                 <Text style={s.lp}>{rs(p.inr * l.qty)}</Text>
               </View>
               <TouchableOpacity style={s.rm} onPress={() => setQty(p.id, 0)} accessibilityLabel={`Remove ${p.name}`}>

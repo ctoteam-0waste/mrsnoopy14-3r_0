@@ -84,6 +84,7 @@ const HaatCheckoutScreen = lazyScreen(() => import('../screens/HaatCheckoutScree
 const HaatOrdersScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrdersScreen);
 const HaatOrderScreen = lazyScreen(() => import('../screens/HaatOrdersScreen'), (m) => m.HaatOrderScreen);
 const HaatSearchScreen = lazyScreen(() => import('../screens/HaatSearchScreen'), (m) => m.HaatSearchScreen);
+const HaatPayScreen = lazyScreen(() => import('../screens/HaatPaymentScreen'), (m) => m.HaatPayScreen);
 const ManageAccountScreen = lazyScreen(() => import('../screens/ManageAccountScreen'), (m) => m.ManageAccountScreen);
 const NotificationSettingsScreen = lazyScreen(() => import('../screens/NotificationSettingsScreen'), (m) => m.NotificationSettingsScreen);
 
@@ -201,6 +202,7 @@ export function RootNavigator() {
             HaatProduct: 'store/product/:id',
             HaatCart: 'store/cart',
             HaatCheckout: 'store/checkout',
+            HaatPay: 'store/pay',
             HaatOrders: 'store/orders',
             HaatOrder: 'store/orders/:id',
             // Public "delete my account" URL for the Play Store listing:
@@ -294,6 +296,7 @@ export function RootNavigator() {
         <Stack.Screen name="HaatProduct" component={HaatProductScreen} />
         <Stack.Screen name="HaatCart" component={HaatCartScreen} />
         <Stack.Screen name="HaatCheckout" component={HaatCheckoutScreen} />
+        <Stack.Screen name="HaatPay" component={HaatPayScreen} />
         <Stack.Screen name="HaatOrders" component={HaatOrdersScreen} />
         <Stack.Screen name="HaatOrder" component={HaatOrderScreen} />
         <Stack.Screen name="ManageAccount" component={ManageAccountScreen} />

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Line, MAX_QTY } from '../services/haat';
+import { Line, maxQty, productById } from '../services/haat';
 
 // Karma Haat cart, kept on the device and shared by every store screen.
 const KEY = 'haatCart';
@@ -39,7 +39,7 @@ export const haatCart = {
       if (i >= 0) removed = { line: cart[i], index: i };
       cart = cart.filter((l) => l.id !== id);
     } else {
-      const n = Math.min(MAX_QTY, qty);
+      const n = Math.min(maxQty(productById(id)), qty);
       cart = i >= 0 ? cart.map((l) => (l.id === id ? { ...l, qty: n } : l)) : [...cart, { id, qty: n }];
     }
     save();

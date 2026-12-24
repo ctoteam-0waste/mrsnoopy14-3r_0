@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, TextInput, Platform, StatusBa
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft, Search, X, Clock, TrendingUp, ArrowUpDown, Check, PackageCheck, Wallet } from 'lucide-react-native';
+import { ChevronLeft, Search, X, Clock, TrendingUp, ArrowUpDown, Check, PackageCheck, Wallet, Mic, MicOff } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
@@ -13,10 +13,11 @@ import {
 } from '../services/haat';
 import { haatCart, useHaatCart } from '../utils/haatCart';
 import { haatTrack } from '../utils/haatTrack';
+import { useVoiceSearch } from '../utils/voiceSearch';
 import { BottomSheet, CartButton, ProductCard, ProductGridSkeleton, items, useHaatWallet } from '../components/haat/HaatUI';
 import { linesCount } from '../services/haat';
 
-type How = 'text' | 'recent' | 'popular' | 'suggestion';
+type How = 'text' | 'voice' | 'recent' | 'popular' | 'suggestion';
 
 export function HaatSearchScreen({ navigation, route }: any) {
   const s = useStyles();
@@ -63,6 +64,7 @@ export function HaatSearchScreen({ navigation, route }: any) {
     setRecent(await recentSearches.add(t));
   };
   const onType = (t: string) => { setQuery(t); if (done) setDone(null); };
+  const voice = useVoiceSearch((text) => submit(text, 'voice'));
   const clearRecent = async () => { await recentSearches.clear(); setRecent([]); };
   const toggle = (k: 'stock' | 'fits') => {
     if (k === 'stock') { setInStock((v) => !v); haatTrack.filter('in_stock'); } else { setFits((v) => !v); haatTrack.filter('fits_balance'); }
@@ -111,6 +113,7 @@ export function HaatSearchScreen({ navigation, route }: any) {
                 accessibilityLabel="Search the store"
               />
               {!!query && <TouchableOpacity style={s.clear} onPress={() => onType('')} accessibilityLabel="Clear search"><X size={16} color={colors.textMuted} /></TouchableOpacity>}
+              {voice.supported && <TouchableOpacity style={s.clear} onPress={voice.start} accessibilityLabel="Search by voice"><Mic size={18} color={colors.primary} /></TouchableOpacity>}
             </View>
             <CartButton small count={linesCount(cart)} onPress={() => navigation.navigate('HaatCart')} />
           </View>
@@ -187,6 +190,28 @@ export function HaatSearchScreen({ navigation, route }: any) {
         {web && <View style={{ marginTop: 24, marginHorizontal: -pad }}><WebFooter /></View>}
       </ScrollView>
 
+      <BottomSheet visible={voice.state !== 'idle'} title={voice.state === 'listening' ? 'Listening' : 'Search by voice'} onClose={voice.cancel}>
+        <View style={s.voice} accessibilityLiveRegion="polite">
+          <View style={[s.mic, voice.state === 'listening' && s.micOn, (voice.state === 'denied' || voice.state === 'error') && s.micOff]}>
+            {voice.state === 'denied' ? <MicOff size={30} color={colors.danger} /> : <Mic size={30} color={voice.state === 'listening' ? '#fff' : colors.primary} />}
+          </View>
+          <Text style={s.voiceText}>
+            {voice.state === 'listening'
+              ? (voice.live || 'Say a product name, like "steel bottle"')
+              : voice.state === 'not-understood'
+              ? 'We did not catch that. Try again and speak a little closer.'
+              : voice.state === 'denied'
+              ? 'Microphone access is off. Allow the microphone for this site in your browser settings, then try again.'
+              : 'Voice search is not working right now. Type your search instead.'}
+          </Text>
+          {voice.state === 'listening' ? (
+            <TouchableOpacity style={s.voiceBtn} onPress={voice.stop} accessibilityLabel="Stop listening"><Text style={s.voiceBtnText}>Done</Text></TouchableOpacity>
+          ) : voice.state === 'not-understood' || voice.state === 'error' ? (
+            <TouchableOpacity style={s.voiceBtn} onPress={voice.start}><Text style={s.voiceBtnText}>Try again</Text></TouchableOpacity>
+          ) : null}
+        </View>
+      </BottomSheet>
+
       <BottomSheet visible={sortOpen} title="Sort by" onClose={() => setSortOpen(false)}>
         {SORTS.map((o) => (
           <TouchableOpacity key={o.id} style={[s.opt, sort === o.id && s.optOn]} onPress={() => { setSort(o.id); setSortOpen(false); haatTrack.filter(`sort_${o.id}`); }} accessibilityState={{ selected: sort === o.id }}>
@@ -200,6 +225,13 @@ export function HaatSearchScreen({ navigation, route }: any) {
 }
 
 const useStyles = makeStyles((c) => ({
+  voice: { alignItems: 'center', gap: 14, paddingVertical: 8 },
+  mic: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primarySoft },
+  micOn: { backgroundColor: '#16a34a' },
+  micOff: { backgroundColor: c.dangerSoft },
+  voiceText: { fontSize: 15, fontWeight: '700', color: c.text, textAlign: 'center', lineHeight: 22 },
+  voiceBtn: { minHeight: 48, minWidth: 160, borderRadius: 14, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  voiceBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
   root: { flex: 1, backgroundColor: c.bg },
   head: { paddingBottom: 16, paddingHorizontal: 16 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },

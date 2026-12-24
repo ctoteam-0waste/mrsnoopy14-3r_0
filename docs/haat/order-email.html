@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  Karma Haat order message email (KAR-1260).
+  One template for every order message. The backend fills the {{placeholders}}:
+
+  {{preheader}}     Short line shown in the inbox, e.g. "Your order #KH12AB is on its way"
+  {{title}}         e.g. "Order placed", "Your order has shipped", "Ready to collect", "Order cancelled"
+  {{message}}       One or two sentences for this message (see the table at the end of this file)
+  {{orderId}}       e.g. KH12AB
+  {{orderDate}}     e.g. 24 Dec 2026
+  {{itemsHtml}}     One <tr> per item, using the item row below
+  {{itemsTotal}}    e.g. ₹1,299
+  {{deliveryLine}}  e.g. "Home delivery · ₹49", "Home delivery · Free", "Collect from our office · Free"
+  {{coinsLine}}     e.g. "2,000 pickup coins + 5,000 reward coins" (leave the row out when no coins were used)
+  {{moneyLine}}     e.g. "₹1,049 by UPI" (leave the row out when nothing was paid in money)
+  {{ctaUrl}}        Deep link, e.g. https://karmaverse.earth/store/orders/KH12AB?src=email
+  {{ctaLabel}}      e.g. "View order", "Track order", "See collection details"
+  {{invoiceUrl}}    GST invoice link (order placed only; leave the row out otherwise)
+  {{supportEmail}}  info@0waste.co.in
+
+  Order messages always go out, so there is no unsubscribe link (PRD 10.6).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{title}}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f2;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+<div style="display:none;max-height:0;overflow:hidden;">{{preheader}}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f2;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+        <tr>
+          <td style="background:#0b3d24;padding:20px 24px;">
+            <div style="font-size:20px;font-weight:bold;color:#ffffff;">Karma Haat</div>
+            <div style="font-size:13px;color:#bbf7d0;margin-top:2px;">by KarmaVerse</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px 24px 8px;">
+            <h1 style="margin:0 0 8px;font-size:22px;line-height:28px;color:#0f172a;">{{title}}</h1>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#334155;">{{message}}</p>
+            <p style="margin:12px 0 0;font-size:13px;color:#64748b;">Order #{{orderId}} · Placed on {{orderDate}}</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px 0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e2e8f0;">
+              {{itemsHtml}}
+              <!-- Item row:
+              <tr>
+                <td style="padding:12px 0;border-bottom:1px solid #e2e8f0;font-size:14px;color:#0f172a;">{{name}}<br><span style="font-size:12px;color:#64748b;">Qty {{qty}}</span></td>
+                <td align="right" style="padding:12px 0;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:bold;color:#0f172a;">{{price}}</td>
+              </tr>
+              -->
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px 24px 0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;color:#334155;">
+              <tr><td style="padding:4px 0;">Items</td><td align="right" style="padding:4px 0;">{{itemsTotal}}</td></tr>
+              <tr><td colspan="2" style="padding:4px 0;">{{deliveryLine}}</td></tr>
+              <tr><td style="padding:4px 0;">Paid with coins</td><td align="right" style="padding:4px 0;">{{coinsLine}}</td></tr>
+              <tr><td style="padding:4px 0;">Paid in money</td><td align="right" style="padding:4px 0;">{{moneyLine}}</td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px;">
+            <a href="{{ctaUrl}}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:14px 28px;border-radius:12px;">{{ctaLabel}}</a>
+            <p style="margin:12px 0 0;font-size:13px;"><a href="{{invoiceUrl}}" style="color:#16a34a;">Download your GST invoice</a></p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 24px 24px;">
+            <div style="background:#f8fafc;border-radius:12px;padding:14px 16px;font-size:13px;line-height:19px;color:#475569;">
+              Need help, or did an item arrive defective or damaged? Email <a href="mailto:{{supportEmail}}" style="color:#16a34a;">{{supportEmail}}</a> with your order ID and a photo of the item. Our support team answers within 48 hours.
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;line-height:18px;color:#94a3b8;">
+            You are getting this email because you placed an order in Karma Haat. Karma Coins have no cash value.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
+<!--
+  Message text for each trigger (KAR-1259). Push uses the title and message; email uses the whole template.
+
+  placed              Order placed            "Thanks for your order. We will let you know when it is packed."            CTA: View order    (+ invoice link)
+  awaiting approval   Order placed            "Our team checks orders for this item before packing. We will message you once it is approved."
+  confirmed           Order confirmed         "Your order is confirmed and will be packed soon."                          (push only)
+  packed              Order packed            "Your order is packed."                                                     (push only)
+  shipped             Your order has shipped  "It should reach you by {{arriving}}."                                      CTA: Track order
+  delivered           Order delivered         "Your order was delivered. Enjoy it."                                       CTA: View order
+  ready to collect    Ready to collect        "Collect it from {{officeAddress}}, {{officeHours}}. Show order ID #{{orderId}}."  CTA: See collection details
+  cancelled           Order cancelled         "Your order was cancelled. It will not be packed or shipped."                CTA: View order
+
+  No refund message in this phase: refunds are not part of the first release.
+  payment failed      Payment failed          "No order was placed and no money was taken. Your coins are still in your wallet."  (push only)
+-->

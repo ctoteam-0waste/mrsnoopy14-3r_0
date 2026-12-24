@@ -8,7 +8,7 @@ export const HAAT_API_READY = false;
 
 export type Tone = 'g' | 'b' | 'y' | 'p';
 export type HaatIcon =
-  | 'sparkles' | 'bag' | 'bottle' | 'wrap' | 'sprout' | 'notebook' | 'shirt' | 'trees' | 'snowflake';
+  | 'sparkles' | 'bag' | 'bottle' | 'wrap' | 'sprout' | 'notebook' | 'shirt' | 'trees' | 'snowflake' | 'laptop';
 
 export interface HaatProduct {
   id: string;
@@ -26,9 +26,12 @@ export interface HaatProduct {
   stock?: number;       // units left; leave out when there is plenty
   warranty?: string;
   images?: string[];    // product photos from the API; the icon tile is shown until then
+  approval?: boolean;   // operations approve the order first; 1 per user (laptops, PRD 10.10)
 }
 
 export const MAX_QTY = 9;
+
+export const maxQty = (p?: HaatProduct) => (p?.approval ? 1 : MAX_QTY);
 
 export const CATEGORIES: { id: string; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -47,6 +50,7 @@ const PRODUCTS: HaatProduct[] = [
   { id: 'compost', name: 'Home compost kit', inr: 899, mrp: 1099, cat: 'compost', tone: 'g', eco: 'Kitchen waste to soil', icon: 'sprout', warranty: '1 year warranty on the bins', desc: 'Two-bin kit with coco peat and a starter culture to turn kitchen waste into soil.' },
   { id: 'seed', name: 'Seed paper notebook', inr: 129, mrp: 159, cat: 'upcycled', tone: 'y', eco: 'Plant the cover', icon: 'notebook', desc: 'Notebook from recycled paper. Its cover has seeds in it: plant it when you are done.' },
   { id: 'tshirt', name: 'Upcycled cotton T-shirt', inr: 499, mrp: 599, cat: 'upcycled', tone: 'b', eco: 'Made from offcuts', icon: 'shirt', stock: 0, desc: 'Soft T-shirt woven from factory cotton offcuts.' },
+  { id: 'laptop', name: 'Refurbished laptop, 14 inch', inr: 10000, mrp: 18000, cat: 'upcycled', tone: 'b', eco: 'Second life', icon: 'laptop', stock: 4, approval: true, warranty: '6 months warranty', desc: 'Checked and cleaned laptop with a new battery. Our team approves each order before it ships. One per person.' },
   { id: 'tree', name: 'Plant a tree', inr: 50, cat: 'donate', tone: 'g', eco: 'With a partner NGO', icon: 'trees', donate: true, desc: 'A partner NGO plants a native sapling for you and shares a photo update.' },
   { id: 'freeze', name: 'Streak freeze', inr: 0, reward: 3000, cat: 'perks', tone: 'p', eco: 'Reward coins only', icon: 'snowflake', perk: true, desc: 'Keeps your reward streak alive for one missed day.' },
 ];
@@ -139,6 +143,28 @@ export const linesCount = (lines: Line[]) => lines.reduce((n, l) => n + l.qty, 0
 export const shipsSomething = (lines: Line[]) =>
   lines.some((l) => { const p = productById(l.id); return !!p && !p.perk && !p.donate; });
 
+export const needsApproval = (lines: Line[]) => lines.some((l) => !!productById(l.id)?.approval);
+
+// ---------- Delivery (sample until the PIN code API is ready) ----------
+
+export type Fulfil = 'collect' | 'deliver';
+
+export const DELIVERY_CHARGE = 49;
+const SERVED_PIN_PREFIXES = ['110', '122', '201', '400', '411', '500', '560', '600'];
+
+export const validPin = (pin: string) => /^[1-9][0-9]{5}$/.test(pin);
+export const pinFromText = (text?: string) => text?.match(/\b[1-9][0-9]{5}\b/)?.[0] || '';
+
+export interface PinCheck { pin: string; served: boolean; charge: number }
+
+// Home delivery only reaches served PIN codes; collection at the office is always free (PRD 10.5).
+export const haatDelivery = {
+  check: async (pin: string, subscriber: boolean): Promise<PinCheck> => {
+    const served = validPin(pin) && SERVED_PIN_PREFIXES.some((x) => pin.startsWith(x));
+    return { pin, served, charge: served && !subscriber ? DELIVERY_CHARGE : 0 };
+  },
+};
+
 export interface Balances { pickup: number; reward: number; rate: number; tier: string }
 
 // Coins in whole steps: pickup coins in tens (₹1 each), reward coins in steps of the tier rate.
@@ -173,7 +199,9 @@ export function coinCover(total: number, b: Balances) {
 
 // ---------- Orders (sample, on this device) ----------
 
-export type OrderStatus = 'Scheduled' | 'Packed' | 'Shipped' | 'Delivered' | 'Planting' | 'Planted' | 'Active' | 'Cancelled';
+export type OrderStatus =
+  | 'Awaiting approval' | 'Scheduled' | 'Packed' | 'Shipped' | 'Delivered' | 'Ready to collect' | 'Collected'
+  | 'Planting' | 'Planted' | 'Active' | 'Cancelled';
 
 export interface HaatOrder {
   id: string;
@@ -187,23 +215,34 @@ export interface HaatOrder {
   status: OrderStatus;
   arriving?: string;   // e.g. "24–26 Dec 2026"
   address?: string;
+  fulfil?: Fulfil;
+  deliveryCharge?: number;
   history?: { status: OrderStatus; at: string }[];
 }
 
 // Cancel is allowed until the order is packed (PRD 10.5). App perks start at once, so they cannot be cancelled.
-export const canCancel = (o: HaatOrder) => o.status === 'Scheduled' || o.status === 'Planting';
+export const canCancel = (o: HaatOrder) => o.status === 'Awaiting approval' || o.status === 'Scheduled' || o.status === 'Planting';
 
 export interface TrailStep { label: string; done: boolean; at?: string }
 
 // Steps for the order timeline: shipped goods, a tree, or an app perk.
 export function orderTrail(o: HaatOrder): TrailStep[] {
+  const first: OrderStatus = o.history?.[0]?.status || (shipsSomething(o.lines) ? 'Scheduled' : 'Planting');
+  const placed: [OrderStatus, string] = [first, first === 'Awaiting approval' ? 'Placed, waiting for approval' : 'Placed'];
   const steps: [OrderStatus, string][] = o.status === 'Cancelled'
-    ? [[shipsSomething(o.lines) ? 'Scheduled' : 'Planting', 'Placed'], ['Cancelled', 'Cancelled']]
+    ? [placed, ['Cancelled', 'Cancelled']]
     : o.status === 'Active'
     ? [['Active', 'Active']]
-    : shipsSomething(o.lines)
-      ? [['Scheduled', 'Placed'], ['Packed', 'Packed'], ['Shipped', 'Shipped'], ['Delivered', 'Delivered']]
-      : [['Planting', 'Placed'], ['Planted', 'Planted']];
+    : !shipsSomething(o.lines)
+      ? [placed, ['Planted', 'Planted']]
+      : [
+          placed,
+          ...(first === 'Awaiting approval' ? [['Scheduled', 'Approved'] as [OrderStatus, string]] : []),
+          ['Packed', 'Packed'],
+          ...(o.fulfil === 'collect'
+            ? [['Ready to collect', 'Ready to collect'], ['Collected', 'Collected']] as [OrderStatus, string][]
+            : [['Shipped', 'Shipped'], ['Delivered', 'Delivered']] as [OrderStatus, string][]),
+        ];
   const reached = steps.findIndex(([st]) => st === o.status);
   return steps.map(([st, label], i) => ({
     label,
@@ -249,8 +288,8 @@ export const haatOrders = {
       id: 'KH' + Date.now().toString(36).toUpperCase().slice(-6),
       name: orderName(o.lines),
       createdAt: new Date().toISOString(),
-      status: perk ? 'Active' : ships ? 'Scheduled' : 'Planting',
-      arriving: ships ? arrivalWindow() : undefined,
+      status: perk ? 'Active' : !ships ? 'Planting' : needsApproval(o.lines) ? 'Awaiting approval' : 'Scheduled',
+      arriving: ships && o.fulfil !== 'collect' ? arrivalWindow() : undefined,
     };
     order.history = [{ status: order.status, at: order.createdAt }];
     await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify([order, ...list]));
@@ -267,6 +306,17 @@ export const haatOrders = {
     await AsyncStorage.setItem(ORDERS_KEY, JSON.stringify(list));
     return o;
   },
+};
+
+export type OrderDraft = Omit<HaatOrder, 'id' | 'createdAt' | 'status' | 'name' | 'arriving'>;
+
+// The order waiting for its money payment. Nothing is saved until the payment succeeds (PRD 10.4).
+let pending: { draft: OrderDraft; fromCart: boolean } | null = null;
+
+export const haatPayment = {
+  start: (draft: OrderDraft, fromCart: boolean) => { pending = { draft, fromCart }; },
+  current: () => pending,
+  clear: () => { pending = null; },
 };
 
 export function paidLine(o: Pick<HaatOrder, 'pickupCoins' | 'rewardCoins' | 'cash' | 'cashMethod'>, fmt: (n: number) => string) {

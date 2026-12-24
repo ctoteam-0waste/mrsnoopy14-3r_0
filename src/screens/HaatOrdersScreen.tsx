@@ -1,13 +1,13 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Check, ChevronRight, Clock, CircleCheck, Truck, ArrowLeft, MapPin, Receipt, CircleX, LifeBuoy, RotateCcw } from 'lucide-react-native';
+import { Check, ChevronRight, Clock, CircleCheck, Truck, ArrowLeft, MapPin, Receipt, CircleX, LifeBuoy, RotateCcw, Store, ShieldCheck } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { HaatOrder, OrderStatus, canCancel, haatOrders, linesCount, orderTrail, paidLine, productById, shipsSomething } from '../services/haat';
 import { haatCart } from '../utils/haatCart';
-import { haatTrack } from '../utils/haatTrack';
+import { haatTrack, messageSource } from '../utils/haatTrack';
 import { showAlert } from '../utils/alert';
 import { BottomSheet, DamageNote, HaatHeader, HelpSheet, ProductIcon, Skeleton, StatusTrail, fmt, items, rs, useTones } from '../components/haat/HaatUI';
 
@@ -27,6 +27,8 @@ function useStatusLook() {
   return (st: OrderStatus) => {
     if (st === 'Cancelled') return { bg: colors.dangerSoft, fg: colors.danger, Icon: CircleX };
     if (st === 'Shipped') return { bg: isDark ? '#3a3010' : '#fef9c3', fg: isDark ? '#fde68a' : '#a16207', Icon: Truck };
+    if (st === 'Awaiting approval') return { bg: isDark ? '#3a3010' : '#fef9c3', fg: isDark ? '#fde68a' : '#a16207', Icon: ShieldCheck };
+    if (st === 'Ready to collect') return { bg: isDark ? '#3a3010' : '#fef9c3', fg: isDark ? '#fde68a' : '#a16207', Icon: Store };
     if (st === 'Scheduled' || st === 'Packed' || st === 'Planting') return { bg: isDark ? '#0c2a3a' : '#e0f2fe', fg: isDark ? '#7dd3fc' : '#0369a1', Icon: Clock };
     return { bg: colors.primarySoft, fg: colors.primary, Icon: CircleCheck };
   };
@@ -66,9 +68,24 @@ export function HaatOrdersScreen({ navigation, route }: any) {
             <Text style={s.okTitle}>Order placed</Text>
             <Text style={s.okSub}>{placed.name}{'\n'}Paid with {paidLine(placed, fmt) || 'coins'}</Text>
             <View style={s.facts}>
-              <View style={{ flex: 1 }}><Text style={s.factL}>{placed.arriving ? 'Arriving' : 'Update'}</Text><Text style={s.factV}>{placed.arriving || (placed.status === 'Active' ? 'Active now' : 'Photo from the NGO')}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.factL}>{placed.fulfil === 'collect' ? 'Collect from' : placed.arriving ? 'Arriving' : 'Update'}</Text>
+                <Text style={s.factV}>{placed.fulfil === 'collect' ? 'Our office' : placed.arriving || (placed.status === 'Active' ? 'Active now' : 'Photo from the NGO')}</Text>
+              </View>
               <View style={{ flex: 1 }}><Text style={s.factL}>Order</Text><Text style={s.factV}>#{placed.id}</Text></View>
             </View>
+          </View>
+        )}
+        {placed?.status === 'Awaiting approval' && (
+          <View style={s.card}>
+            <View style={s.addr}><ShieldCheck size={18} color={colors.textMuted} /><Text style={[s.cheadText, { flex: 1 }]}>Waiting for approval</Text></View>
+            <Text style={s.osub}>Our team checks every order for this item before packing it. We will message you once it is approved. If it is not approved, our team will contact you.</Text>
+          </View>
+        )}
+        {placed?.fulfil === 'collect' && (
+          <View style={s.card}>
+            <View style={s.addr}><Store size={18} color={colors.textMuted} /><Text style={[s.cheadText, { flex: 1 }]}>Collecting your order</Text></View>
+            <Text style={s.osub}>We will message you when it is ready, with the office address and opening hours. Show your order ID #{placed.id} when you collect it.</Text>
           </View>
         )}
         {placed && shipsSomething(placed.lines) && <DamageNote orderId={placed.id} />}
@@ -156,6 +173,8 @@ export function HaatOrderScreen({ navigation, route }: any) {
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HaatOrders'));
 
   useFocusEffect(useCallback(() => { haatTrack.screen('order'); haatOrders.get(id).then(setOrder); }, [id]));
+  const src = messageSource(route?.params?.src);
+  useEffect(() => { if (src) haatTrack.messageOpened(src, 'order'); }, [src]);
 
   return (
     <View style={s.root}>
@@ -176,6 +195,9 @@ export function HaatOrderScreen({ navigation, route }: any) {
               {!!order.arriving && <Text style={s.oname}>Arriving {order.arriving}</Text>}
               {!!order.address && (
                 <View style={s.addr}><MapPin size={16} color={colors.textMuted} /><Text style={[s.osub, { flex: 1 }]}>{order.address}</Text></View>
+              )}
+              {order.fulfil === 'collect' && order.status !== 'Cancelled' && (
+                <View style={s.addr}><Store size={16} color={colors.textMuted} /><Text style={[s.osub, { flex: 1 }]}>Collect from our office. We will message you the address and hours when it is ready.</Text></View>
               )}
               <StatusTrail steps={orderTrail(order)} />
             </View>
@@ -201,6 +223,7 @@ export function HaatOrderScreen({ navigation, route }: any) {
               {!!order.pickupCoins && <View style={s.srow}><Text style={s.srowL}>Pickup coins</Text><Text style={s.srowR}>{fmt(order.pickupCoins)}</Text></View>}
               {!!order.rewardCoins && <View style={s.srow}><Text style={s.srowL}>Reward coins</Text><Text style={s.srowR}>{fmt(order.rewardCoins)}</Text></View>}
               {!!order.cash && <View style={s.srow}><Text style={s.srowL}>Cash · {order.cashMethod === 'card' ? 'Card' : 'UPI'}</Text><Text style={s.srowR}>{rs(order.cash)}</Text></View>}
+              {!!order.deliveryCharge && <Text style={s.osub}>Includes home delivery of {rs(order.deliveryCharge)}</Text>}
             </View>
 
             <View style={s.actions}>

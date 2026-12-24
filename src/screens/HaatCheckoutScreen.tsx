@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { MapPin, ChevronRight, Wallet, Receipt, Recycle, Gift, Banknote, Check } from 'lucide-react-native';
+import { MapPin, ChevronRight, Wallet, Receipt, Recycle, Gift, Banknote, Check, Store, Truck, CircleAlert } from 'lucide-react-native';
 import { makeStyles, useTheme } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
-import { Line, haatOrders, isSoldOut, linesCount, linesTotal, maxPickup, maxReward, payBreakdown, productById, shipsSomething } from '../services/haat';
+import { DELIVERY_CHARGE, Fulfil, Line, OrderDraft, PinCheck, haatDelivery, haatPayment, isSoldOut, linesCount, linesTotal, maxPickup, maxReward, maxQty, payBreakdown, pinFromText, productById, shipsSomething, validPin } from '../services/haat';
+import { completeOrder } from './HaatPaymentScreen';
 import { haatTrack } from '../utils/haatTrack';
 import { addressService, SavedAddress } from '../services/address';
-import { haatCart, useHaatCart } from '../utils/haatCart';
+import { useHaatCart } from '../utils/haatCart';
 import { showAlert } from '../utils/alert';
 import { PICKUP_RATE } from '../utils/streakTiers';
-import { BottomSheet, CoinSlider, HaatHeader, PolicyCheck, ProductIcon, SplitBar, fmt, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
+import { BottomSheet, CoinSlider, CoinStepper, HaatHeader, PolicyCheck, ProductIcon, SplitBar, fmt, items, rs, useAccent, useHaatWallet, useTones } from '../components/haat/HaatUI';
 
-type Preset = 'pickup' | 'coins' | 'cash' | '';
+type Preset = 'both' | 'coins' | 'cash' | '';
 
 const addrLine = (a: SavedAddress) => [a.houseNo, a.apartment, a.fullAddress].filter(Boolean).join(', ');
 
@@ -27,19 +28,27 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   const wide = width >= 860;
   const web = Platform.OS === 'web';
   const cart = useHaatCart();
-  const { balances: b, loaded } = useHaatWallet();
+  const { balances: b, subscriber, loaded } = useHaatWallet();
   const buyId: string | undefined = route?.params?.buy;
-  const buyQty = Math.max(1, Math.min(9, Number(route?.params?.qty) || 1));
+  const buyQty = Math.max(1, Math.min(maxQty(productById(buyId || '')), Number(route?.params?.qty) || 1));
   const now: Line | null = useMemo(() => (buyId && productById(buyId) && !productById(buyId)?.perk ? { id: buyId, qty: buyQty } : null), [buyId, buyQty]);
   const lines = (now ? [now] : cart).filter((l) => productById(l.id));
-  const total = linesTotal(lines);
+  const itemsTotal = linesTotal(lines);
   const ships = shipsSomething(lines);
+  const [fulfil, setFulfil] = useState<Fulfil>('deliver');
+  const [pinText, setPinText] = useState('');
+  const [pin, setPin] = useState<PinCheck | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [pinFailed, setPinFailed] = useState(false);
+  const delivering = ships && fulfil === 'deliver';
+  const charge = delivering && pin?.served ? pin.charge : 0;
+  const total = itemsTotal + charge;
 
   const [useP, setUseP] = useState(true);
   const [useR, setUseR] = useState(false);
   const [p, setP] = useState(0);
   const [r, setR] = useState(0);
-  const [pre, setPre] = useState<Preset>('pickup');
+  const [pre, setPre] = useState<Preset>('both');
   const [method, setMethod] = useState<'upi' | 'card'>('upi');
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [addrId, setAddrId] = useState<string | null>(null);
@@ -52,6 +61,22 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
   useFocusEffect(useCallback(() => { haatTrack.screen('checkout'); }, []));
   useEffect(() => { if (now) haatTrack.checkoutStarted(now.qty, linesTotal([now])); }, [now]);
 
+  const checkPin = useCallback(async (code: string) => {
+    if (!validPin(code)) { setPin({ pin: code, served: false, charge: 0 }); return; }
+    setChecking(true);
+    try {
+      const res = await haatDelivery.check(code, subscriber);
+      setPin(res);
+      setPinFailed(!res.served);
+      if (!res.served) setFulfil('collect');
+    } catch {
+      setPin(null);
+      showAlert('Could not check the PIN code', 'Please try again.');
+    } finally {
+      setChecking(false);
+    }
+  }, [subscriber]);
+
   useFocusEffect(useCallback(() => {
     if (!ships) return;
     addressService.list().then((list) => {
@@ -62,21 +87,31 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
 
   const preset = useCallback((k: Preset, user?: boolean) => {
     setPre(k);
-    if (user) haatTrack.paymentMethod(k === 'pickup' ? 'pickup_first' : k === 'coins' ? 'all_coins' : 'cash_only');
-    const up = k === 'pickup' || k === 'coins';
+    if (user) haatTrack.paymentMethod(k === 'both' ? 'both' : k === 'coins' ? 'coins' : 'money');
+    const up = k === 'both' || k === 'coins';
     const ur = k === 'coins';
     const np = up ? maxPickup(total, 0, b) : 0;
     const nr = ur ? maxReward(total, np, b) : 0;
     setUseP(up); setUseR(ur); setP(np); setR(nr);
   }, [total, b]);
 
-  // Start with "Pickup coins first" once the balances are in, and again if the total changes.
-  useEffect(() => { if (loaded) preset('pickup'); }, [loaded, total]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Start with "Both" (pickup coins first, the rest in money) once the balances are in, and again if the total changes.
+  useEffect(() => { if (loaded) preset('both'); }, [loaded, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mp = maxPickup(total, r, b);
   const mr = maxReward(total, p, b);
   const { pv, rv, cash } = useMemo(() => payBreakdown(total, p, r, b.rate), [total, p, r, b.rate]);
   const address = addresses.find((x) => x._id === addrId) || null;
+  const coinValue = Math.floor(b.pickup / PICKUP_RATE) + Math.floor(b.reward / b.rate);
+  const short = Math.max(0, total - coinValue);
+
+  // The PIN code comes from the chosen address when it has one; otherwise the shopper types it.
+  useEffect(() => {
+    if (!ships || !address) return;
+    const code = pinFromText(addrLine(address));
+    setPinText(code);
+    if (code) checkPin(code); else setPin(null);
+  }, [ships, address?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setPickup = (v: number) => { setPre(''); setP(v); setR((cur) => Math.min(cur, maxReward(total, v, b))); };
   const setReward = (v: number) => { setPre(''); setR(v); setP((cur) => Math.min(cur, maxPickup(total, v, b))); };
@@ -92,29 +127,38 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
       showAlert('An item is sold out', 'Remove the sold out item from your cart, then place the order.');
       return;
     }
-    if (ships && !address) {
-      showAlert('Add a delivery address', 'Add an address in Profile > Saved addresses, then come back to place the order.', [
+    if (delivering && !address) {
+      showAlert('Add a delivery address', 'Add an address in Profile > Saved addresses, or pick collection from our office.', [
         { text: 'Not now', style: 'cancel' },
         { text: 'Open profile', onPress: () => navigation.navigate('Profile') },
       ]);
+      return;
+    }
+    if (delivering && !pin?.served) {
+      showAlert('Check your PIN code', 'Enter the PIN code of your address to see if we deliver there, or pick collection from our office.');
+      return;
+    }
+    const draft: OrderDraft = {
+      lines,
+      pickupCoins: p,
+      rewardCoins: r,
+      cash,
+      cashMethod: cash ? method : undefined,
+      fulfil: ships ? fulfil : undefined,
+      deliveryCharge: charge,
+      address: delivering && address ? addrLine(address) : undefined,
+    };
+    if (cash > 0) {
+      haatPayment.start(draft, !now);
+      navigation.navigate('HaatPay');
       return;
     }
     placingRef.current = true;
     setPlacing(true);
     let placed = false;
     try {
-      const order = await haatOrders.place({
-        lines,
-        pickupCoins: p,
-        rewardCoins: r,
-        cash,
-        cashMethod: cash ? method : undefined,
-        address: ships && address ? addrLine(address) : undefined,
-      });
+      await completeOrder(draft, !now, navigation);
       placed = true;
-      haatTrack.orderPlaced(linesCount(lines), total, cash ? (p || r ? 'coins_and_' + method : method) : 'coins');
-      if (!now) haatCart.clear();
-      navigation.reset({ index: 1, routes: [{ name: 'App', params: { screen: 'Store' } }, { name: 'HaatOrders', params: { placed: order.id } }] });
     } catch {
       showAlert('Could not place the order', 'Please try again.');
     } finally {
@@ -136,6 +180,7 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
         {on && (
           <>
             <CoinSlider value={used} max={max} step={step} color={color} label={`${name} to use`} onChange={k === 'p' ? setPickup : setReward} />
+            <CoinStepper value={used} max={max} step={step} label={name.toLowerCase()} onChange={k === 'p' ? setPickup : setReward} />
             <View style={s.use}>
               <Text style={s.useText}>Using <Text style={s.useB}>{fmt(used)}</Text> coins · <Text style={s.useB}>{rs(val)}</Text></Text>
               <TouchableOpacity onPress={() => (k === 'p' ? setPickup(mp) : setReward(mr))} style={s.max}><Text style={s.maxText}>Use max</Text></TouchableOpacity>
@@ -146,15 +191,60 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     );
   };
 
-  const addrCard = !ships ? null : (
-    <TouchableOpacity style={s.tx} onPress={() => (addresses.length ? setAddrOpen(true) : place())} activeOpacity={0.85} accessibilityLabel="Delivery address">
-      <View style={[s.tico, { backgroundColor: tones('g').bg }]}><MapPin size={20} color={tones('g').fg} /></View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.txTitle}>{address ? `Deliver to · ${address.label}` : 'Add a delivery address'}</Text>
-        <Text style={s.txSub} numberOfLines={2}>{address ? addrLine(address) : 'Needed to ship your order'}</Text>
-      </View>
-      <ChevronRight size={18} color={colors.textMuted} />
+  const notServed = !!pin && !pin.served && validPin(pin.pin);
+  const option = (k: Fulfil, title: string, sub: string, price: string, Icon: any, off?: boolean) => (
+    <TouchableOpacity
+      style={[s.opt, fulfil === k && s.optOn, off && s.optOff]}
+      onPress={() => { if (!off) setFulfil(k); }}
+      disabled={off}
+      activeOpacity={0.85}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: fulfil === k, disabled: !!off }}
+      accessibilityLabel={`${title}, ${price}`}
+    >
+      <View style={[s.tico, { backgroundColor: tones('g').bg }]}><Icon size={20} color={tones('g').fg} /></View>
+      <View style={{ flex: 1 }}><Text style={s.txTitle}>{title}</Text><Text style={s.txSub}>{sub}</Text></View>
+      <Text style={[s.optPrice, price === 'Free' && { color: colors.primary }]}>{price}</Text>
     </TouchableOpacity>
+  );
+
+  const addrCard = !ships ? null : (
+    <View style={s.card}>
+      <View style={s.chead}><Text style={s.cheadText}>How you get it</Text></View>
+      {option('collect', 'Collect from our office', 'We message you the address and hours when it is ready. Bring your order ID.', 'Free', Store)}
+      {option('deliver', 'Home delivery', notServed ? `We do not deliver to ${pin!.pin} yet` : subscriber ? 'Free for you as a subscriber' : `${rs(DELIVERY_CHARGE)}, free for subscribers`, notServed ? 'Not available' : pin?.served ? (pin.charge ? rs(pin.charge) : 'Free') : 'Check PIN', Truck, notServed)}
+      {(fulfil === 'deliver' || pinFailed) && (
+        <>
+          <TouchableOpacity style={s.tx} onPress={() => (addresses.length ? setAddrOpen(true) : place())} activeOpacity={0.85} accessibilityLabel="Delivery address">
+            <View style={[s.tico, { backgroundColor: tones('g').bg }]}><MapPin size={20} color={tones('g').fg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.txTitle}>{address ? `Deliver to · ${address.label}` : 'Add a delivery address'}</Text>
+              <Text style={s.txSub} numberOfLines={2}>{address ? addrLine(address) : 'Needed to ship your order'}</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+          <View style={s.pinRow}>
+            <TextInput
+              style={s.pinInput}
+              value={pinText}
+              onChangeText={(v) => { setPinText(v.replace(/[^0-9]/g, '').slice(0, 6)); setPin(null); }}
+              onSubmitEditing={() => checkPin(pinText)}
+              placeholder="PIN code"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              maxLength={6}
+              returnKeyType="done"
+              accessibilityLabel="Delivery PIN code"
+            />
+            <TouchableOpacity style={[s.pinBtn, (checking || pinText.length !== 6) && { opacity: 0.5 }]} onPress={() => checkPin(pinText)} disabled={checking || pinText.length !== 6} accessibilityLabel="Check PIN code">
+              <Text style={s.pinBtnText}>{checking ? 'Checking' : 'Check'}</Text>
+            </TouchableOpacity>
+          </View>
+          {pin?.served && <Text style={[s.pinMsg, { color: colors.primary }]}>We deliver to {pin.pin}. {pin.charge ? `Delivery costs ${rs(pin.charge)}.` : 'Delivery is free for you.'}</Text>}
+          {!!pin && !pin.served && <Text style={[s.pinMsg, { color: colors.danger }]}>{validPin(pin.pin) ? `We do not deliver to ${pin.pin} yet. Pick collection from our office.` : 'Enter a 6-digit PIN code.'}</Text>}
+        </>
+      )}
+    </View>
   );
 
   const itemCard = (
@@ -181,12 +271,25 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
     <View style={s.card}>
       <View style={s.chead}><Text style={s.cheadText}>Pay with</Text><Wallet size={18} color={colors.textMuted} /></View>
       <View style={s.presets}>
-        {([['pickup', 'Pickup coins first'], ['coins', 'All coins'], ['cash', 'Cash only']] as [Preset, string][]).map(([k, l]) => (
+        {([['coins', 'Coins'], ['cash', 'Money'], ['both', 'Both']] as [Preset, string][]).map(([k, l]) => (
           <TouchableOpacity key={k} style={[s.pre, pre === k && s.preOn]} onPress={() => preset(k, true)} accessibilityState={{ selected: pre === k }}>
             <Text style={[s.preText, pre === k && s.preTextOn]}>{l}</Text>
           </TouchableOpacity>
         ))}
       </View>
+      {pre === 'coins' && short > 0 && (
+        <View style={[s.short, { backgroundColor: a.warnBg }]}>
+          <CircleAlert size={20} color={a.warnFg} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={[s.shortTitle, { color: a.warnFg }]}>Not enough coins</Text>
+            <Text style={s.ledSub}>Your coins cover {rs(coinValue)}. You need coins worth {rs(short)} more ({fmt(short * PICKUP_RATE)} pickup coins). Pay the rest in money, or book a pickup to earn more.</Text>
+            <View style={s.shortBtns}>
+              <TouchableOpacity style={s.shortBtn} onPress={() => preset('both', true)}><Text style={s.lnkText}>Pay the rest in money</Text></TouchableOpacity>
+              <TouchableOpacity style={s.shortBtn} onPress={() => navigation.navigate('SchedulePickup')}><Text style={s.lnkText}>Book a pickup</Text></TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
       {ledger('p', useP, 'Pickup coins', `${fmt(b.pickup)} available · always ${PICKUP_RATE}:1`, p, mp, PICKUP_RATE, pv, 'g', Recycle, colors.primary)}
       {ledger('r', useR, 'Reward coins', `${fmt(b.reward)} available · ${b.tier} ${b.rate}:1`, r, mr, b.rate, rv, 'p', Gift, a.reward)}
       <View style={s.led}>
@@ -218,15 +321,19 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
           <View key={l} style={s.legendItem}><View style={[s.legendDot, { backgroundColor: col }]} /><Text style={s.legendText}>{l}</Text></View>
         ))}
       </View>
-      <View style={s.srow}><Text style={s.srowL}>{items(linesCount(lines))}</Text><Text style={s.srowR}>{rs(total)}</Text></View>
-      <View style={s.srow}><Text style={s.srowL}>Delivery</Text><Text style={[s.srowR, { color: colors.primary }]}>{ships ? 'Free' : 'None'}</Text></View>
+      <View style={s.srow}><Text style={s.srowL}>{items(linesCount(lines))}</Text><Text style={s.srowR}>{rs(itemsTotal)}</Text></View>
+      <View style={s.srow}>
+        <Text style={s.srowL}>{!ships ? 'Delivery' : fulfil === 'collect' ? 'Collection from our office' : 'Home delivery'}</Text>
+        <Text style={[s.srowR, !charge && { color: colors.primary }]}>{!ships ? 'None' : charge ? rs(charge) : delivering && !pin?.served ? 'Check PIN' : 'Free'}</Text>
+      </View>
+      <View style={s.srow}><Text style={[s.srowL, { color: colors.text, fontWeight: '800' }]}>Total</Text><Text style={s.srowR}>{rs(total)}</Text></View>
       <View style={s.srow}><Text style={s.srowL}>Pickup coins</Text><Text style={s.srowR}>−{rs(pv)}</Text></View>
       <View style={s.srow}><Text style={s.srowL}>Reward coins</Text><Text style={s.srowR}>−{rs(rv)}</Text></View>
       <View style={s.cfoot}><Text style={s.cfootL}>To pay in cash</Text><Text style={s.cfootR}>{rs(cash)}</Text></View>
     </View>
   );
 
-  const blocked = placing || !agreed || !lines.length;
+  const blocked = placing || !agreed || !lines.length || (pre === 'coins' && short > 0);
   const payBtn = (
     <>
       <PolicyCheck
@@ -236,13 +343,13 @@ export function HaatCheckoutScreen({ navigation, route }: any) {
         onOpenPrivacy={() => navigation.navigate('Legal', { type: 'privacy' })}
       />
       <TouchableOpacity style={[s.go, blocked && { opacity: 0.5 }]} onPress={place} disabled={blocked} activeOpacity={0.85} accessibilityState={{ disabled: blocked }}>
-        <Text style={s.goText}>{placing ? 'Placing order' : cash ? `Pay ${rs(cash)} and place order` : 'Place order'}</Text>
+        <Text style={s.goText}>{placing ? 'Placing order' : cash ? `Continue to pay ${rs(cash)}` : 'Place order'}</Text>
       </TouchableOpacity>
-      <Text style={s.fnote}>{agreed ? `Left after this: ${fmt(b.pickup - p)} pickup · ${fmt(b.reward - r)} reward coins` : 'Tick the box above to place the order'}</Text>
+      <Text style={s.fnote}>{pre === 'coins' && short > 0 ? 'Not enough coins. Pick Money or Both.' : agreed ? `Left after this: ${fmt(b.pickup - p)} pickup · ${fmt(b.reward - r)} reward coins` : 'Tick the box above to place the order'}</Text>
     </>
   );
 
-  const note = <Text style={s.note}>Coins leave your wallet when you place the order. Cash is paid on the next screen by UPI or card.</Text>;
+  const note = <Text style={s.note}>Coins leave your wallet only when the order is placed. Money is paid on the next screen by UPI or card. If the payment fails, no order is placed.</Text>;
 
   return (
     <View style={s.root}>
@@ -344,6 +451,19 @@ const useStyles = makeStyles((c) => ({
   lnkText: { color: c.primary, fontWeight: '800', fontSize: 13.5 },
   emptyBox: { alignItems: 'center', gap: 14, paddingTop: 40 },
   emptyText: { fontSize: 14, fontWeight: '700', color: c.textMuted },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface },
+  optOn: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
+  optOff: { opacity: 0.5 },
+  optPrice: { fontSize: 13.5, fontWeight: '900', color: c.text },
+  pinRow: { flexDirection: 'row', gap: 8 },
+  pinInput: { flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.surface, color: c.text, fontSize: 15, fontWeight: '700', paddingHorizontal: 14, letterSpacing: 2 },
+  pinBtn: { minHeight: 46, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
+  pinBtnText: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  pinMsg: { fontSize: 12.5, fontWeight: '700' },
+  short: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16 },
+  shortTitle: { fontSize: 14, fontWeight: '900' },
+  shortBtns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+  shortBtn: { minHeight: 36, justifyContent: 'center' },
   addrOpt: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.border },
   addrOptOn: { borderColor: '#16a34a', backgroundColor: c.primarySoft },
 }));

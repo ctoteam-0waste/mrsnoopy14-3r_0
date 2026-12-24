@@ -46,6 +46,7 @@
             { "pathPrefix": "/Orders" },
             { "pathPrefix": "/Wallet" },
             { "pathPrefix": "/Store" },
+            { "pathPrefix": "/store" },
             { "pathPrefix": "/Dashboard" },
             { "pathPrefix": "/Profile" },
             { "pathPrefix": "/SchedulePickup" },
