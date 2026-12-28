@@ -51,6 +51,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = () => {
       setFestival(activeFestival());
+      // Home-screen icon follows the festival's "appIcon".
+      syncAppIcon(activeFestival(), AppState.currentState);
       if (timer) clearTimeout(timer);
       const ms = msToNextFestivalChange();
       timer = ms === null ? undefined : setTimeout(sync, Math.min(ms + 1000, 2147483647));
@@ -64,8 +66,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => { if (timer) clearTimeout(timer); unsub(); sub.remove(); };
   }, []);
 
-  // Home-screen icon follows the festival's "appIcon".
-  useEffect(() => { syncAppIcon(festival, AppState.currentState); }, [festival]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { syncAppIcon(activeFestival(), s); });
     return () => sub.remove();
