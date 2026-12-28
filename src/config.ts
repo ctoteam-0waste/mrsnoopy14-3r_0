@@ -71,7 +71,7 @@ if (config.NODE_ENV === 'production') {
   if (config.STORAGE_MODE !== 's3' || !config.S3_BUCKET || !config.S3_PUBLIC_URL) {
     throw new Error('Production must store images in S3-compatible storage: set STORAGE_MODE=s3, S3_BUCKET and S3_PUBLIC_URL');
   }
-  const placeholders = (['SELLER_NAME', 'SELLER_ADDRESS', 'SELLER_GSTIN', 'GRIEVANCE_OFFICER_NAME'] as const).filter((k) => /\[.*\]/.test(config[k]));
+  const placeholders = (['SELLER_NAME', 'SELLER_ADDRESS', 'SELLER_GSTIN', 'GRIEVANCE_OFFICER_NAME'] as const).filter((k) => !config[k].trim() || /\[.*\]/.test(config[k]));
   if (placeholders.length) {
     throw new Error(`Production invoices need real seller details: set ${placeholders.join(', ')}`);
   }
