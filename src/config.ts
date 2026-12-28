@@ -50,6 +50,12 @@ const Env = z.object({
   SELLER_ADDRESS: z.string().default('[registered address]'),
   SELLER_STATE: z.string().default('Karnataka'),
   SELLER_GSTIN: z.string().default('[GSTIN]'),
+  /**
+   * How the KC-paid share is taxed on the invoice. WAITING ON THE CA.
+   * full_price = GST on the full rupee price, KC shown as a payment method (safer default).
+   * discount   = KC is a discount: GST only on the money actually paid.
+   */
+  INVOICE_KC_TREATMENT: z.enum(['full_price', 'discount']).default('full_price'),
   SUPPORT_EMAIL: z.string().default('support@example.com'),
   SUPPORT_PHONE: z.string().default('[support phone]'),
   GRIEVANCE_OFFICER_NAME: z.string().default('[grievance officer]'),
@@ -64,6 +70,10 @@ if (config.NODE_ENV === 'production') {
   }
   if (config.STORAGE_MODE !== 's3' || !config.S3_BUCKET || !config.S3_PUBLIC_URL) {
     throw new Error('Production must store images in S3-compatible storage: set STORAGE_MODE=s3, S3_BUCKET and S3_PUBLIC_URL');
+  }
+  const placeholders = (['SELLER_NAME', 'SELLER_ADDRESS', 'SELLER_GSTIN', 'GRIEVANCE_OFFICER_NAME'] as const).filter((k) => /\[.*\]/.test(config[k]));
+  if (placeholders.length) {
+    throw new Error(`Production invoices need real seller details: set ${placeholders.join(', ')}`);
   }
   if (config.CORS_ORIGINS.trim() === '*') {
     throw new Error('Production must list the allowed browser origins in CORS_ORIGINS');
