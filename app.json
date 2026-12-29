@@ -25,7 +25,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
           "remote-notification"
-        ]
+        ],
+        "NSPhotoLibraryUsageDescription": "KarmaVerse does not use your photo library. This permission is listed only because the Facebook sign-in tool in the app includes photo code that KarmaVerse never uses."
       }
     },
     "android": {
