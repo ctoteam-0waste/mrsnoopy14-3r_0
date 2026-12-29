@@ -58,7 +58,7 @@ export function StreakFreezeBanner({ streak, rewardCoins, onFrozen }: {
           <View style={{ flex: 1 }}>
             <Text style={s.title}>You missed {missedOn ? showDate(missedOn) : 'a day'}</Text>
             <Text style={s.text}>
-              Freeze your streak today, before any other activity, or your {streakDays} {streakDays === 1 ? 'day' : 'days'} will be lost.
+              Freeze your streak today, before any other activity, or your {streakDays}-day streak will be lost.
             </Text>
           </View>
         </View>
