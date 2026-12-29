@@ -1,8 +1,8 @@
 import api from './api';
 
 // Pickup dates and time slots come from the backend (GET /api/v1/bookings/slots): pickups on
-// Saturday and Sunday only, 4 slots a day, up to 30 days ahead, and a slot closes 60 minutes
-// before it starts. Dates are IST and worked out on the server, so the phone's clock doesn't
+// Saturday and Sunday only, 4 slots a day, up to 30 days ahead, and a slot can be booked
+// until its start time. Dates are IST and worked out on the server, so the phone's clock doesn't
 // matter. Load it every time Schedule pickup opens; it moves forward by itself each day.
 
 export interface PickupSlot { id: string; label: string; available: boolean }
