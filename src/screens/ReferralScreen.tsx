@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Share, ActivityIndicator, StatusBar, Platform, Modal, Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Share, ActivityIndicator, StatusBar, Platform, Modal, Linking, GestureResponderEvent } from 'react-native';
+import { anchorOf, shareSheet } from '../utils/share';
 import { showAlert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Share2, Copy, Users, Gift, CheckCircle2, Clock, X, MessageCircle, Linkedin, Facebook, Twitter, Instagram, Mail, Link2 } from 'lucide-react-native';
@@ -120,19 +121,21 @@ export function ReferralScreen({ navigation }: any) {
     load();
   }, []);
 
-  const handleCopy = async () => {
+  const handleCopy = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     if (!referralCode) return;
     const nav: any = typeof navigator !== 'undefined' ? navigator : null;
     if (nav?.clipboard?.writeText) {
       nav.clipboard.writeText(referralCode).catch(() => {});
     } else {
-      try { await Share.share({ message: referralCode }); } catch (_) {}
+      try { await shareSheet({ message: referralCode }, {}, anchor); } catch (_) {}
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleShare = async () => {
+  const handleShare = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     if (!referralCode) return;
     // Mobile browsers + native: use the OS share sheet. Desktop web: open our
     // own menu with direct links to each app (WhatsApp, LinkedIn, FB, X, etc).
@@ -146,7 +149,7 @@ export function ReferralScreen({ navigation }: any) {
     }
     try {
       // `subject` fills the email subject when the user picks Gmail/Mail.
-      await Share.share({ message: shareText, title: emailSubject }, { subject: emailSubject, dialogTitle: 'Invite a friend' });
+      await shareSheet({ message: shareText, title: emailSubject }, { subject: emailSubject, dialogTitle: 'Invite a friend' }, anchor);
     } catch (_) {}
   };
 

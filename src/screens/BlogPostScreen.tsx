@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Text, ScrollView, KeyboardAvoidingView, TouchableOpacity, ActivityIndicator, Platform, Share, Linking, StatusBar } from 'react-native';
+import { View, Text, ScrollView, KeyboardAvoidingView, TouchableOpacity, ActivityIndicator, Platform, Linking, StatusBar, GestureResponderEvent } from 'react-native';
+import { anchorOf, shareSheet } from '../utils/share';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, Check, ChevronLeft, Clock, ExternalLink, Facebook, Link2, Linkedin, MessageCircle, Share2, Twitter } from 'lucide-react-native';
 import {
@@ -126,13 +127,14 @@ export function BlogPostScreen({ route, navigation }: any) {
     if (Platform.OS === 'web' && typeof window !== 'undefined') window.open(href, '_blank', 'noopener,noreferrer');
     else Linking.openURL(href);
   };
-  const copyLink = async () => {
+  const copyLink = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     try {
       if (Platform.OS === 'web' && (navigator as any)?.clipboard) {
         await (navigator as any).clipboard.writeText(shareUrl);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-      } else await Share.share({ message: `${shareTitle} — ${shareUrl}` });
+      } else await shareSheet({ message: `${shareTitle} — ${shareUrl}` }, {}, anchor);
     } catch {
       // clipboard blocked
     }
@@ -147,12 +149,13 @@ export function BlogPostScreen({ route, navigation }: any) {
     openLink(href);
   };
 
-  const handleShare = async () => {
+  const handleShare = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     const title = head?.title ?? 'KarmaVerse blog';
     try {
       if (Platform.OS === 'web' && (navigator as any)?.share) await (navigator as any).share({ title, url: shareUrl });
       else if (Platform.OS === 'web' && (navigator as any)?.clipboard) await (navigator as any).clipboard.writeText(shareUrl);
-      else await Share.share({ message: `${title} — ${shareUrl}` });
+      else await shareSheet({ message: `${title} — ${shareUrl}` }, {}, anchor);
     } catch {
       // share sheet dismissed
     }

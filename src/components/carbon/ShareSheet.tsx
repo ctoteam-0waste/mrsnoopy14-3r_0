@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Platform, Share, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Platform, Linking, GestureResponderEvent } from 'react-native';
+import { anchorOf, shareSheet } from '../../utils/share';
 import { MessageCircle, Linkedin, Facebook, Twitter, Mail, Copy, Check, MoreHorizontal, X } from 'lucide-react-native';
 import { useTheme, makeStyles } from '../../theme';
 import { CarbonResult } from '../../services/carbon';
@@ -58,29 +59,32 @@ export function ShareSheet({ result, visible, onClose, reducedKg, past }: { resu
 
   // Website: LinkedIn's new post with the message, plus a copy as a backup (started
   // before the new tab takes focus). Phone: the device's share menu with the message.
-  const openLinkedIn = async (href: string) => {
+  const openLinkedIn = async (href: string, e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     if (Platform.OS === 'web') {
       nav?.clipboard?.writeText?.(full).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
       open(href);
       return;
     }
-    try { await Share.share({ message: full }); } catch { /* cancelled */ }
+    try { await shareSheet({ message: full }, {}, anchor); } catch { /* cancelled */ }
   };
 
-  const copy = async () => {
+  const copy = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     try {
       if (nav?.clipboard?.writeText) await nav.clipboard.writeText(full);
-      else await Share.share({ message: full });
+      else await shareSheet({ message: full }, {}, anchor);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch { /* clipboard blocked: the message is still shown above to select */ }
   };
   const CopyIcon = copied ? Check : Copy;
 
-  const more = async () => {
+  const more = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     try {
       if (Platform.OS === 'web') await nav.share({ title: 'My carbon footprint', text, url });
-      else await Share.share({ message: full });
+      else await shareSheet({ message: full }, {}, anchor);
     } catch { /* cancelled */ }
   };
 
@@ -102,7 +106,7 @@ export function ShareSheet({ result, visible, onClose, reducedKg, past }: { resu
           </View>
           <View style={styles.grid}>
             {targets.map((t) => (
-              <TouchableOpacity key={t.key} style={styles.target} onPress={() => (t.key === 'email' ? openEmail() : t.key === 'linkedin' ? openLinkedIn(t.href) : open(t.href))} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Share on ${t.label}`}>
+              <TouchableOpacity key={t.key} style={styles.target} onPress={(e) => (t.key === 'email' ? openEmail() : t.key === 'linkedin' ? openLinkedIn(t.href, e) : open(t.href))} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Share on ${t.label}`}>
                 <View style={[styles.targetIcon, { backgroundColor: t.color }]}><t.Icon size={20} color="white" /></View>
                 <Text style={styles.targetLabel}>{t.label}</Text>
               </TouchableOpacity>

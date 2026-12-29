@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { View, Text, ScrollView, TouchableOpacity, StatusBar, Share, Image, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StatusBar, Image, Platform, GestureResponderEvent } from 'react-native';
+import { anchorOf, shareSheet } from '../utils/share';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Share2, Heart, Clock, Lightbulb } from 'lucide-react-native';
 import { getArticleById, ARTICLES, articleThumb } from '../data/articles';
@@ -43,13 +44,14 @@ export function ArticleDetailScreen({ route, navigation }: any) {
     }).catch(() => {});
   };
 
-  const handleShare = async () => {
+  const handleShare = async (e?: GestureResponderEvent) => {
+    const anchor = anchorOf(e);
     const message = `${article.title} — read it on KarmaVerse: https://karmaverse.earth`;
     try {
       if (Platform.OS === 'web' && (navigator as any)?.share) {
         await (navigator as any).share({ title: article.title, text: message, url: 'https://karmaverse.earth' });
       } else {
-        await Share.share({ message });
+        await shareSheet({ message }, {}, anchor);
       }
     } catch {
       // user dismissed the share sheet — nothing to do
