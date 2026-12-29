@@ -16,7 +16,7 @@ const CHANNELS: { key: NotificationChannel; title: string; Icon: any }[] = [
 
 const KINDS: { key: NotificationKind; title: string; sub: string }[] = [
   { key: 'offers', title: 'Offers', sub: 'Rewards, campaigns, referral nudges and new features' },
-  { key: 'updates', title: 'Updates', sub: 'Quiz and streak reminders, impact report, newsletter and tier upgrades' },
+  { key: 'updates', title: 'Updates', sub: 'Quiz and streak reminders, impact report, newsletter and league upgrades' },
 ];
 
 export function NotificationSettingsScreen({ navigation }: any) {

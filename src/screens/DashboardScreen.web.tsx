@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Modal, Animated, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Truck, Gamepad2, Coins, ChevronRight, Package, Users, Gift, BookOpen, Star, Flame, ArrowRight, Zap, Sparkles, Trophy, Calendar, X, CheckCircle2, BadgeCheck, ShieldCheck } from 'lucide-react-native';
@@ -9,6 +9,8 @@ import { CompleteProfileBanner, profileGaps, ProfileGaps } from '../components/s
 import { WebFooter } from '../components/shared/WebFooter';
 import { LaunchDayPopup } from '../components/shared/LaunchDayPopup';
 import { profileService } from '../services/profile';
+import { StreakFreezeBanner } from '../components/shared/StreakFreezeBanner';
+import { streakService, StreakStatus } from '../services/streak';
 import { bookingService } from '../services/booking';
 import { getLocalDateStr, getLocalYesterdayStr } from '../utils/quizDate';
 import { REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
@@ -100,6 +102,10 @@ export function DashboardScreen({ navigation, route }: any) {
   // KAR-899: what the "Complete your profile" banner needs; null until the profile is loaded
   const [profileInfo, setProfileInfo] = useState<ProfileGaps | null>(null);
   const [streak, setStreak] = useState(0);
+  // KAR-1335: the reward streak's freeze banner. Separate from the day streak above.
+  const [rewardStreak, setRewardStreak] = useState<StreakStatus | null>(null);
+  const [rewardCoins, setRewardCoins] = useState<number | null>(null); // null until known
+  const refreshRef = useRef<() => void>(() => {});
   const [quizStreak, setQuizStreak] = useState(0);
   const [totalPickups, setTotalPickups] = useState(0);
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
@@ -131,6 +137,8 @@ export function DashboardScreen({ navigation, route }: any) {
       ]);
       if (prof.name) { const first = prof.name.trim().split(/\s+/)[0]; setUserName(first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()); }
       setBalance(prof.karmaCoins || prof.coins || 0);
+      setRewardCoins(prof.rewardCoins ?? null);
+      streakService.getStatus().then(setRewardStreak).catch(() => setRewardStreak(null));
       setProfileInfo(profileGaps(prof));
       if (Array.isArray(orders)) {
         setPickupDays(orders.filter((o: any) => o.status !== 'CANCELLED' && o.createdAt).map((o: any) => getLocalDateStr(new Date(o.createdAt))));
@@ -168,6 +176,7 @@ export function DashboardScreen({ navigation, route }: any) {
       await AsyncStorage.multiSet([[`lastActiveDate_${sfx}`, today], [`dayStreak_${sfx}`, String(dayStreak)]]);
       setStreak(dayStreak);
     };
+    refreshRef.current = load;
     const unsub = navigation.addListener('focus', () => { load(); loadQuiz(); });
     load(); loadQuiz();
 
@@ -284,6 +293,17 @@ export function DashboardScreen({ navigation, route }: any) {
           </View>
         </View>
       </LinearGradient>
+
+      {/* A missed day can be frozen only today; doing a quiz, pickup or referral first restarts the streak. */}
+      {rewardStreak?.freezeAvailable && (
+        <View style={[z.container, { marginTop: 20, paddingHorizontal: pad }]}>
+          <StreakFreezeBanner
+            streak={rewardStreak}
+            rewardCoins={rewardCoins}
+            onFrozen={() => { setRewardStreak((s) => s && { ...s, freezeAvailable: false }); refreshRef.current(); }}
+          />
+        </View>
+      )}
 
       {/* Welcome bonus banner — shown once, right after claiming on the scratch card */}
       {showWelcomeBonusBanner && (

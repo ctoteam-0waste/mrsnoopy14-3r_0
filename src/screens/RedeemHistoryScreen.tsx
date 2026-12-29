@@ -37,7 +37,7 @@ export function RedeemHistoryScreen({ navigation }: any) {
   const formatDate = (dateStr?: string) =>
     dateStr ? new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
-  // "Pickup · 10:1" or "Reward · Diamond (20:1)" — from the fields captured at submit time.
+  // "Pickup · 10:1" or "Reward · Eco Champion (20:1)" — from the fields captured at submit time.
   const ledgerLabel = (req: any): string | null => {
     if (!req.ledger) return null;
     if (req.ledger === 'pickup') return `Pickup · ${req.rateApplied || 10}:1`;

@@ -24,6 +24,8 @@ import { tabBarHeight } from '../utils/layout';
 import { useNotifications } from '../context/NotificationContext';
 import { profileService } from '../services/profile';
 import { getLocalDateStr, getLocalYesterdayStr } from '../utils/quizDate';
+import { StreakFreezeBanner } from '../components/shared/StreakFreezeBanner';
+import { streakService, StreakStatus } from '../services/streak';
 import { bookingService } from '../services/booking';
 import { BACKEND_BASE } from '../services/api';
 import { CASH_OUT_RATES, REDEEM_INFO_MESSAGE, showRedeemInfoOnce } from '../utils/redeemInfo';
@@ -159,6 +161,10 @@ export function DashboardScreen({ navigation, route }: any) {
   // KAR-899: what the "Complete your profile" banner needs; null until the profile is loaded
   const [profileInfo, setProfileInfo] = useState<ProfileGaps | null>(null);
   const [streak, setStreak] = useState(0);
+  // KAR-1335: the reward streak's freeze banner. Separate from the day streak above.
+  const [rewardStreak, setRewardStreak] = useState<StreakStatus | null>(null);
+  const [rewardCoins, setRewardCoins] = useState<number | null>(null); // null until known
+  const refreshRef = useRef<() => void>(() => {});
   const [quizStreak, setQuizStreak] = useState(0);
   const [isOffline, setIsOffline] = useState(false);
   const offlineAnim = useRef(new Animated.Value(0)).current;
@@ -319,6 +325,8 @@ export function DashboardScreen({ navigation, route }: any) {
           if (profileData.avatarId) setStoredAvatarId(profileData.avatarId);
         }
         setBalance(profileData.karmaCoins || profileData.coins || 0);
+        setRewardCoins(profileData.rewardCoins ?? null);
+        streakService.getStatus().then(setRewardStreak).catch(() => setRewardStreak(null));
         setProfileInfo(profileGaps(profileData));
         // Day streak is tracked on-device from app visits (see computeVisitStreak), not the backend.
 
@@ -401,6 +409,7 @@ export function DashboardScreen({ navigation, route }: any) {
       setStreak(streakVal);
     };
 
+    refreshRef.current = fetchDashboardData;
     const unsubscribe = navigation.addListener('focus', () => {
       fetchDashboardData();
       fetchQuizStreak();
@@ -577,6 +586,17 @@ export function DashboardScreen({ navigation, route }: any) {
 
       {/* Notifications-off nudge — links to OS settings when the user turned push off */}
       <NotificationPermissionBanner />
+
+      {/* A missed day can be frozen only today; doing a quiz, pickup or referral first restarts the streak. */}
+      {rewardStreak?.freezeAvailable && (
+        <View style={styles.section}>
+          <StreakFreezeBanner
+            streak={rewardStreak}
+            rewardCoins={rewardCoins}
+            onFrozen={() => { setRewardStreak((s) => s && { ...s, freezeAvailable: false }); refreshRef.current(); }}
+          />
+        </View>
+      )}
 
       {/* Welcome bonus banner — shown once, right after claiming on the scratch card */}
       {showWelcomeBonusBanner && (

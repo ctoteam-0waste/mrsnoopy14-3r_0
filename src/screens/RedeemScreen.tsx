@@ -198,7 +198,7 @@ function ManualRedeemScreen({ navigation, route }: any) {
           <Text style={styles.rateNote}>
             {isPickup
               ? `Fixed rate · ${PICKUP_RATE} coins = ₹1`
-              : `${tier ? tier + ' tier · ' : ''}${rate} coins = ₹1`}
+              : `${tier ? tier + ' · ' : ''}${rate} coins = ₹1`}
           </Text>
         </SafeAreaView>
       </LinearGradient>

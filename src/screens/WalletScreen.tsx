@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator,
 import { useTheme, makeStyles } from '../theme';
 import { WebFooter } from '../components/shared/WebFooter';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Flame, Snowflake, Recycle, Gift, Award, X, ChevronRight, Banknote, Undo2 } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Heart, History, Clock, Flame, Snowflake, Recycle, Gift, Award, X, ChevronRight, Banknote, Undo2, Info } from 'lucide-react-native';
 import { KarmaCoin } from '../components/shared/KarmaCoin';
 import { CoinShower } from '../components/shared/CoinShower';
 import { isDiwaliSeason } from '../utils/festive';
@@ -11,8 +11,10 @@ import { DiwaliHeaderDecor, DiwaliCoinRangoli, DiwaliGoldBorder, DiwaliShimmerTe
 import { profileService } from '../services/profile';
 import { streakService, StreakStatus } from '../services/streak';
 import { showRedeemInfoNow, isRedeemLive } from '../utils/redeemInfo';
-import { showAlert } from '../utils/alert';
-import { PICKUP_RATE, STREAK_FREEZE_COST, STREAK_TIERS, tierByName, rupeesFor, formatRupees, LedgerType } from '../utils/streakTiers';
+import { PICKUP_RATE, tierByName, rupeesFor, formatRupees, LedgerType } from '../utils/streakTiers';
+import { LeagueBadge } from '../components/shared/LeagueBadge';
+import { StreakFreezeBanner } from '../components/shared/StreakFreezeBanner';
+import { StreakLeaguesModal } from '../components/shared/StreakLeaguesModal';
 
 const showWithdrawInfo = () => showRedeemInfoNow();
 
@@ -45,7 +47,6 @@ export function WalletScreen({ navigation }: any) {
   const [streak, setStreak] = useState<StreakStatus | null>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [freezing, setFreezing] = useState(false);
   const [ledgerPickerVisible, setLedgerPickerVisible] = useState(false);
   const [tierModalVisible, setTierModalVisible] = useState(false);
 
@@ -77,25 +78,6 @@ export function WalletScreen({ navigation }: any) {
 
   const rewardRate = streak?.rewardRate ?? 100;
   const tierMeta = tierByName(streak?.tier);
-
-  const handleFreeze = async () => {
-    if (freezing) return;
-    if (rewardCoins < STREAK_FREEZE_COST) {
-      showAlert('Not enough reward coins', `A streak freeze costs ${STREAK_FREEZE_COST.toLocaleString()} reward coins.`);
-      return;
-    }
-    setFreezing(true);
-    try {
-      await streakService.purchaseFreeze();
-      showAlert('Streak saved!', 'Your streak is protected. Keep it going with a pickup, quiz, or referral today.');
-      await fetchWalletData();
-    } catch (error: any) {
-      const msg = error?.response?.data?.message;
-      showAlert('Could not freeze streak', msg || 'Please try again.');
-    } finally {
-      setFreezing(false);
-    }
-  };
 
   const goRedeem = (ledger: LedgerType) => {
     setLedgerPickerVisible(false);
@@ -163,9 +145,10 @@ export function WalletScreen({ navigation }: any) {
             {diwali && <DiwaliGoldBorder />}
             <View style={styles.cardTopRow}>
               <Text style={styles.cardLabel}>Total earned</Text>
-              <TouchableOpacity style={styles.tierPill} onPress={() => setTierModalVisible(true)} activeOpacity={0.8}>
-                <View style={[styles.activeDot, { backgroundColor: tierMeta.color }]} />
-                <Text style={styles.activeText}>{tierMeta.name} · {rewardRate}:1</Text>
+              <TouchableOpacity style={styles.tierPill} onPress={() => setTierModalVisible(true)} activeOpacity={0.8} accessibilityLabel={`${tierMeta.name} league, ${rewardRate} coins = ₹1. Show league details`}>
+                <LeagueBadge name={tierMeta.name} size={width < 360 ? 32 : 40} />
+                <Text style={[styles.activeText, width < 360 && { fontSize: 11 }]}>{tierMeta.name} · {rewardRate}:1</Text>
+                <Info size={13} color="rgba(255,255,255,0.85)" />
               </TouchableOpacity>
             </View>
             <View style={[styles.balanceRow, diwali && { gap: 24 }]}>
@@ -215,23 +198,8 @@ export function WalletScreen({ navigation }: any) {
 
         {/* At-risk / freeze banner — only when a missed day is freeze-eligible */}
         {streak?.freezeAvailable && (
-          <View style={styles.atRiskBanner}>
-            <Snowflake size={20} color="#0ea5e9" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.atRiskTitle}>Your streak is at risk!</Text>
-              <Text style={styles.atRiskText}>
-                {streak.atRiskForDate ? `You missed ${streak.atRiskForDate}. ` : ''}
-                Freeze it today for {STREAK_FREEZE_COST.toLocaleString()} reward coins or it resets to Bronze.
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.freezeBtn, (freezing || rewardCoins < STREAK_FREEZE_COST) && styles.freezeBtnDisabled]}
-              onPress={handleFreeze}
-              disabled={freezing || rewardCoins < STREAK_FREEZE_COST}
-              activeOpacity={0.85}
-            >
-              {freezing ? <ActivityIndicator color="white" size="small" /> : <Text style={styles.freezeBtnText}>Freeze</Text>}
-            </TouchableOpacity>
+          <View style={styles.freezeWrap}>
+            <StreakFreezeBanner streak={streak} rewardCoins={rewardCoins} onFrozen={fetchWalletData} />
           </View>
         )}
 
@@ -333,39 +301,7 @@ export function WalletScreen({ navigation }: any) {
         </TouchableOpacity>
       </Modal>
 
-      {/* Tier ladder explainer */}
-      <Modal visible={tierModalVisible} transparent animationType="fade" onRequestClose={() => setTierModalVisible(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setTierModalVisible(false)}>
-          <TouchableOpacity style={styles.sheet} activeOpacity={1}>
-            <View style={styles.sheetTitleRow}>
-              <Text style={styles.sheetTitle}>Streak rewards</Text>
-              <TouchableOpacity onPress={() => setTierModalVisible(false)}><X size={22} color={colors.textMuted} /></TouchableOpacity>
-            </View>
-            <Text style={styles.sheetHint}>
-              Do a pickup, quiz, or referral any day to keep your streak. The longer it runs, the more your
-              <Text style={{ fontWeight: '800' }}> reward coins</Text> are worth. Pickup coins are always {PICKUP_RATE}:1.
-            </Text>
-            <View style={{ marginTop: 14 }}>
-              {STREAK_TIERS.map((t) => {
-                const active = t.name === tierMeta.name;
-                return (
-                  <View key={t.name} style={[styles.tierRow, active && { backgroundColor: t.bg, borderColor: t.color }]}>
-                    <View style={[styles.tierDot, { backgroundColor: t.color }]} />
-                    <Text style={[styles.tierName, active && { color: t.color }]}>{t.name}</Text>
-                    <Text style={styles.tierDays}>{t.days}</Text>
-                    <Text style={[styles.tierRate, active && { color: t.color }]}>{t.rate}:1</Text>
-                  </View>
-                );
-              })}
-            </View>
-            {streak && (
-              <Text style={styles.tierFooter}>
-                You're on a {streak.currentStreak}-day streak · best {streak.longestStreak} days.
-              </Text>
-            )}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      <StreakLeaguesModal visible={tierModalVisible} onClose={() => setTierModalVisible(false)} streak={streak} />
     </View>
   );
 }
@@ -403,7 +339,6 @@ const useStyles = makeStyles((c) => ({
   cardLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '700', letterSpacing: 0.3 },
   unitTag: { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: '600', letterSpacing: 0.3, marginTop: -2, flexShrink: 0 },
   tierPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, gap: 6 },
-  activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#86efac' },
   activeText: { color: 'white', fontSize: 11, fontWeight: '800' },
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   diwaliWish: { fontSize: 13.5, fontWeight: '800', marginTop: 12 },
@@ -419,16 +354,7 @@ const useStyles = makeStyles((c) => ({
   walletValue: { color: 'white', fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
   walletSub: { color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: '600', marginTop: 4 },
 
-  atRiskBanner: {
-    marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#f0f9ff', borderWidth: 1, borderColor: '#bae6fd',
-    maxWidth: 800, width: '100%', alignSelf: 'center',
-  },
-  atRiskTitle: { color: '#0369a1', fontSize: 13, fontWeight: '900', marginBottom: 2 },
-  atRiskText: { color: '#0c4a6e', fontSize: 12, fontWeight: '600', lineHeight: 17 },
-  freezeBtn: { backgroundColor: '#0ea5e9', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 100, minWidth: 76, alignItems: 'center' },
-  freezeBtnDisabled: { backgroundColor: '#94a3b8' },
-  freezeBtnText: { color: 'white', fontWeight: '800', fontSize: 13 },
+  freezeWrap: { marginTop: 18, paddingHorizontal: 16, maxWidth: 832, width: '100%', alignSelf: 'center' },
 
   actionRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginTop: 20, maxWidth: 800, width: '100%', alignSelf: 'center' },
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 100, borderWidth: 1.5, backgroundColor: c.surface },
@@ -471,10 +397,4 @@ const useStyles = makeStyles((c) => ({
   ledgerName: { fontSize: 15, fontWeight: '800', color: c.text, marginBottom: 2 },
   ledgerMeta: { fontSize: 12, color: c.textMuted, fontWeight: '600' },
 
-  tierRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: 'transparent', gap: 10 },
-  tierDot: { width: 9, height: 9, borderRadius: 5 },
-  tierName: { fontSize: 14, fontWeight: '800', color: c.text, width: 78 },
-  tierDays: { fontSize: 12, color: c.textFaint, fontWeight: '600', flex: 1 },
-  tierRate: { fontSize: 14, fontWeight: '900', color: c.text },
-  tierFooter: { fontSize: 12.5, color: c.primary, fontWeight: '700', marginTop: 14, textAlign: 'center' },
 }));

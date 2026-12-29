@@ -531,7 +531,7 @@ export function WithdrawScreen({ navigation, route, initialMethods }: any) {
                 <Text style={styles.balanceText}>{balance.toLocaleString('en-IN')} available</Text>
               </View>
               <Text style={styles.rateNote}>
-                {isPickup ? `Fixed rate · ${PICKUP_RATE} coins = ₹1` : `${tier ? tier + ' tier · ' : ''}${rewardRate} coins = ₹1`}
+                {isPickup ? `Fixed rate · ${PICKUP_RATE} coins = ₹1` : `${tier ? tier + ' · ' : ''}${rewardRate} coins = ₹1`}
               </Text>
             </>
           )}

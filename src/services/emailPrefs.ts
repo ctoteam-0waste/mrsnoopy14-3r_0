@@ -32,7 +32,7 @@ export const DEFAULT_PREFS: EmailPrefs = {
 export const PREF_META: { key: keyof EmailPrefs; title: string; subtitle: string }[] = [
   { key: 'newsletter', title: 'Monthly newsletter', subtitle: 'Sustainability stories from the Knowledge Hub.' },
   { key: 'quiz', title: 'Daily quiz & streak reminders', subtitle: 'Nudges to play and keep your streak alive.' },
-  { key: 'impact', title: 'Impact reports & rewards', subtitle: 'Your monthly impact, redemption and tier updates.' },
+  { key: 'impact', title: 'Impact reports & rewards', subtitle: 'Your monthly impact, redemption and league updates.' },
   { key: 'offers', title: 'Offers & promotions', subtitle: 'Limited-time boosts and bonus-coin campaigns.' },
   { key: 'seasonal', title: 'Seasonal & birthday', subtitle: 'Festival wishes and your birthday gift.' },
 ];
