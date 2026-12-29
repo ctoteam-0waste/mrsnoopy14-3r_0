@@ -16,6 +16,7 @@ import { CupSoda, ShoppingBag, Archive, Newspaper as NewsIcon, BookOpen, Databas
 import { addressService, SavedAddress, AddressLabel } from '../services/address';
 import { catalogueService } from '../services/catalogue';
 import { bookingService } from '../services/booking';
+import { PickupDate, dateCard, isSlotError, pickupDateValue, pickupSlotsService, stillOpen } from '../services/pickupSlots';
 import * as Location from 'expo-location';
 import { useTheme, makeStyles } from '../theme';
 import { StatusBarFiller } from '../components/shared/StatusBarFiller';
@@ -259,39 +260,6 @@ function cartFromBooking(categories: any[]) {
   return { cart, condition, kept };
 }
 
-const SLOT_START_HOURS = [9, 12, 15, 18];
-
-const generateDates = () => {
-  const dates = [];
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const now = new Date();
-  // Show today only if it still has at least one slot whose start time hasn't
-  // passed; otherwise skip straight to tomorrow. Always produce 7 days.
-  const todayHasSlot = SLOT_START_HOURS.some((h) => h > now.getHours());
-  let i = todayHasSlot ? 0 : 1;
-  while (dates.length < 7) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    d.setHours(9, 0, 0, 0);
-    dates.push({
-      dateObj: d,
-      day: i === 0 ? 'Today' : days[d.getDay()],
-      num: d.getDate().toString(),
-      fullDate: d.toISOString()
-    });
-    i++;
-  }
-  return dates;
-};
-
-const DATES = generateDates();
-
-const TIMES = [
-  '09:00 AM - 12:00 PM',
-  '12:00 PM - 03:00 PM',
-  '03:00 PM - 06:00 PM',
-  '06:00 PM - 09:00 PM'
-];
 
 // Shows the product photo; if it fails to load, falls back to the category icon.
 function ItemImage({ image, Icon, color }: { image?: any; Icon: any; color: string }) {
@@ -395,8 +363,24 @@ export function SchedulePickupScreen({ navigation, route }: any) {
     const first = firstKey && ALL_ITEMS.find((i) => i.id === parseCartKey(firstKey).id);
     return first ? first.catId : CATEGORIES[0].id;
   });
-  const [selectedDate, setSelectedDate] = useState(DATES[0].fullDate);
+  // Dates and slots from the backend (GET /bookings/slots), loaded each time the screen opens.
+  const [pickupDates, setPickupDates] = useState<PickupDate[] | null>(null);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
+  const choice = useRef({ date: null as string | null, slot: '' });
+  choice.current = { date: selectedDate, slot: selectedTime };
+  const loadSlots = useCallback(() => {
+    setSlotsFailed(false);
+    return pickupSlotsService.get(30)
+      .then((cal) => {
+        setPickupDates(cal.dates);
+        const keep = stillOpen(cal.dates, choice.current.date, choice.current.slot);
+        setSelectedDate(keep.date);
+        setSelectedTime(keep.slot);
+      })
+      .catch(() => setSlotsFailed(true));
+  }, []);
   const [instructions, setInstructions] = useState<string>(() => (editing ? String(editBooking.specialInstruction || '') : ''));
   const [isLoading, setIsLoading] = useState(false);
   // isLoading disables the button only after a re-render; a fast double click on web
@@ -435,6 +419,8 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       }
     })();
   }, []);
+
+  useFocusEffect(useCallback(() => { if (!editing) loadSlots(); }, [editing, loadSlots]));
 
   // Load saved addresses; keep the current selection if it still exists,
   // otherwise fall back to the default (or first) address.
@@ -663,6 +649,10 @@ export function SchedulePickupScreen({ navigation, route }: any) {
       return;
     }
 
+    if (!selectedDate) {
+      showAlert("Pickup date required", "Please choose a pickup date.");
+      return;
+    }
     if (!selectedTime) {
       showAlert("Time slot required", "Please select a pickup time slot.");
       return;
@@ -694,7 +684,7 @@ export function SchedulePickupScreen({ navigation, route }: any) {
 
     const payload: any = {
       categories: payloadCategories,
-      pickupDate: selectedDate,
+      pickupDate: pickupDateValue(selectedDate),
       timeSlot: selectedTime,
       // Booking takes the full ad-hoc address object (not addressId)
       address: {
@@ -776,6 +766,12 @@ export function SchedulePickupScreen({ navigation, route }: any) {
           await onBookingCreated(placed);
           return;
         }
+      }
+      // The day or slot closed after the calendar loaded: say why and load it again.
+      if (isSlotError(error)) {
+        showAlert('Choose another time', error.response.data.message || 'This time slot is no longer available. Please choose another one.');
+        loadSlots();
+        return;
       }
       // Surface the real reason so scheduling failures aren't a dead end.
       const data = error?.response?.data;
@@ -973,43 +969,63 @@ export function SchedulePickupScreen({ navigation, route }: any) {
         <View style={styles.sectionNum}><Text style={styles.sectionNumText}>2</Text></View>
         <Text style={styles.sectionTitle}>Choose pickup date</Text>
       </View>
+      {slotsFailed ? (
+        <View style={styles.slotsNote}>
+          <Text style={styles.slotsNoteText}>Could not load pickup dates. Check your connection and try again.</Text>
+          <TouchableOpacity onPress={loadSlots} style={styles.slotsRetry} accessibilityRole="button"><Text style={styles.slotsRetryText}>Try again</Text></TouchableOpacity>
+        </View>
+      ) : !pickupDates ? (
+        <View style={styles.slotsNote}><ActivityIndicator color={colors.primary} /></View>
+      ) : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateScroller}>
-        {DATES.map((item) => {
-          const isSelected = selectedDate === item.fullDate;
+        {pickupDates.map((item) => {
+          const isSelected = selectedDate === item.date;
+          const card = dateCard(item);
           return (
-            <TouchableOpacity key={item.fullDate} style={[styles.dateBox, isSelected && styles.dateBoxSelected]} onPress={() => setSelectedDate(item.fullDate)}>
-              <Text style={[styles.dateDay, isSelected && styles.dateDaySelected]}>{item.day}</Text>
-              <Text style={[styles.dateNum, isSelected && styles.dateNumSelected]}>{item.num}</Text>
+            <TouchableOpacity
+              key={item.date}
+              style={[styles.dateBox, isSelected && styles.dateBoxSelected, !item.available && styles.dateBoxOff]}
+              onPress={() => { setSelectedDate(item.date); setSelectedTime(''); }}
+              disabled={!item.available}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected, disabled: !item.available }}
+              accessibilityLabel={`${card.day} ${card.num} ${card.month}${item.available ? '' : `, ${item.label}`}`}
+            >
+              <Text style={[styles.dateDay, isSelected && styles.dateDaySelected]}>{card.day}</Text>
+              <Text style={[styles.dateNum, isSelected && styles.dateNumSelected]}>{card.num}</Text>
+              <Text style={[styles.dateMonth, isSelected && styles.dateDaySelected]}>{item.available ? card.month : item.label}</Text>
             </TouchableOpacity>
           )
         })}
       </ScrollView>
+      )}
 
       {/* Time */}
       <View style={[styles.sectionHeader, { marginTop: 8 }]}>
         <View style={styles.sectionNum}><Text style={styles.sectionNumText}>3</Text></View>
         <Text style={styles.sectionTitle}>Choose time slot</Text>
       </View>
+      {pickupDates && !selectedDate ? (
+        <Text style={styles.slotsNoteText}>No pickup dates are open right now. Please check again later.</Text>
+      ) : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timeScroller}>
-        {TIMES.filter((time) => {
-          const selectedDay = new Date(selectedDate).toDateString();
-          const today = new Date().toDateString();
-          if (selectedDay !== today) return true;
-          // Hide past slots for today
-          const startHourStr = time.split(' - ')[0];
-          const [hhmm, period] = [startHourStr.split(':')[0], startHourStr.split(' ')[1]];
-          let slotHour = parseInt(hhmm);
-          if (period === 'PM' && slotHour !== 12) slotHour += 12;
-          return slotHour > new Date().getHours();
-        }).map((time) => {
-          const isSelected = selectedTime === time;
+        {(pickupDates?.find((d) => d.date === selectedDate)?.slots || []).map((slot) => {
+          const isSelected = selectedTime === slot.label;
           return (
-            <TouchableOpacity key={time} style={[styles.timeBox, isSelected && styles.timeBoxSelected]} onPress={() => setSelectedTime(time)}>
-              <Text style={[styles.timeText, isSelected && styles.timeTextSelected]}>{time}</Text>
+            <TouchableOpacity
+              key={slot.id}
+              style={[styles.timeBox, isSelected && styles.timeBoxSelected, !slot.available && styles.timeBoxOff]}
+              onPress={() => setSelectedTime(slot.label)}
+              disabled={!slot.available}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected, disabled: !slot.available }}
+            >
+              <Text style={[styles.timeText, isSelected && styles.timeTextSelected]}>{slot.label}</Text>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
+      )}
 
       {/* Address — saved-address picker (Flipkart style) */}
       <View style={styles.sectionHeader}>
@@ -1255,6 +1271,13 @@ const useStyles = makeStyles((c) => ({
   dateDaySelected: { color: 'rgba(255,255,255,0.7)' },
   dateNum: { fontSize: 24, color: c.text, fontWeight: '800' },
   dateNumSelected: { color: 'white' },
+  dateMonth: { fontSize: 11, color: c.textMuted, fontWeight: '700', marginTop: 2 },
+  dateBoxOff: { opacity: 0.45 },
+  timeBoxOff: { opacity: 0.4 },
+  slotsNote: { paddingVertical: 14, gap: 10, alignItems: 'flex-start' },
+  slotsNoteText: { fontSize: 13, color: c.textMuted, fontWeight: '600', marginBottom: 8 },
+  slotsRetry: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5, borderColor: c.primary },
+  slotsRetryText: { color: c.primary, fontWeight: '800', fontSize: 13 },
 
   timeScroller: { gap: 12, paddingBottom: 16, marginBottom: 10 },
   timeBox: { paddingHorizontal: 20, paddingVertical: 14, backgroundColor: c.surface, borderRadius: 12, elevation: 1, borderWidth: 2, borderColor: 'transparent' },
