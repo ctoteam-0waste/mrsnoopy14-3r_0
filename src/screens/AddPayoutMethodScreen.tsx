@@ -12,7 +12,7 @@ import { WebFooter } from '../components/shared/WebFooter';
 import { profileService } from '../services/profile';
 import {
   payoutService, PayoutMethod, NewPayoutMethod, OTP_PURPOSE_ADD_METHOD,
-  canAddBank, methodLabel, formatDateTime, payoutErrorMessage, otpWaitSeconds, isLinkedToAnotherUser,
+  canAddBank, methodLabel, formatDateTime, payoutErrorMessage, otpWaitSeconds, isLinkedToAnotherUser, UPI_PAYOUTS, MAX_BANK_METHODS,
 } from '../services/payout';
 import { showSupport } from '../utils/support';
 import { trackEvent } from '../utils/analytics';
@@ -86,10 +86,10 @@ export function AddPayoutMethodScreen({ navigation }: any) {
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [slow, setSlow] = useState(false);
 
-  // Two bank accounts saved: the third can only be a UPI ID.
+  // Two bank accounts saved: the third can only be a UPI ID (or, before UPI payouts, none).
   useEffect(() => {
     payoutService.listMethods()
-      .then((list) => { if (list && !canAddBank(list)) { setBankAllowed(false); setKind('upi'); } })
+      .then((list) => { if (list && !canAddBank(list)) { setBankAllowed(false); if (UPI_PAYOUTS) setKind('upi'); } })
       .catch(() => {});
   }, []);
 
@@ -205,7 +205,7 @@ export function AddPayoutMethodScreen({ navigation }: any) {
         setStep('form');
         showAlert(
           'Account already linked',
-          'This bank account or UPI ID is already linked to another KarmaVerse account. Please use a different account or contact support if you believe this is a mistake.',
+          `This ${UPI_PAYOUTS ? 'bank account or UPI ID' : 'bank account'} is already linked to another KarmaVerse account. Please use a different account or contact support if you believe this is a mistake.`,
           [
             { text: 'Use another account', style: 'cancel' },
             { text: 'Contact support', onPress: () => setTimeout(showSupport, 300) },
@@ -234,9 +234,14 @@ export function AddPayoutMethodScreen({ navigation }: any) {
   const fieldError = (key: keyof typeof errors) =>
     touched[key] && errors[key] ? <Text style={styles.fieldError}>{errors[key]}</Text> : null;
 
-  const renderForm = () => (
+  const renderForm = () => (!UPI_PAYOUTS && !bankAllowed) ? (
+    <View style={{ gap: 16 }}>
+      <Text style={styles.limitNote}>You can save up to {MAX_BANK_METHODS} bank accounts. Remove one to add another.</Text>
+      <PrimaryButton label="Back" onPress={goBack} />
+    </View>
+  ) : (
     <>
-      <View style={styles.segment}>
+      {UPI_PAYOUTS && <View style={styles.segment}>
         {(['bank', 'upi'] as Kind[]).map((k) => (
           <TouchableOpacity
             key={k}
@@ -253,9 +258,9 @@ export function AddPayoutMethodScreen({ navigation }: any) {
             <Text style={[styles.segmentText, kind === k && styles.segmentTextActive]}>{k === 'bank' ? 'Bank account' : 'UPI ID'}</Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </View>}
 
-      {!bankAllowed && <Text style={styles.limitNote}>You already have 2 bank accounts, so this one can only be a UPI ID.</Text>}
+      {UPI_PAYOUTS && !bankAllowed && <Text style={styles.limitNote}>You already have 2 bank accounts, so this one can only be a UPI ID.</Text>}
 
       {kind === 'bank' ? (
         <>
@@ -434,7 +439,7 @@ export function AddPayoutMethodScreen({ navigation }: any) {
     );
   };
 
-  const title = step === 'otp' ? 'Verify' : 'Add bank account or UPI';
+  const title = step === 'otp' ? 'Verify' : UPI_PAYOUTS ? 'Add bank account or UPI' : 'Add bank account';
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>

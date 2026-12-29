@@ -15,7 +15,7 @@ import { WebFooter } from '../components/shared/WebFooter';
 import { profileService } from '../services/profile';
 import { streakService } from '../services/streak';
 import {
-  payoutService, PayoutMethod, WithdrawQuote, MAX_PAYOUT_METHODS, OTP_PURPOSE_WITHDRAW,
+  payoutService, PayoutMethod, WithdrawQuote, MAX_PAYOUT_METHODS, OTP_PURPOSE_WITHDRAW, UPI_PAYOUTS, usableTypes,
   canAddBank, methodLabel, withdrawalAccountLabel, withdrawalMoney, isUsable, formatDateTime, formatInr, payoutErrorMessage, otpWaitSeconds, newIdempotencyKey,
 } from '../services/payout';
 import { LedgerType, PICKUP_RATE, STREAK_TIERS } from '../utils/streakTiers';
@@ -129,7 +129,7 @@ export function WithdrawScreen({ navigation, route, initialMethods }: any) {
   const loadMethods = useCallback(async () => {
     try {
       const list = await payoutService.listMethods();
-      if (list) setMethods(list);
+      if (list) setMethods(usableTypes(list));
     } catch {}
   }, []);
 
@@ -563,10 +563,10 @@ export function WithdrawScreen({ navigation, route, initialMethods }: any) {
       {methods.length < MAX_PAYOUT_METHODS ? (
         <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('AddPayoutMethod')} activeOpacity={0.85}>
           <Plus size={18} color={colors.primary} />
-          <Text style={styles.addBtnText}>{!canAddBank(methods) ? 'Add a UPI ID' : methods.length ? 'Add another account' : 'Add bank account or UPI ID'}</Text>
+          <Text style={styles.addBtnText}>{!canAddBank(methods) ? 'Add a UPI ID' : methods.length ? 'Add another account' : UPI_PAYOUTS ? 'Add bank account or UPI ID' : 'Add bank account'}</Text>
         </TouchableOpacity>
       ) : (
-        <Text style={styles.note}>You can save up to {MAX_PAYOUT_METHODS} accounts. Remove one to add another.</Text>
+        <Text style={styles.note}>You can save up to {MAX_PAYOUT_METHODS} {UPI_PAYOUTS ? 'accounts' : 'bank accounts'}. Remove one to add another.</Text>
       )}
 
       <View style={styles.actions}>

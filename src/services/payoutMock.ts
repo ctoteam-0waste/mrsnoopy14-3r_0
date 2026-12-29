@@ -66,7 +66,7 @@ export const mockPayoutService: PayoutService = {
     await wait(900);
     if (otpToken !== 'mock-otp-token') throw fail(400, 'Your code has expired. Please request a new one.');
     if (methods.length >= 3) throw fail(400, 'You can save up to 3 accounts. Remove one to add another.');
-    if (input.type === 'bank' && methods.filter((x) => x.type === 'bank').length >= 2) throw fail(400, 'The third account can only be a UPI ID.');
+    if (input.type === 'bank' && methods.filter((x) => x.type === 'bank').length >= 2) throw fail(400, 'You can save up to 2 bank accounts.');
     const key = input.type === 'bank' ? input.accountNumber : input.vpa.toLowerCase();
     if (methods.some((x) => x.type === input.type && x.maskedAccount === masked(input))) throw fail(409, 'You have already saved this account');
     const reject = input.type === 'bank' && key.endsWith('2222');

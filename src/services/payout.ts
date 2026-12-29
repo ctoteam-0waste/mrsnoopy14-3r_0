@@ -16,9 +16,15 @@ export const PAYOUT_MOCK = process.env.EXPO_PUBLIC_PAYOUT_MOCK === '1';
 
 export const OTP_PURPOSE_ADD_METHOD = 'add-payout-method';
 export const OTP_PURPOSE_WITHDRAW = 'withdrawal';
-export const MAX_PAYOUT_METHODS = 3;
+// Payouts to a UPI ID come in phase 2 (backend's call, 29 Dec 2026). Until then only bank
+// accounts can be added or used; set this to true to bring UPI back.
+export const UPI_PAYOUTS = false;
 // With two bank accounts saved, the third account can only be a UPI ID.
 export const MAX_BANK_METHODS = 2;
+export const MAX_PAYOUT_METHODS = UPI_PAYOUTS ? 3 : MAX_BANK_METHODS;
+
+// The saved accounts that can be used now (no UPI IDs before phase 2).
+export const usableTypes = (methods: PayoutMethod[]) => (UPI_PAYOUTS ? methods : methods.filter((m) => m.type === 'bank'));
 
 // NAME_MISMATCH is under review by our team; it ends VERIFIED or REJECTED.
 export type PayoutMethodStatus = 'VALIDATING' | 'VERIFIED' | 'NAME_MISMATCH' | 'FAILED' | 'REJECTED';
