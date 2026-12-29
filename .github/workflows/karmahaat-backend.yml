@@ -1,20 +1,26 @@
-name: CI
+name: Karma Haat backend
 
 on:
   push:
     branches: [main]
+    paths: ['karmahaat-backend/**', '.github/workflows/karmahaat-backend.yml']
   pull_request:
+    paths: ['karmahaat-backend/**', '.github/workflows/karmahaat-backend.yml']
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: karmahaat-backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: karmahaat-backend/package-lock.json
       # The tests start a real MongoDB (in memory); keep its download between runs.
       - uses: actions/cache@v4
         with:

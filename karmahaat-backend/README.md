@@ -41,7 +41,7 @@ Once it runs:
 | `src/routes/store.ts`, `src/routes/admin.ts` | HTTP endpoints. |
 | `openapi.yaml` | API contract for the app. Update it when an endpoint changes; CI lints it. |
 | `public/admin/` | Admin screens (one static page over `/admin`). |
-| `.github/workflows/ci.yml`, `Dockerfile` | CI (typecheck, tests, build, contract lint) and the production image. |
+| `../.github/workflows/karmahaat-backend.yml`, `Dockerfile` | CI (typecheck, tests, build, contract lint) and the production image. |
 
 ## API (for the app)
 
