@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karma Haat admin</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b72; --line:#e3e3e8; --bg:#f7f7f9; --card:#fff; --accent:#2f6b4f; --warn:#b3261e; --chip:#eef3f0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:16px; align-items:center; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  nav button { background:none; border:0; padding:8px 10px; border-radius:6px; cursor:pointer; color:var(--muted); font:inherit; }
+  nav button.on { background:var(--chip); color:var(--accent); font-weight:600; }
+  header .who { margin-left:auto; color:var(--muted); font-size:13px; }
+  main { padding:20px; max-width:1200px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  tr.click { cursor:pointer; } tr.click:hover { background:#fafafa; }
+  input, select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  textarea { width:100%; min-height:70px; }
+  label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+  .btn { padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; font:inherit; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn.danger { color:var(--warn); border-color:#f0c9c6; }
+  .chip { display:inline-block; padding:1px 8px; border-radius:99px; background:var(--chip); font-size:12px; }
+  .chip.live { background:#dff1e6; color:#1d5c3a; } .chip.draft { background:#f1f1f4; } .chip.hidden { background:#fbe9e7; color:#8a2a22; }
+  .muted { color:var(--muted); } .err { color:var(--warn); }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; } .thumbs img { width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--line); }
+  .thumbs .t { position:relative; } .thumbs .t button { position:absolute; top:-6px; right:-6px; border-radius:50%; width:20px; height:20px; border:1px solid var(--line); background:#fff; cursor:pointer; line-height:1; padding:0; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; display:none; z-index:9; max-width:90vw; }
+  #toast.err { background:var(--warn); }
+  .login { max-width:420px; margin:80px auto; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:#fafafa; padding:8px; border-radius:6px; margin:0; }
+  .bar { height:8px; background:var(--accent); border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const API = location.origin;
+const TOKEN_KEY = 'kh_admin_token';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const rupees = (p) => '₹' + (Number(p || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const when = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+let tab = 'orders';
+
+function toast(msg, isErr) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = isErr ? 'err' : '';
+  t.style.display = 'block';
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => (t.style.display = 'none'), 4000);
+}
+
+async function api(method, path, body, contentType) {
+  const headers = { authorization: 'Bearer ' + sessionStorage.getItem(TOKEN_KEY) };
+  let payload;
+  if (body instanceof Blob) { headers['content-type'] = contentType || body.type; payload = body; }
+  else if (body !== undefined) { headers['content-type'] = 'application/json'; payload = JSON.stringify(body); }
+  const res = await fetch(API + path, { method, headers, body: payload });
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
+  if (res.status === 401 || res.status === 403) { sessionStorage.removeItem(TOKEN_KEY); render(); throw new Error('Sign in again with an admin token.'); }
+  if (!res.ok) throw new Error(data?.error?.message || 'Request failed (' + res.status + ')');
+  return data;
+}
+async function act(fn, okMsg) {
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, true); return undefined; }
+}
+
+// ---------------------------------------------------------------- shell
+function render() {
+  const app = $('#app');
+  if (!sessionStorage.getItem(TOKEN_KEY)) {
+    app.innerHTML = `<div class="card login"><h2>Karma Haat admin</h2>
+      <p class="muted">Paste your KarmaVerse admin token. On the dev server use <code>dev:ops1:admin</code>.</p>
+      <form id="lf" class="row"><input id="tok" style="flex:1" placeholder="Token" autocomplete="off"><button class="btn primary">Sign in</button></form></div>`;
+    $('#lf').onsubmit = async (e) => {
+      e.preventDefault();
+      sessionStorage.setItem(TOKEN_KEY, $('#tok').value.trim());
+      if (await act(() => api('GET', '/admin/settings'))) render();
+    };
+    return;
+  }
+  const tabs = [['orders', 'Orders'], ['products', 'Products'], ['pins', 'PIN codes'], ['settings', 'Settings'], ['audit', 'Audit log'], ['funnel', 'Funnel']];
+  app.innerHTML = `<header><h1>Karma Haat admin</h1><nav>${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <span class="who"><button class="btn" id="out">Sign out</button></span></header><main id="main"></main>`;
+  app.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; render(); }));
+  $('#out').onclick = () => { sessionStorage.removeItem(TOKEN_KEY); render(); };
+  ({ orders, products, pins, settings, audit, funnel })[tab]($('#main'));
+}
+
+// ---------------------------------------------------------------- orders
+const STATUSES = ['placed', 'confirmed', 'packed', 'ready_for_collection', 'shipped', 'collected', 'delivered', 'cancelled'];
+const NEXT = { placed: ['confirmed'], confirmed: ['packed'], packed: ['ready_for_collection', 'shipped'], ready_for_collection: ['collected'], shipped: ['delivered'] };
+
+async function orders(el, filter = {}) {
+  el.innerHTML = `<div class="card row">
+      <select id="st"><option value="">All statuses</option>${STATUSES.map((s) => `<option ${filter.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ap" ${filter.approval ? 'checked' : ''}> Laptop approvals waiting</label>
+      <input id="q" placeholder="Order number, e.g. KV-100001" value="${esc(filter.q)}"><button class="btn" id="go">Search</button></div>
+    <div class="card" id="list"><p class="muted">Loading…</p></div>`;
+  const reload = () => orders(el, { status: $('#st').value || undefined, approval: $('#ap').checked || undefined, q: $('#q').value.trim() || undefined });
+  $('#go').onclick = reload; $('#st').onchange = reload; $('#ap').onchange = reload;
+  $('#q').onkeydown = (e) => e.key === 'Enter' && reload();
+  const qs = new URLSearchParams();
+  if (filter.status) qs.set('status', filter.status);
+  if (filter.approval) qs.set('approval', 'pending');
+  if (filter.q) qs.set('q', filter.q);
+  const data = await act(() => api('GET', '/admin/orders?' + qs));
+  if (!data) return;
+  $('#list').innerHTML = data.orders.length ? `<table><tr><th>Order</th><th>Placed</th><th>Status</th><th>Items</th><th>Paid</th><th>Fulfilment</th></tr>
+    ${data.orders.map((o) => `<tr class="click" data-id="${esc(o.id)}"><td><b>${esc(o.orderNumber)}</b>${o.requiresApproval && o.status === 'placed' ? ' <span class="chip">needs approval</span>' : ''}</td>
+      <td>${when(o.createdAt)}</td><td><span class="chip">${esc(o.statusLabel)}</span></td>
+      <td>${o.items.map((i) => esc(i.qty + ' × ' + i.name)).join('<br>')}</td>
+      <td>${o.totals.kcUsed} KC${o.totals.moneyPaise ? ' + ' + rupees(o.totals.moneyPaise) : ''}</td><td>${esc(o.fulfilment)}</td></tr>`).join('')}</table>`
+    : '<p class="muted">No orders match.</p>';
+  $('#list').querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => orderDetail(el, tr.dataset.id)));
+}
+
+async function orderDetail(el, id) {
+  const data = await act(() => api('GET', '/admin/orders/' + id));
+  if (!data) return;
+  const o = data.order;
+  const next = NEXT[o.status] || [];
+  const canCancel = ['placed', 'confirmed', 'packed', 'ready_for_collection', 'shipped'].includes(o.status);
+  const a = o.address;
+  el.innerHTML = `<p><button class="btn" id="back">← Orders</button></p>
+   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(o.orderNumber)}</h2><span class="chip">${esc(o.statusLabel)}</span></div>
+    <p class="muted">${when(o.createdAt)} · user ${esc(o.userId)} · ${esc(o.fulfilment)}${o.requiresApproval ? ' · needs approval' : ''}</p>
+    <table><tr><th>Item</th><th>Qty</th><th>KC</th><th>Price</th></tr>${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.kcPrice}</td><td>${rupees(i.pricePaise)}</td></tr>`).join('')}</table>
+    <p>Total ${o.totals.totalKc} KC / ${rupees(o.totals.totalPaise)} · paid <b>${o.totals.kcUsed} KC + ${rupees(o.totals.moneyPaise)}</b>
+      ${o.payment?.razorpayPaymentId ? ` · Razorpay ${esc(o.payment.razorpayPaymentId)}` : ''}</p>
+    ${a ? `<p>Deliver to: ${esc([a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pin].filter(Boolean).join(', '))}</p>` : ''}</div>
+   <div class="card"><h3>Actions</h3>
+    <div class="row">${next.map((s) => `<button class="btn primary" data-s="${s}">${s === 'confirmed' && o.requiresApproval ? 'Approve and confirm' : 'Mark ' + s.replace(/_/g, ' ')}</button>`).join('') || '<span class="muted">No next step.</span>'}</div>
+    ${next.includes('collected') ? '<p class="muted">Ask the customer for their order number before marking collected.</p>' : ''}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="row">
+      ${canCancel ? '<button class="btn danger" id="cancel">Cancel and refund</button>' : ''}
+      <input id="rkc" type="number" min="0" placeholder="Refund KC" style="width:110px"><input id="rrs" type="number" min="0" step="0.01" placeholder="Refund ₹" style="width:110px">
+      <button class="btn" id="refund">Partial refund</button></div></div>
+   <div class="card"><h3>History</h3><table>${(o.history || []).map((h) => `<tr><td>${when(h.at)}</td><td>${esc(h.status)}</td><td>${esc(h.by)}</td><td class="muted">${esc(h.note)}</td></tr>`).join('')}</table>
+    ${(o.refundsDetail || []).length ? `<h3>Refunds</h3><table><tr><th>When</th><th>KC</th><th>Money</th><th>KC status</th><th>Money status</th><th>Reason</th></tr>${o.refundsDetail.map((r) => `<tr><td>${when(r.createdAt)}</td><td>${r.kc}</td><td>${rupees(r.paise)}</td><td>${esc(r.kcStatus)}</td><td>${esc(r.moneyStatus)}</td><td>${esc(r.reason)}</td></tr>`).join('')}</table>` : ''}</div>`;
+  $('#back').onclick = () => orders(el);
+  el.querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
+    const body = { status: b.dataset.s };
+    if (body.status === 'collected') {
+      const n = prompt('Order number the customer shows:');
+      if (!n) return;
+      body.orderNumber = n;
+    }
+    if (await act(() => api('POST', `/admin/orders/${id}/status`, body), 'Updated.')) orderDetail(el, id);
+  }));
+  if ($('#cancel')) $('#cancel').onclick = async () => {
+    const reason = prompt('Why is this order being cancelled? The customer is refunded.');
+    if (reason && (await act(() => api('POST', `/admin/orders/${id}/cancel`, { reason }), 'Cancelled.'))) orderDetail(el, id);
+  };
+  $('#refund').onclick = async () => {
+    const kc = Math.round(Number($('#rkc').value || 0));
+    const paise = Math.round(Number($('#rrs').value || 0) * 100);
+    if (!kc && !paise) return toast('Enter a KC or ₹ amount.', true);
+    const reason = prompt(`Refund ${kc} KC and ${rupees(paise)}. Reason:`);
+    if (reason && (await act(() => api('POST', `/admin/orders/${id}/refund`, { kc, paise, reason }), 'Refund started.'))) orderDetail(el, id);
+  };
+}
+
+// ---------------------------------------------------------------- products
+async function products(el) {
+  el.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn primary" id="new">New product</button></div><div class="card" id="list"><p class="muted">Loading…</p></div>`;
+  $('#new').onclick = () => productForm(el, null);
+  const data = await act(() => api('GET', '/admin/products'));
+  if (!data) return;
+  $('#list').innerHTML = `<table><tr><th></th><th>Product</th><th>Status</th><th>KC</th><th>Price</th><th>Stock</th><th>Sold</th></tr>
+    ${data.products.map((p) => `<tr class="click" data-id="${esc(p._id)}"><td>${p.images[0] ? `<img src="${esc(p.images[0])}" style="width:40px;height:40px;object-fit:cover;border-radius:4px">` : ''}</td>
+      <td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.category)} · ${esc(p.slug)}</span></td>
+      <td><span class="chip ${esc(p.status)}">${esc(p.status)}</span></td><td>${p.kcPrice}</td><td>${rupees(p.pricePaise)}</td>
+      <td>${p.stock === 0 ? '<span class="err">0</span>' : p.stock}</td><td>${p.soldCount}</td></tr>`).join('')}</table>`;
+  $('#list').querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => productForm(el, data.products.find((p) => p._id === tr.dataset.id))));
+}
+
+function productForm(el, p) {
+  const isNew = !p;
+  p = p || { slug: '', name: '', description: '', category: '', tags: [], images: [], kcPrice: 0, pricePaise: 0, stock: 0, warranty: '', returnTerms: '', partner: '', gstRatePct: 18, hsnCode: '', maxPerUser: null, requiresApproval: false, deliverable: true, status: 'draft' };
+  let images = [...p.images];
+  const f = (k, label, type = 'text', extra = '') => `<label>${label}<input name="${k}" type="${type}" value="${esc(p[k] ?? '')}" ${extra}></label>`;
+  el.innerHTML = `<p><button class="btn" id="back">← Products</button></p>
+   <form class="card" id="pf"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${isNew ? 'New product' : esc(p.name)}</h2>${isNew ? '' : `<span class="chip ${esc(p.status)}">${esc(p.status)}</span>`}</div>
+    <div class="grid" style="margin-top:12px">
+      ${f('name', 'Name')}${f('slug', 'Slug (web address)', 'text', 'pattern="[a-z0-9-]+"')}${f('category', 'Category')}
+      <label>KC price<input name="kcPrice" type="number" min="0" value="${p.kcPrice}"></label>
+      <label>Rupee price (₹, incl. GST)<input name="rupees" type="number" min="0" step="0.01" value="${(p.pricePaise / 100).toFixed(2)}"></label>
+      ${isNew ? `<label>Stock<input name="stock" type="number" min="0" value="${p.stock}"></label>` : ''}
+      <label>GST %<input name="gstRatePct" type="number" min="0" max="28" step="0.01" value="${p.gstRatePct}"></label>
+      ${f('hsnCode', 'HSN code')}${f('partner', 'Partner')}
+      <label>Max per user (blank = no limit)<input name="maxPerUser" type="number" min="1" value="${p.maxPerUser ?? ''}"></label>
+      <label>Tags (comma separated)<input name="tags" value="${esc(p.tags.join(', '))}"></label>
+    </div>
+    <div class="row" style="margin:10px 0">
+      <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" name="deliverable" ${p.deliverable ? 'checked' : ''}> Can be delivered</label>
+      <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" name="requiresApproval" ${p.requiresApproval ? 'checked' : ''}> Orders need approval</label></div>
+    <label>Description<textarea name="description">${esc(p.description)}</textarea></label>
+    <div class="grid" style="margin-top:10px"><label>Warranty<textarea name="warranty">${esc(p.warranty)}</textarea></label><label>Return terms<textarea name="returnTerms">${esc(p.returnTerms)}</textarea></label></div>
+    <h3>Images</h3><div class="thumbs" id="thumbs"></div>
+    <div class="row" style="margin-top:8px"><input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple><span class="muted">JPEG, PNG or WebP, up to 5 MB each. The first image is the main one.</span></div>
+    ${isNew ? '' : '<label style="margin-top:10px">Reason for this change (for the audit log)<input name="reason"></label>'}
+    <div class="row" style="margin-top:14px"><button class="btn primary">Save</button>
+      ${isNew ? '' : `${p.status === 'live' ? '<button type="button" class="btn danger" id="hide">Hide from store</button>' : '<button type="button" class="btn" id="pub">Publish</button>'}`}</div>
+   </form>
+   ${isNew ? '' : `<div class="card"><h3>Stock</h3><div class="row">Now <b>${p.stock}</b>
+      <input id="ns" type="number" min="0" placeholder="New count" style="width:110px"><input id="nsr" placeholder="Reason, e.g. stock take" style="flex:1"><button class="btn" id="setstock">Set stock</button></div></div>`}`;
+  const drawThumbs = () => {
+    $('#thumbs').innerHTML = images.map((u, i) => `<div class="t"><img src="${esc(u)}" alt=""><button type="button" data-i="${i}" title="Remove">×</button></div>`).join('') || '<span class="muted">No images yet.</span>';
+    $('#thumbs').querySelectorAll('button').forEach((b) => (b.onclick = () => { images.splice(Number(b.dataset.i), 1); drawThumbs(); }));
+  };
+  drawThumbs();
+  $('#back').onclick = () => products(el);
+  $('#file').onchange = async (e) => {
+    for (const file of e.target.files) {
+      const r = await act(() => api('POST', '/admin/uploads', file, file.type), 'Uploaded ' + file.name);
+      if (r) images.push(r.url);
+    }
+    e.target.value = '';
+    drawThumbs();
+  };
+  $('#pf').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = {
+      name: fd.get('name'), slug: fd.get('slug'), category: fd.get('category'), description: fd.get('description'),
+      kcPrice: Math.round(Number(fd.get('kcPrice'))), pricePaise: Math.round(Number(fd.get('rupees')) * 100),
+      gstRatePct: Number(fd.get('gstRatePct')), hsnCode: fd.get('hsnCode'), partner: fd.get('partner'),
+      maxPerUser: fd.get('maxPerUser') ? Math.round(Number(fd.get('maxPerUser'))) : null,
+      tags: String(fd.get('tags')).split(',').map((t) => t.trim()).filter(Boolean),
+      deliverable: fd.get('deliverable') === 'on', requiresApproval: fd.get('requiresApproval') === 'on',
+      warranty: fd.get('warranty'), returnTerms: fd.get('returnTerms') || undefined, images,
+    };
+    if (isNew) body.stock = Math.round(Number(fd.get('stock')));
+    else if (fd.get('reason')) body.reason = fd.get('reason');
+    const r = await act(() => (isNew ? api('POST', '/admin/products', body) : api('PATCH', '/admin/products/' + p._id, body)), 'Saved.');
+    if (r) productForm(el, r.product);
+  };
+  if (!isNew) {
+    const refresh = async () => { const d = await act(() => api('GET', '/admin/products')); const np = d?.products.find((x) => x._id === p._id); if (np) productForm(el, np); };
+    if ($('#pub')) $('#pub').onclick = async () => { if (await act(() => api('POST', `/admin/products/${p._id}/publish`), 'Live in the store.')) refresh(); };
+    if ($('#hide')) $('#hide').onclick = async () => { if (confirm('Hide this product from the store?') && (await act(() => api('POST', `/admin/products/${p._id}/hide`), 'Hidden.'))) refresh(); };
+    $('#setstock').onclick = async () => {
+      const stock = $('#ns').value, reason = $('#nsr').value.trim();
+      if (stock === '' || !reason) return toast('Enter the new count and a reason.', true);
+      if (await act(() => api('PUT', `/admin/products/${p._id}/stock`, { stock: Math.round(Number(stock)), reason }), 'Stock updated.')) refresh();
+    };
+  }
+}
+
+// ---------------------------------------------------------------- PIN codes
+async function pins(el) {
+  el.innerHTML = `<div class="card"><h3>Add or change PIN codes</h3>
+    <p class="muted">One per line: <code>PIN, yes/no, state</code> — for example <code>560001, yes, Karnataka</code>.</p>
+    <textarea id="pt" placeholder="560001, yes, Karnataka"></textarea><p><button class="btn primary" id="save">Save PIN codes</button></p></div>
+    <div class="card" id="list"><p class="muted">Loading…</p></div>`;
+  $('#save').onclick = async () => {
+    const lines = $('#pt').value.split('\n').map((l) => l.trim()).filter(Boolean);
+    const pinsIn = [];
+    for (const l of lines) {
+      const [pin, yes, state] = l.split(',').map((s) => s?.trim());
+      if (!/^\d{6}$/.test(pin || '')) return toast('Not a 6-digit PIN: ' + l, true);
+      pinsIn.push({ pin, serviceable: !/^(no|n|false|0)$/i.test(yes || 'yes'), state: state || undefined });
+    }
+    if (!pinsIn.length) return toast('Enter at least one PIN.', true);
+    if (await act(() => api('PUT', '/admin/pincodes', { pins: pinsIn }), `Saved ${pinsIn.length} PIN codes.`)) pins(el);
+  };
+  const data = await act(() => api('GET', '/admin/pincodes'));
+  if (!data) return;
+  $('#list').innerHTML = `<p class="muted">${data.pincodes.length} PIN codes</p><table><tr><th>PIN</th><th>Delivers</th><th>State</th></tr>
+    ${data.pincodes.map((p) => `<tr><td>${esc(p.pin)}</td><td>${p.serviceable ? 'Yes' : '<span class="err">No</span>'}</td><td>${esc(p.state)}</td></tr>`).join('')}</table>`;
+}
+
+// ---------------------------------------------------------------- settings
+async function settings(el) {
+  const data = await act(() => api('GET', '/admin/settings'));
+  if (!data) return;
+  const s = data.settings;
+  el.innerHTML = `<form class="card" id="sf"><h3>Store settings</h3><div class="grid">
+    <label>Delivery charge (KC)<input name="deliveryChargeKc" type="number" min="0" value="${s.deliveryChargeKc}"></label>
+    <label>Delivery charge (₹)<input name="deliveryRupees" type="number" min="0" step="0.01" value="${(s.deliveryChargePaise / 100).toFixed(2)}"></label>
+    <label>Days to collect<input name="collectionDays" type="number" min="1" max="30" value="${s.collectionDays}"></label>
+    <label>Office name<input name="officeName" value="${esc(s.officeName)}"></label>
+    <label>Office hours<input name="officeHours" value="${esc(s.officeHours)}"></label></div>
+    <label style="margin-top:10px">Office address<textarea name="officeAddress">${esc(s.officeAddress)}</textarea></label>
+    <p class="muted">Subscribers always get free delivery.</p><button class="btn primary">Save</button></form>`;
+  $('#sf').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await act(() => api('PUT', '/admin/settings', {
+      deliveryChargeKc: Math.round(Number(fd.get('deliveryChargeKc'))), deliveryChargePaise: Math.round(Number(fd.get('deliveryRupees')) * 100),
+      collectionDays: Math.round(Number(fd.get('collectionDays'))), officeName: fd.get('officeName'), officeHours: fd.get('officeHours'), officeAddress: fd.get('officeAddress'),
+    }), 'Settings saved.');
+  };
+}
+
+// ---------------------------------------------------------------- audit
+async function audit(el) {
+  el.innerHTML = '<div class="card" id="list"><p class="muted">Loading…</p></div>';
+  const data = await act(() => api('GET', '/admin/audit'));
+  if (!data) return;
+  $('#list').innerHTML = `<table><tr><th>When</th><th>Who</th><th>What</th><th>Reason</th><th>Change</th></tr>
+    ${data.entries.map((a) => `<tr><td>${when(a.createdAt)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}<br><span class="muted">${esc(a.entityId)}</span></td><td>${esc(a.reason)}</td>
+      <td><details><summary class="muted">show</summary><pre>${esc(JSON.stringify({ before: a.before, after: a.after }, null, 1))}</pre></details></td></tr>`).join('')}</table>`;
+}
+
+// ---------------------------------------------------------------- funnel
+async function funnel(el, days = 1) {
+  el.innerHTML = `<div class="card row">Last <select id="d">${[1, 7, 30].map((d) => `<option ${d === days ? 'selected' : ''} value="${d}">${d} day${d > 1 ? 's' : ''}</option>`).join('')}</select></div><div class="card" id="f"><p class="muted">Loading…</p></div>`;
+  $('#d').onchange = () => funnel(el, Number($('#d').value));
+  const data = await act(() => api('GET', '/admin/funnel?days=' + days));
+  if (!data) return;
+  const top = Math.max(1, ...data.funnel.map((s) => s.users));
+  $('#f').innerHTML = `<table><tr><th>Step</th><th>People</th><th>Events</th><th style="width:40%"></th></tr>
+    ${data.funnel.map((s) => `<tr><td>${esc(s.step.replace(/_/g, ' '))}</td><td>${s.users}</td><td>${s.events}</td><td><div class="bar" style="width:${(100 * s.users) / top}%"></div></td></tr>`).join('')}</table>
+    <p>Payment failures: <b>${data.paymentFailures}</b> · Searches with no results: <b>${data.searchesWithNoResults}</b></p>
+    <p class="muted">Counts signed-in people only. The full dashboard belongs in the analytics tool.</p>`;
+}
+
+render();
+</script>
+</body>
+</html>
