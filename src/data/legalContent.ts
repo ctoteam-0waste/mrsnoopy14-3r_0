@@ -23,8 +23,8 @@ export interface LegalDoc {
 
 export const TERMS: LegalDoc = {
   title: 'Terms & conditions',
-  version: '2.2',
-  updated: '13 November 2026',
+  version: '2.4',
+  updated: '30 December 2026',
   intro:
     `KarmaVerse is operated by 3R ZeroWaste Private Limited (CIN U37200UP2020PTC131568) ("Company", "we", "us", "our"), with its registered office at 1/12 Pal Road, Shipra Suncity, Indirapuram, Ghaziabad, Uttar Pradesh 201010, and its operating office at Plot 62, Sector 8, IMT Manesar, Gurugram, Haryana 122051. These Terms & Conditions ("Terms") govern your access to and use of the KarmaVerse app, website, and related services (the "Service"). Our Privacy Policy is incorporated by reference and forms part of your agreement with us. By creating an account, scheduling a pickup, or otherwise using the Service, you confirm that you have read and accepted these Terms. If you do not accept them, you must not use the Service.`,
   sections: [
@@ -34,11 +34,11 @@ export const TERMS: LegalDoc = {
       bullets: [
         'What we do — we collect segregated recyclable waste from your address, free of charge, in areas we currently serve.',
         'What you get — KarmaCoins XP, loyalty reward points. They are not money and not a payment instrument.',
-        'Welcome bonus — 500 KarmaCoins XP once, when you sign up (Early Bird offer, while it runs). It redeems at the same rate and from the same date as quiz and referral coins.',
+        'Welcome bonus — 500 KarmaCoins XP once, when you sign up (Early Bird offer, while it runs). It redeems at the same rate as quiz and referral coins.',
         'No cash at pickup — Agents do not pay cash for your material. Every Pickup is rewarded only in KarmaCoins XP, which you can later redeem in the app.',
         'Where we operate — Gurugram, Haryana and nearby areas within 50 km of central Gurugram, at present. The app checks your exact address when you book; bookings outside a live service area cannot be accepted.',
-        'Cashing out — redemption opens on the dates in the KarmaCoins XP section. Payouts run through RazorpayX and require KYC.',
-        'Rate for quiz, referral & welcome bonus coins — depends on your unbroken verified-pickup streak at the moment you redeem.',
+        'Cashing out — withdraw your coins as money to your own bank account, through RazorpayX. Withdrawals open on the date we announce in the app.',
+        'Rate for quiz, referral & welcome bonus coins — depends on your Streak at the moment you redeem. A verified pickup, the daily quiz, or a successful referral each keep it going.',
         'Rate for pickup coins — always the best rate: 10 coins = ₹1. Your streak does not affect it.',
         'Age — you must be 18 or older to use KarmaVerse.',
         'Complaints — in-app "Need help?" first, then our Grievance Officer. Escalation rights are preserved.',
@@ -54,7 +54,7 @@ export const TERMS: LegalDoc = {
         'Pickup Address — the address and coordinates you select or confirm in the app for a given Pickup.',
         'Service Area — a geographic boundary within which Pickups are currently offered.',
         'Serviceability Check — the automated validation that determines whether a Pickup Address falls within an active Service Area.',
-        'Streak — your run of consecutive days on which a Pickup was completed and verified.',
+        'Streak — your run of consecutive days (midnight to midnight, Indian Standard Time) on which you completed at least one of these: a verified Pickup, the daily eco-quiz, or a successful referral. It is shown in the app as your Reward Streak.',
         'Wallet — the in-app record of your KarmaCoins XP balance and transaction history.',
       ],
     },
@@ -75,7 +75,7 @@ export const TERMS: LegalDoc = {
         'One account per person. Duplicate, automated, or fraudulently created accounts may be suspended or terminated and any associated KarmaCoins XP forfeited.',
         'You are responsible for keeping your credentials, device, and registered mobile number secure, and for all activity under your account.',
         'Notify us promptly through in-app support if you believe your account has been accessed without authorisation. Until you do, activity under your account is treated as yours.',
-        'We may require verification of your mobile number, email, or identity before enabling certain features, including redemption payouts.',
+        'We may require verification of your mobile number or email before enabling certain features. A verified mobile number is needed to book a Pickup, to receive referral coins, and to withdraw coins.',
         'Optional profile questions — age, gender, marital status, and employment — are never required to book a Pickup or earn coins, and you can leave them blank. We do not ask about your sexual orientation.',
       ],
     },
@@ -99,19 +99,22 @@ export const TERMS: LegalDoc = {
       bullets: [
         'Waste pickup scheduling — free doorstep collection, within active Service Areas, of the 10 material categories in the app: home appliances and electronics, phones and computers, mixed e-waste, plastic, paper and cardboard, metals, glass, batteries, footwear, and textiles.',
         'KarmaCoins XP rewards — reward points credited on the type and Agent-verified weight of material collected.',
-        'Daily eco-quiz — a daily quiz through which additional KarmaCoins XP may be earned.',
+        'Daily eco-quiz — one quiz a day with 3 questions, resetting at midnight Indian Standard Time. You earn 10 KarmaCoins XP for each correct answer and a bonus of 20 if all 3 are correct. Some questions are written with the help of AI. They are for awareness only, and our answer key is final for awarding coins.',
         'Referral programme — bonus KarmaCoins XP for introducing new Users.',
-        'Redemption — the ability to redeem KarmaCoins XP for rewards, eco-friendly products, donations, or a cash payout through our Payment Partner, subject to the timelines below.',
+        'Redemption — the ability to withdraw KarmaCoins XP as money through our Payment Partner, as set out below, and to donate them to causes once that feature launches.',
         'We may add, modify, suspend, or withdraw any part of the Service. Where a change materially reduces a benefit you have already earned, we will give reasonable prior notice.',
       ],
     },
     {
       heading: 'Pickup terms',
       bullets: [
+        'A booking needs an estimated value of at least 1,000 KarmaCoins XP. The coins shown when you book are an estimate only.',
         'A booking is confirmed only when a Pickup ID is generated and shown to you. We may cancel, reschedule, or decline a Pickup for operational, weather, safety, regulatory, or capacity reasons, and will notify you.',
         'Ensure the waste is properly segregated, dry where applicable, safely packed, and accessible at the scheduled address and time.',
         'Someone aged 18 or over should be present to hand over the material. If nobody is available, the Pickup may be recorded as missed. Repeated late cancellations or missed Pickups may lead to booking restrictions.',
-        'The Agent verifies the category and weighs the material at collection. Final KarmaCoins XP are based on that verification, not on your estimate. Dispute a verification through in-app support within 7 days.',
+        'The Agent verifies the category and weighs the material at collection. Final KarmaCoins XP are based on that verification and on the rates in force at that time, not on your estimate. Dispute a verification through in-app support within 7 days.',
+        'Special offers that add bonus coins to a Pickup apply by the date you made the booking, not the date of the Pickup. Each offer has its own dates and terms.',
+        'While an Agent is on the way to you, the app shows you the Agent’s live location. Use it only to follow your own Pickup.',
         'By handing over material you confirm it is lawfully yours to dispose of, and title passes to the Company or its recycling partner on collection.',
         'Check for personal belongings, documents, storage media, and valuables before handing over. We cannot return items once collected. For e-waste, wipe or remove data-bearing storage before handover.',
       ],
@@ -140,12 +143,32 @@ export const TERMS: LegalDoc = {
       ],
       bullets: [
         'Earning — coins are credited on the category and Agent-verified weight of material collected, and for the daily quiz or qualifying referrals. Rates are set by the Company and may change prospectively. Pickups are rewarded only in KarmaCoins XP — Agents do not pay cash at the doorstep.',
-        'Welcome bonus — each new User receives a one-time Early Bird welcome bonus of 500 KarmaCoins XP, credited to the Wallet on sign-up. It is given once per person: accounts created again after deletion, duplicate accounts, and accounts we close for fraud or abuse are not eligible, and the bonus may be reversed. Welcome bonus coins are reward coins: like quiz and referral coins, they redeem only from the date and at the Streak-based rate set out below. The Early Bird offer is promotional; we may change its amount or end it for new sign-ups at any time, without affecting bonuses already credited.',
-        'Sending coins — you may send KarmaCoins XP to another registered User, identified by their mobile number, through the in-app "Send coins" feature (the Transfer button in your Wallet). The recipient’s name is shown before you confirm. Pickup coins move one-for-one. Quiz, referral and welcome bonus coins move at their ₹ value, so the number the recipient receives can differ from the number you send, depending on each side’s Streak rate; the exact amounts are shown before you confirm. Buying or selling coins for money, inside or outside the app, is not permitted, and we may reverse transfers made in error or through fraud or abuse.',
+        'Welcome bonus — each new User receives a one-time Early Bird welcome bonus of 500 KarmaCoins XP, credited to the Wallet on sign-up. It is given once per person: accounts created again after deletion, duplicate accounts, and accounts we close for fraud or abuse are not eligible, and the bonus may be reversed. Welcome bonus coins are reward coins: like quiz and referral coins, they redeem at the Streak-based rate set out below. The Early Bird offer is promotional; we may change its amount or end it for new sign-ups at any time, without affecting bonuses already credited.',
+        'Sending coins — you may send KarmaCoins XP to another registered User, identified by their mobile number, through the in-app "Send coins" feature (the Transfer button in your Wallet). The recipient’s name is shown before you confirm. Pickup coins move one-for-one. Quiz, referral and welcome bonus coins move at their ₹ value, so the number the recipient receives can differ from the number you send, depending on each side’s Streak rate; the exact amounts are shown before you confirm. Buying or selling coins for money, inside or outside the app, is not permitted. A completed transfer cannot be undone, so check the mobile number and name before you confirm. We may still take back coins obtained through fraud or abuse.',
         'Adjustment — we may adjust, reverse, or revoke coins credited in error or through fraud, abuse, manipulation, system fault, or breach, and will notify you of the reason.',
         'Expiry — coins may carry an expiry period notified in the app; at least 30 days’ notice is given before an expiry is introduced or shortened for coins already in your Wallet.',
-        'Redemption is enabled in stages — Pickup coins after 30 September 2026 (subject to verification); Quiz coins after 31 December 2026; Referral coins and Welcome bonus coins after 31 December 2026 (subject to anti-abuse rules).',
-        'Payouts run through RazorpayX, subject to its terms, KYC, and RBI regulations. You may need to provide bank/UPI details and identity documents. You are responsible for any tax on amounts you receive. A minimum balance or payout amount may apply and is shown before you confirm.',
+        'Withdrawals — you may withdraw KarmaCoins XP as money once withdrawals open, on the terms in the next section.',
+      ],
+    },
+    {
+      heading: 'Withdrawals to your bank account',
+      body: [
+        'You can withdraw KarmaCoins XP as money to your own bank account. Withdrawals open on the date we announce in the app. Payouts are sent through RazorpayX, our Payment Partner, whose own terms also apply.',
+      ],
+      bullets: [
+        'Details needed — the account holder name, account number, and IFSC code. Give correct details; we are not responsible for money sent to a wrong account because of details you entered.',
+        'Your own account only — the account must be yours, and the name on it must match the name on your KarmaVerse profile. If it does not match, our team reviews it and may approve or reject it. An account already saved by another User cannot be added, and we may block and review an account that is linked to more than one User.',
+        'Adding an account — you confirm it with a one-time code (OTP) sent to your mobile number. RazorpayX or your bank then checks the account, and may send ₹1 to it. A new account can be used 24 hours after it is verified.',
+        'Saved accounts — you can save up to 2 bank accounts. Remove one to add another.',
+        'Minimum withdrawal — ₹100 from pickup coins and ₹500 from reward coins (quiz, referral, and welcome bonus coins).',
+        'Limits for reward coins — up to ₹2,000 per withdrawal, ₹2,000 a day, and ₹10,000 a calendar month, in Indian Standard Time. These limits do not apply to pickup coins.',
+        'One at a time — you can have only one withdrawal in progress. A withdrawal of ₹1,000 or more also needs an OTP.',
+        'Amount — coins are converted at the rate that applies when you withdraw, as set out in the next two sections, and rounded down to the nearest paisa.',
+        'Fee — the payout fee charged by RazorpayX, plus GST on it, is taken from the amount you withdraw. The fee and the amount you will receive are shown before you confirm. Fees may change.',
+        'Timing — most payouts arrive within minutes, but this depends on RazorpayX and the banks and is not guaranteed.',
+        'Failed payouts — if a payout fails or your bank sends it back, the coins return to the same balance they came from.',
+        'Holds — we may pause withdrawals for everyone, hold a withdrawal while we check for fraud, or refuse one that breaches these Terms. We will tell you the reason unless the law or an investigation prevents it.',
+        'Tax — you are responsible for any tax on amounts you receive.',
       ],
     },
     {
@@ -157,7 +180,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Streak-based rate for quiz, referral & welcome bonus coins',
       body: [
-        'Coins earned through the daily eco-quiz, the referral programme, or the welcome bonus redeem at a rate set by your unbroken daily Streak of verified Pickups, read at the moment you redeem. This rewards consistent, genuine recycling and prevents one-time or bulk sign-ups being cashed out at the best rate on day one.',
+        'Coins earned through the daily eco-quiz, the referral programme, or the welcome bonus redeem at a rate set by your unbroken daily Streak, read at the moment you redeem. This rewards consistent, genuine participation and prevents one-time or bulk sign-ups being cashed out at the best rate on day one.',
       ],
       bullets: [
         'Seedling · Bronze · Day 1–2 · 100 coins = ₹1 · 1×',
@@ -166,8 +189,9 @@ export const TERMS: LegalDoc = {
         'Woodland · Platinum · Day 14–20 · 30 coins = ₹1 · 3.3×',
         'Forest · Diamond · Day 21–29 · 20 coins = ₹1 · 5×',
         'Evergreen · Royal · Day 30+ · 10 coins = ₹1 · 10× (best rate)',
-        'Each day with a verified Pickup advances your Streak by one; completing the quiz or making a referral earns coins but does not advance the Streak.',
-        'Miss a single day without a verified Pickup and the Streak resets to Seedling — you keep all coins earned, only the rate on quiz, referral and welcome bonus coins returns to the Seedling rate until you rebuild it.',
+        'Each day you complete a verified Pickup, the daily quiz, or a successful referral, your Streak goes up by one. It goes up by one at most each day, however many of these you complete.',
+        'Miss a day without any of these and your Streak resets to Seedling, unless you freeze the missed day. You keep all coins earned; only the rate on quiz, referral and welcome bonus coins returns to the Seedling rate until you rebuild it.',
+        'Streak freeze — you can freeze one missed day for 3,000 reward coins, on the day right after it. This keeps your Streak going but does not add a day to it. Pickup coins cannot be used. If you miss two days in a row, the Streak cannot be saved.',
         'A day is not counted against you where a Pickup you booked was cancelled, missed, or unavailable because of us, an Agent, or a suspended Service Area — report it and we will restore the Streak where our records confirm it.',
         'We may change the stages, rates, or multipliers, with at least 30 days’ notice of any change that reduces the rate on coins already in your Wallet.',
       ],
@@ -175,10 +199,53 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Referral programme',
       bullets: [
-        'Each User receives a unique referral code. When a genuinely new User signs up with your code, both the referrer and the referee are credited 1,000 bonus KarmaCoins XP. Referral coins can be redeemed only from the date and at the Streak-based rate set out above.',
+        'Each User receives a unique referral code. When a genuinely new User signs up with your code and verifies their mobile number by OTP, both the referrer and the referee are credited 1,000 bonus KarmaCoins XP. Referral coins redeem at the Streak-based rate set out above.',
         'The referee must be a genuinely new User who has not previously held an account.',
         'Self-referrals, referrals to accounts you control, fake or automated sign-ups, and coordinated abuse result in reversal of the bonus, termination of the accounts involved, and forfeiture of all coins in them.',
         'We may cap the number of eligible referrals in any period, and may modify or discontinue the programme on notice.',
+      ],
+    },
+    {
+      heading: 'Coin donations (upcoming)',
+      body: [
+        'This section applies only from the launch date we announce in the app.',
+      ],
+      bullets: [
+        'You may donate pickup or reward coins to the causes shown in the app, starting from 50 coins. The most you can donate at one time is shown before you confirm.',
+        'You give up the coins; you do not pay money. We work out their ₹ value and pay it to the partner running the cause from our own funds.',
+        'Donations are final. We return donated coins only for a system error, a cause cancelled before it is paid, or an account that was misused by someone else, and not after that month’s donations have been settled with the partner.',
+        'Coin donations do not qualify for a deduction under section 80G or any other tax benefit. You receive a confirmation, not a tax receipt.',
+        'The partner, not KarmaVerse, carries out the work of the cause. A cause closes when it reaches its goal.',
+      ],
+    },
+    {
+      heading: 'Events and challenges',
+      body: [
+        'We run online events and challenges, such as 7 Days of Karma, at karmaverse.earth/events. Each event has its own page setting out its dates, tasks, scoring, and rewards; those event rules apply together with these Terms. Event points are separate from KarmaCoins XP and cannot be redeemed, transferred, or exchanged.',
+      ],
+      bullets: [
+        'Who can take part — registered KarmaVerse Users aged 18 or over. Registration is free and limited to one per person per event. An event may set registration dates and a maximum number of participants.',
+        'Registering — you give your name, email, a valid Indian mobile number, college or organisation, and city, and agree to the event rules and to us contacting you about the event by email or phone.',
+        'Tasks — one task opens on each event day. Where an event allows late submissions, missed tasks stay open until the event ends. You may have one active submission per task, and may resubmit after a rejection where the event allows it.',
+        'Submissions — text, photos (JPEG, PNG, or WEBP, up to 5 MB), or https links. Submit only your own original work. Copied, edited, or misleading submissions are rejected.',
+        'Points — awarded only when our team approves a submission, plus any quality bonus, a verified pickup bonus where the event offers one, or an adjustment by our team with a recorded reason. Uploading alone earns nothing.',
+        'Referral tasks — count only when a friend registers for the same event with your KarmaVerse referral code (for example NAME-KARMA-ABC123). The code must belong to someone already registered for that event, and you cannot use your own.',
+        'Leaderboards — built only from approved points and refreshed about every 5 minutes. Ties go to whoever reached the score first. Public leaderboards show your first name, last initial, college, and city.',
+        'Certificates — issued once per person per event to those who meet the event’s completion rule. Each carries a certificate ID and a QR code that anyone can check at karmaverse.earth/verify. We may revoke a certificate obtained in breach of the rules.',
+        'Your content — you keep ownership of what you submit and grant us a licence to use it to run, judge, and promote the event, including featuring top entries on KarmaVerse channels.',
+        'Rewards — unless an event’s page names a prize, rewards are recognition only: a certificate, a leaderboard place, or a feature on our channels.',
+        'Removal — we may reject entries or disqualify participants who break the event rules or these Terms. Scoring decisions are made by our team, subject to the complaint route in these Terms.',
+      ],
+    },
+    {
+      heading: 'Carbon footprint calculator',
+      bullets: [
+        'The calculator estimates your monthly carbon footprint in kg CO₂e from your answers on travel, home electricity, diet, waste, water, and flights, using published emission factors applied on our servers.',
+        'Results are estimates for awareness only. They are not a certified carbon audit and must not be relied on for regulatory, tax, reporting, or offsetting purposes. Electricity and waste answers describe your household, so a result may not reflect your personal share.',
+        'Completing an assessment or reaching a goal does not earn KarmaCoins XP unless a promotion says so.',
+        'You may set one reduction goal at a time. Setting a new goal resets its baseline to your latest result.',
+        'You may share your result card. Anything you share publicly is your choice and outside our control once posted.',
+        'We may update the questions, emission factors, or scoring. Past results keep the factor version they were calculated with.',
       ],
     },
     {
@@ -236,10 +303,14 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Suspension and termination',
       bullets: [
-        'You may stop using the Service at any time and delete your account through settings or support. Deleting your account permanently erases your KarmaCoins XP, including unredeemed coins — redeem eligible coins first.',
+        'Taking a break — you can deactivate your account from settings for 1 week, 15 days, 1 month, 3 months, 6 months, or 1 year, after confirming with an OTP. Signing in again reactivates it.',
+        'Deleting your account — you can delete your account from settings or through support. There is a 30-day waiting period, during which you can sign in and restore it. After that, deletion is permanent.',
+        'You cannot delete your account while a withdrawal is being processed or a Pickup is in progress.',
+        'If you deactivate or delete your account, any Pickup the Agent has not yet reached is cancelled.',
+        'Deleting your account gives up all your KarmaCoins XP, including pickup coins. We ask you to agree to this first, so withdraw any coins you can before you delete.',
         'We may suspend or terminate your account, with notice where practicable, for breach of these Terms, suspected fraud or abuse, risk to the safety of Agents or others, or where required by law.',
         'Where we suspend pending investigation, we will tell you the reason unless doing so would prejudice an investigation or breach a legal obligation, and will restore the account if the concern is not substantiated.',
-        'Coins from fraudulent or abusive activity may be forfeited. Coins genuinely earned through verified Pickups are not forfeited merely because an account is closed for convenience.',
+        'Coins from fraudulent or abusive activity may be forfeited.',
         'Termination does not relieve either party of obligations accrued before it; the intellectual-property, liability, indemnity, general-provisions, and governing-law sections survive.',
       ],
     },
@@ -304,8 +375,8 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Privacy policy',
-  version: '2.2',
-  updated: '13 November 2026',
+  version: '2.4',
+  updated: '30 December 2026',
   intro:
     `3R ZeroWaste Private Limited (CIN U37200UP2020PTC131568) ("Company", "we", "us", "our") operates the KarmaVerse app and website (the "Service"). We are the Data Fiduciary for the personal data described here, which means we determine why and how it is processed. This Policy explains what personal data we collect, why, who we share it with, how long we keep it, and your rights under India’s Digital Personal Data Protection Act, 2023. It should be read together with our Terms & Conditions.`,
   sections: [
@@ -343,12 +414,12 @@ export const PRIVACY: LegalDoc = {
         'Pickup address (required to book) — full address, locality, city, state, PIN code, coordinates, and any landmarks or notes.',
         'Pickup details (required to book) — material categories and items, estimated quantity, and chosen slot.',
         'Profile details (optional, never needed for pickups or rewards) — age, gender, marital status, employment status. We do not ask about sexual orientation. Earlier versions of the app had an optional sexual-orientation question; it has been removed, we do not use any answer given, and stored answers are being deleted.',
-        'Redemption details (only if you request a payout) — bank account or UPI ID and any KYC documents our Payment Partner requires.',
+        'Redemption details (only if you request a payout) — account holder name, bank account number and IFSC code, or UPI ID.',
         'Communications — support tickets, ratings, reviews, photographs, and dispute details, as you provide them.',
         'Quiz and referral activity — answers, scores, referral-code usage, and the referral relationship between accounts.',
         'Collected automatically — device and app data, usage data, approximate or precise location, and network data (IP, connection info) for security and fraud prevention. Cookies are used on the website only.',
         'Generated through the Service — Agent-verified category and weight of material, verification photographs, your Wallet and transaction history, and serviceability results.',
-        'What we do not collect — government identity numbers (except KYC required by our Payment Partner for a payout), sexual orientation, health or biometric data, and no data knowingly from anyone under 18.',
+        'What we do not collect — government identity numbers, sexual orientation, health or biometric data, and no data knowingly from anyone under 18.',
       ],
     },
     {
@@ -363,6 +434,26 @@ export const PRIVACY: LegalDoc = {
         'The coordinates stored against a booking are those of the Pickup Address you confirmed, not a live device position.',
         'The assigned Agent sees the address, coordinates, contact number, categories, and slot needed for the collection, and only around the assigned Pickup; access ends when it is completed or cancelled. Your location and address are never exposed to other Users.',
         'Location data is used only for Pickup-related purposes — never for advertising or profiling — and is never sold or rented. Where serviceability cannot be confirmed, we decline the booking rather than assume.',
+      ],
+    },
+    {
+      heading: 'Events and challenges data',
+      bullets: [
+        'What we collect — when you register for an event: your name, email, mobile number, college or organisation, city, your consent, and any referral code you enter. As you take part: your submissions (text, photos, links), review decisions, points, leaderboard rank, and certificates. Where an event offers a pickup bonus, we check your own completed Pickups during the event.',
+        'Why — to run the event, review submissions, award points, check referrals, issue and verify certificates, prevent cheating, and contact you about the event.',
+        'Where it is stored — in a Google Sheet and private Google Drive folders on our Google Workspace account; event emails are sent through Gmail. Google acts as our service provider for this data.',
+        'Who sees it — only our event team and reviewers. Public leaderboards and certificate checks show only your first name and last initial (full name on the certificate itself), college, city, points, and certificate details — never your email or phone number.',
+        'How long we keep it — registrations and submissions for up to 12 months after the event ends, then deleted or anonymised. Certificate records are kept while the certificate can be verified. You can ask us to delete your event data sooner, through "Need help?" → Privacy.',
+      ],
+    },
+    {
+      heading: 'Carbon footprint data',
+      bullets: [
+        'What we collect — your answers to the calculator: main daily travel mode and distance, monthly electricity units and source, diet type, whether you segregate waste and how much you throw out weekly, daily water use, and flights in the last 12 months; and the results and goals calculated from them.',
+        'Why — to calculate your estimate, show your history and progress, and track any reduction goal. We may use de-identified totals to report KarmaVerse’s community impact; no individual result is published unless you share it.',
+        'Diet is treated as lifestyle information, not health data. It is used only for the calculation, never for advertising or profiling, and is never sold.',
+        'Voice input — on the website, the microphone button uses your browser’s built-in speech recognition; your browser’s provider (for example Google, in Chrome) may process the audio. We receive only the recognised text. You can always type instead.',
+        'How long we keep it — while your account is active; erased with your account. You can ask us to delete your carbon history on its own through "Need help?" → Privacy.',
       ],
     },
     {
@@ -429,7 +520,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'Your duties, children & automated processing',
       bullets: [
-        'The DPDP Act asks that you comply with applicable law when exercising your rights, do not impersonate another person, do not suppress material information (for example during a KYC check), and do not register false or frivolous grievances.',
+        'The DPDP Act asks that you comply with applicable law when exercising your rights, do not impersonate another person, do not suppress material information, and do not register false or frivolous grievances.',
         'The Service is only for Users aged 18 and above. We do not knowingly collect personal data from anyone under 18; if we learn an account belongs to someone under 18, we close it and delete its personal data, except where the law requires us to keep it. Report a suspected under-18 account to info@0waste.co.in.',
         'We use automated processing for serviceability checks, slot allocation, coin and Streak calculation, and fraud detection. Automated fraud checks may temporarily restrict an account or payout; you can ask for a human review through in-app support or our Data Protection Officer. Final coins for a Pickup are based on an Agent’s human verification.',
       ],
