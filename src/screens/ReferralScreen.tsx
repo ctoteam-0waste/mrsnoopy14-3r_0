@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Share, ActivityIndicator, StatusBar, Platform, Modal, Linking, GestureResponderEvent } from 'react-native';
-import { anchorOf, shareSheet } from '../utils/share';
+import { anchorOf, copyText, shareSheet, useOwnShareMenu } from '../utils/share';
 import { showAlert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Share2, Copy, Users, Gift, CheckCircle2, Clock, X, MessageCircle, Linkedin, Facebook, Twitter, Instagram, Mail, Link2 } from 'lucide-react-native';
@@ -71,11 +71,8 @@ export function ReferralScreen({ navigation }: any) {
     `Small habits, real rewards, a cleaner city. See you inside! 💚\n\n` +
     `— Team 3R ZeroWaste`;
 
-  const copyLink = () => {
-    const text = shareText;
-    const nav: any = typeof navigator !== 'undefined' ? navigator : null;
-    if (nav?.clipboard?.writeText) nav.clipboard.writeText(text);
-    else Share.share({ message: text }).catch(() => {});
+  const copyLink = async () => {
+    if (!(await copyText(shareText))) Share.share({ message: shareText }).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -124,10 +121,7 @@ export function ReferralScreen({ navigation }: any) {
   const handleCopy = async (e?: GestureResponderEvent) => {
     const anchor = anchorOf(e);
     if (!referralCode) return;
-    const nav: any = typeof navigator !== 'undefined' ? navigator : null;
-    if (nav?.clipboard?.writeText) {
-      nav.clipboard.writeText(referralCode).catch(() => {});
-    } else {
+    if (!(await copyText(referralCode))) {
       try { await shareSheet({ message: referralCode }, {}, anchor); } catch (_) {}
     }
     setCopied(true);
@@ -137,8 +131,10 @@ export function ReferralScreen({ navigation }: any) {
   const handleShare = async (e?: GestureResponderEvent) => {
     const anchor = anchorOf(e);
     if (!referralCode) return;
-    // Mobile browsers + native: use the OS share sheet. Desktop web: open our
-    // own menu with direct links to each app (WhatsApp, LinkedIn, FB, X, etc).
+    // Android and mobile browsers: the OS share sheet. Desktop web and iPhone: our own menu
+    // with direct links to each app (WhatsApp, LinkedIn, FB, X, etc). On iPhone the system
+    // sheet can open cut off on some iOS versions.
+    if (useOwnShareMenu) { setShareOpen(true); return; }
     if (Platform.OS === 'web') {
       const nav: any = typeof navigator !== 'undefined' ? navigator : null;
       if (nav?.share) {
@@ -286,7 +282,7 @@ export function ReferralScreen({ navigation }: any) {
         </ScrollView>
       </SafeAreaView>
 
-      {/* Share menu (desktop web / no native share) */}
+      {/* Share menu (desktop web and iPhone) */}
       <Modal visible={shareOpen} transparent animationType="fade" onRequestClose={() => setShareOpen(false)}>
         <TouchableOpacity style={styles.shareBackdrop} activeOpacity={1} onPress={() => setShareOpen(false)}>
           <TouchableOpacity style={styles.shareSheet} activeOpacity={1} onPress={() => {}}>

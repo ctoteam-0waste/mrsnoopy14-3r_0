@@ -8,6 +8,10 @@ public class ShareSheetModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ShareSheet")
 
+    AsyncFunction("copy") { (text: String) in
+      UIPasteboard.general.string = text
+    }.runOnQueue(.main)
+
     AsyncFunction("share") { (message: String, subject: String?, promise: Promise) in
       guard let presenter = self.appContext?.utilities?.currentViewController() else {
         promise.reject("E_NO_SCREEN", "There is no screen to show the share sheet on")
