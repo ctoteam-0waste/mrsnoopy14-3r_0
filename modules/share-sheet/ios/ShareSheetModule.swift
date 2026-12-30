@@ -2,8 +2,8 @@ import ExpoModulesCore
 import UIKit
 
 // React Native's Share asks for a popover, which newer iOS shows cut off at the screen edge on
-// iPhone. This presents the share sheet the standard way: from the bottom on iPhone, and as a
-// popover only on iPad, where one is required.
+// iPhone. This presents the share sheet as a sheet from the bottom on iPhone, and as a popover
+// only on iPad, where one is required.
 public class ShareSheetModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ShareSheet")
@@ -17,11 +17,22 @@ public class ShareSheetModule: Module {
       if let subject = subject, !subject.isEmpty {
         sheet.setValue(subject, forKey: "subject")
       }
-      if UIDevice.current.userInterfaceIdiom == .pad, let popover = sheet.popoverPresentationController {
-        let bounds = presenter.view.bounds
-        popover.sourceView = presenter.view
-        popover.sourceRect = CGRect(x: bounds.midX, y: bounds.maxY, width: 0, height: 0)
-        popover.permittedArrowDirections = []
+      if UIDevice.current.userInterfaceIdiom == .pad {
+        sheet.modalPresentationStyle = .popover
+        if let popover = sheet.popoverPresentationController {
+          let bounds = presenter.view.bounds
+          popover.sourceView = presenter.view
+          popover.sourceRect = CGRect(x: bounds.midX, y: bounds.maxY, width: 0, height: 0)
+          popover.permittedArrowDirections = []
+        }
+      } else {
+        // Some iOS versions still float the share sheet as a popover on iPhone unless it is
+        // asked for as a sheet, so ask for one: full width, rising from the bottom.
+        sheet.modalPresentationStyle = .pageSheet
+        if let bottom = sheet.sheetPresentationController {
+          bottom.detents = [.medium(), .large()]
+          bottom.prefersGrabberVisible = true
+        }
       }
       sheet.completionWithItemsHandler = { _, completed, _, _ in
         promise.resolve(completed)
