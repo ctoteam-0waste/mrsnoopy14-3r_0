@@ -183,8 +183,16 @@ const ANSWER_PAGES = [
         heading: 'In one paragraph',
         html: '<p>KarmaVerse is a sustainability rewards ecosystem from 3R ZeroWaste. Members earn KarmaCoins XP for everyday eco-friendly actions, from doorstep recycling pickups to eco-quizzes, and redeem them for rewards in the app. The questions below cover the things people ask most.</p>',
       },
+      {
+        heading: 'Your data and account',
+        html: '<p>Read the <a href="/legal/privacy/">Privacy Policy</a> and <a href="/legal/terms/">Terms</a>, or see <a href="/legal/data-deletion/">how to delete your account and data</a>.</p>',
+      },
     ],
     faqs: [
+      [
+        'Is the KarmaVerse app safe, and who runs it?',
+        'KarmaVerse is run by 3R ZeroWaste Private Limited, based in Gurugram, Haryana, India. Its Privacy Policy at karmaverse.earth/legal/privacy/ explains what data is collected and how it is used, and you can ask for your account and data to be deleted (see karmaverse.earth/legal/data-deletion/).',
+      ],
       [
         'What is KarmaVerse?',
         'KarmaVerse is a sustainability rewards ecosystem from 3R ZeroWaste. It is a climate-action app from India. Members earn KarmaCoins XP for everyday eco-friendly actions, from doorstep recycling pickups to eco-quizzes, and can redeem them for rewards in the app.',
@@ -410,6 +418,15 @@ const pages = [
     description: HOME_DESCRIPTION,
     jsonLd: [
       orgJsonLd,
+      // Tells search engines the site's name, to keep it apart from similarly named projects.
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'KarmaVerse',
+        alternateName: 'KarmaVerse by 3R ZeroWaste',
+        url: `${SITE}/`,
+        publisher: { '@type': 'Organization', name: '3R ZeroWaste', url: 'https://0waste.co.in/' },
+      },
       {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
@@ -446,7 +463,7 @@ const pages = [
           ),
           faq(
             'How do I earn KarmaCoins XP?',
-            'Schedule a pickup, an agent collects and verifies your waste on the spot, and KarmaCoins XP are credited to your wallet instantly.'
+            'Book a doorstep recycling pickup (an agent collects and verifies your items, then KarmaCoins XP are credited to your wallet), play the daily eco-quiz, or invite friends.'
           ),
           faq(
             'What can I redeem KarmaCoins XP for?',
@@ -476,7 +493,7 @@ const pages = [
       <dt>What waste categories does KarmaVerse accept?</dt>
       <dd>10 categories: home appliances and electronics, phones and computers, mixed e-waste, plastic, paper and cardboard, metals, glass, batteries, footwear, and textiles.</dd>
       <dt>How do I earn KarmaCoins XP?</dt>
-      <dd>Schedule a pickup, an agent collects and verifies your waste on the spot, and KarmaCoins XP are credited to your wallet instantly.</dd>
+      <dd>Book a doorstep recycling pickup (an agent collects and verifies your items, then KarmaCoins XP are credited to your wallet), play the daily eco-quiz, or invite friends.</dd>
       <dt>What can I redeem KarmaCoins XP for?</dt>
       <dd>KarmaCoins XP can be redeemed for rewards in the KarmaVerse app.</dd>
       <dt>How does the referral program work?</dt>
@@ -489,7 +506,7 @@ const pages = [
     // canonical URL points back to 0waste.co.in.
     urlPath: 'blog',
     outPath: 'blog/index.html',
-    title: 'Blog — KarmaVerse',
+    title: 'Blog — KarmaVerse by 3R ZeroWaste',
     description:
       'Practical guides on recycling, zero waste, EPR, ESG and climate action in India from the KarmaVerse and 3R ZeroWaste team.',
     jsonLd: [
@@ -510,9 +527,9 @@ const pages = [
   {
     urlPath: 'login',
     outPath: 'login/index.html',
-    title: 'Log In or Sign Up — KarmaVerse',
+    title: 'Log In or Sign Up — KarmaVerse by 3R ZeroWaste',
     description:
-      'Log in or create your free KarmaVerse account to schedule doorstep recycling pickups and start earning KarmaCoins XP.',
+      'Log in or create your free KarmaVerse by 3R ZeroWaste account to book recycling pickups and earn KarmaCoins XP reward points.',
     jsonLd: [
       orgJsonLd,
       {
@@ -527,12 +544,17 @@ const pages = [
     <p>
       Enter your email to log in or create a free KarmaVerse account. Once signed in you can
       schedule doorstep recycling pickups and start earning KarmaCoins XP.
+    </p>
+    <p>
+      KarmaVerse by 3R ZeroWaste is a climate-action app from India. KarmaCoins XP are in-app
+      reward points, not a cryptocurrency. New here? Visit the <a href="/">home page</a> or
+      read the <a href="/faq/">FAQ</a>.
     </p>`,
   },
   {
     urlPath: 'legal/privacy',
     outPath: 'legal/privacy/index.html',
-    title: 'Privacy Policy — KarmaVerse',
+    title: 'Privacy Policy — KarmaVerse by 3R ZeroWaste',
     description:
       "How KarmaVerse (by 3R ZeroWaste) collects, uses, and protects your data. Read the full privacy policy for the KarmaVerse recycling rewards app.",
     jsonLd: [
@@ -551,7 +573,7 @@ const pages = [
   {
     urlPath: 'legal/terms',
     outPath: 'legal/terms/index.html',
-    title: 'Terms & Conditions — KarmaVerse',
+    title: 'Terms & Conditions — KarmaVerse by 3R ZeroWaste',
     description:
       'The terms and conditions governing use of the KarmaVerse app and website, operated by 3R ZeroWaste.',
     jsonLd: [
@@ -570,7 +592,7 @@ const pages = [
   {
     urlPath: 'legal/data-deletion',
     outPath: 'legal/data-deletion/index.html',
-    title: 'Data Deletion — KarmaVerse',
+    title: 'Data Deletion — KarmaVerse by 3R ZeroWaste',
     description:
       'How to request deletion of your KarmaVerse account and associated data, including data from third-party sign-in providers.',
     jsonLd: [

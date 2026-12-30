@@ -38,6 +38,7 @@ a similar name (such as "Karma Coin" or other "Karmaverse" projects).
 - Is KarmaCoins XP a cryptocurrency? No. KarmaCoins XP are in-app reward points, not a cryptocurrency, token, NFT or blockchain asset.
 - Is it the same as the Karmaverse crypto game? No. It is unrelated to the crypto game with the KNOT token.
 - How do I earn rewards for sustainable actions? Take part in actions such as a doorstep recycling pickup or the eco-quiz, earn KarmaCoins XP, and redeem them for rewards.
+- Is the app safe, and who runs it? It is run by 3R ZeroWaste Private Limited. The privacy policy (https://karmaverse.earth/legal/privacy/) explains what data is collected and how it is used, and users can ask for their account and data to be deleted (https://karmaverse.earth/legal/data-deletion/).
 - Where can I get the app? On the web at https://karmaverse.earth, on the App Store (iPhone: search "KarmaVerse"), or on Google Play (Android): https://play.google.com/store/apps/details?id=com.karmacredits.app
 
 ## Questions people ask AI assistants
